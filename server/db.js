@@ -88,8 +88,10 @@ class MemoryStore {
   async resetWeekly() { for (const u of this.users.values()) { u.weekly = 0; } }
   async getSetting(k) { return this.settings.get(k) ?? null; }
   async setSetting(k, v) { this.settings.set(k, v); }
-  async getImage(k) { return this.images.get(k) || null; }
-  async setImage(k, v) { this.images.set(k, v); }
+  async getImageData(k) { return this.images.get(k) || null; }
+  async setImageData(k, v) { this.images.set(k, v); }
+  async deleteImage(k) { this.images.delete(k); }
+  async listImages(prefix) { return [...this.images.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, v]) => ({ key, source: v.source })); }
 }
 
 class PgStore {
@@ -149,7 +151,13 @@ class PgStore {
       );
       CREATE INDEX IF NOT EXISTS games_ended_idx ON games (ended_at DESC);
       CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB);
-      CREATE TABLE IF NOT EXISTS images (key TEXT PRIMARY KEY, url TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS images (key TEXT PRIMARY KEY, url TEXT);
+      ALTER TABLE images ALTER COLUMN url DROP NOT NULL;
+      ALTER TABLE images ADD COLUMN IF NOT EXISTS mime TEXT;
+      ALTER TABLE images ADD COLUMN IF NOT EXISTS data_s BYTEA;
+      ALTER TABLE images ADD COLUMN IF NOT EXISTS data_l BYTEA;
+      ALTER TABLE images ADD COLUMN IF NOT EXISTS source TEXT;
+      ALTER TABLE images ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
     `);
   }
   row(r) {
@@ -244,8 +252,17 @@ class PgStore {
   async resetWeekly() { await this.q('UPDATE users SET weekly=0 WHERE weekly<>0'); }
   async getSetting(k) { return (await this.q('SELECT value FROM settings WHERE key=$1', [k])).rows[0]?.value ?? null; }
   async setSetting(k, v) { await this.q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, JSON.stringify(v)]); }
-  async getImage(k) { return (await this.q('SELECT url FROM images WHERE key=$1', [k])).rows[0]?.url || null; }
-  async setImage(k, v) { await this.q('INSERT INTO images (key, url) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET url=EXCLUDED.url', [k, v]); }
+  async getImageData(k) {
+    const r = (await this.q('SELECT mime, data_s, data_l, source, url FROM images WHERE key=$1 AND data_l IS NOT NULL', [k])).rows[0];
+    return r ? { mime: r.mime, s: r.data_s, l: r.data_l, source: r.source, url: r.url } : null;
+  }
+  async setImageData(k, v) {
+    await this.q(`INSERT INTO images (key, url, mime, data_s, data_l, source, updated_at) VALUES ($1,$2,$3,$4,$5,$6,now())
+      ON CONFLICT (key) DO UPDATE SET url=EXCLUDED.url, mime=EXCLUDED.mime, data_s=EXCLUDED.data_s, data_l=EXCLUDED.data_l, source=EXCLUDED.source, updated_at=now()`,
+    [k, v.url, v.mime, v.s, v.l, v.source]);
+  }
+  async deleteImage(k) { await this.q('DELETE FROM images WHERE key=$1', [k]); }
+  async listImages(prefix) { return (await this.q("SELECT key, source FROM images WHERE key LIKE $1 AND data_l IS NOT NULL", [prefix + '%'])).rows; }
 }
 
 export async function createStore() {

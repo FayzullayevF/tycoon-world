@@ -5,10 +5,10 @@ import {
   tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
   newBadges, BADGE_REWARD, BADGES, leagueOf, WEEKLY_POINTS, WEEKLY_PRIZES, DAILY_REWARDS,
 } from './progress.js';
+import { CATALOG, UI_THEMES, FONT_SIZES, item, owns, prefs } from './shop.js';
 
 export const PLAYER_COLORS = ['#E5484D', '#2BC48A', '#F5B942', '#4FB3E8', '#A06CF0', '#F08A24'];
-export const SKINS = ['classic', 'car', 'star', 'crown', 'rocket', 'gem'];
-export const SKIN_PRICE = 300; // olmos
+export const SKINS = CATALOG.skin.map((x) => x.id);
 const FREE_REACTIONS = ['👍', '😂', '😡', '😱'];
 const VIP_REACTIONS = ['🍅', '💣', '🎉', '👑', '💸', '🔥'];
 const BOT_NAMES = ['Bot Ali', 'Bot Zara', 'Bot Olim', 'Bot Max', 'Bot Lola'];
@@ -32,6 +32,9 @@ export class Hub {
     this.rooms = new Map();     // code -> room
     this.userRoom = new Map();  // userId -> code
     this.queue = [];            // { id, mapId, at }
+    this.images = null; // index.js beradi
+    this.imgV = 1;
+    store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
     this.timer = setInterval(() => this.loop(), 500);
     this.slowTimer = setInterval(() => this.slowLoop(), 60_000);
     setTimeout(() => this.slowLoop(), 3000);
@@ -54,7 +57,7 @@ export class Hub {
       vip, vip_until: u.vip_until, admin: this.isAdmin(u), skin: u.skin, skins: u.skins, color: u.color,
       league: leagueOf(u.rating), badges: u.badges || [], stats: u.stats || {},
       weekly: u.week === weekKey() ? u.weekly : 0,
-      board: meta.board || 'premium',
+      ...prefs(u, vip),
       daily: dailyState(meta, vip),
       spins: spinState(meta, vip),
       quests: questsFor(meta, u.id).list,
@@ -75,10 +78,10 @@ export class Hub {
     await this.setUser(user.id, { last_seen: Date.now() });
     if (created && authUser.ref) await this.referral(user.id, String(authUser.ref)).catch((e) => console.error('[ref]', e.message));
     this.send(user.id, {
-      t: 'hello', maps: publicMaps(), skins: SKINS, skinPrice: SKIN_PRICE,
+      t: 'hello', maps: publicMaps(), skins: SKINS, catalog: CATALOG, uiThemes: UI_THEMES,
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
-      dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS,
+      dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
     });
     if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
     this.sendMe(user.id);
@@ -178,20 +181,32 @@ export class Hub {
         return this.send(id, { t: 'top', by, list, myRank, week: weekKey() });
       }
       case 'setLang': if (['uz', 'ru', 'en'].includes(msg.lang)) await this.setUser(id, { lang: msg.lang }); return this.sendMe(id);
-      case 'setBoard': {
-        if (!['premium', 'standard'].includes(msg.board)) return;
-        await this.setUser(id, { meta: { ...(u.meta || {}), board: msg.board } }); return this.sendMe(id);
-      }
-      case 'setSkin': {
-        if (!SKINS.includes(msg.skin)) return;
-        if (msg.skin !== 'classic' && !this.isVip(u) && !u.skins.includes(msg.skin)) return this.err(id, 'need_vip');
-        await this.setUser(id, { skin: msg.skin }); return this.sendMe(id);
-      }
-      case 'buySkin': {
-        if (!SKINS.includes(msg.skin) || u.skins.includes(msg.skin)) return;
-        if (u.diamonds < SKIN_PRICE) return this.err(id, 'no_diamonds');
-        await this.setUser(id, { diamonds: u.diamonds - SKIN_PRICE, skins: [...u.skins, msg.skin], skin: msg.skin });
+      case 'buyItem': return this.buyItem(id, msg.kind, msg.id);
+      case 'setItem': {
+        const it = item(msg.kind, msg.id);
+        if (!it || !['skin', 'dice', 'theme'].includes(msg.kind)) return;
+        if (!owns(u, this.isVip(u), msg.kind, msg.id)) return this.err(id, it.vip ? 'need_vip' : 'not_owned');
+        if (msg.kind === 'skin') await this.setUser(id, { skin: msg.id });
+        else await this.setUser(id, { meta: { ...(u.meta || {}), [msg.kind]: msg.id } });
         return this.sendMe(id);
+      }
+      case 'equip': {
+        if (!['shield', 'jailfree'].includes(msg.id)) return;
+        const m = { ...(u.meta || {}) };
+        m.equip = { ...(m.equip || {}), [msg.id]: !!msg.on };
+        await this.setUser(id, { meta: m }); return this.sendMe(id);
+      }
+      case 'setPref': {
+        const m = { ...(u.meta || {}) };
+        if (msg.key === 'ui') {
+          const th = UI_THEMES.find((x) => x.id === msg.value);
+          if (!th) return;
+          if (th.vip && !this.isVip(u)) return this.err(id, 'need_vip');
+          m.ui = th.id;
+        } else if (msg.key === 'font' && FONT_SIZES.includes(msg.value)) m.font = msg.value;
+        else if (msg.key === 'haptics') m.haptics = !!msg.value;
+        else return;
+        await this.setUser(id, { meta: m }); return this.sendMe(id);
       }
       case 'setColor': {
         if (!this.isVip(u)) return this.err(id, 'need_vip');
@@ -219,6 +234,32 @@ export class Hub {
       case 'ping': return this.send(id, { t: 'pong' });
       default: return;
     }
+  }
+
+  // ---------- do'kon ----------
+  async buyItem(id, kind, itemId) {
+    const u = this.clients.get(id)?.user;
+    const it = item(kind, itemId);
+    if (!u || !it) return;
+    const vip = this.isVip(u);
+    if (it.vip) return this.err(id, 'need_vip');
+    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    const meta = { ...(u.meta || {}) };
+    const fields = { diamonds: u.diamonds - it.price };
+    if (kind === 'skin' || kind === 'dice' || kind === 'theme') {
+      if (owns(u, vip, kind, itemId)) return;
+      if (kind === 'skin') { fields.skins = [...(u.skins || []), itemId]; fields.skin = itemId; }
+      else { meta.owned = { ...(meta.owned || {}) }; meta.owned[kind] = [...(meta.owned[kind] || []), itemId]; meta[kind] = itemId; fields.meta = meta; }
+    } else if (kind === 'booster') {
+      meta.inv = { ...(meta.inv || {}) }; meta.inv[itemId] = (meta.inv[itemId] || 0) + 1;
+      meta.equip = { ...(meta.equip || {}), [itemId]: true };
+      fields.meta = meta;
+    } else if (kind === 'vipday') {
+      fields.vip_until = Math.max(Date.now(), u.vip_until || 0) + it.days * 864e5;
+    } else return;
+    await this.setUser(id, fields);
+    this.send(id, { t: 'bought', kind, id: itemId });
+    if (kind === 'vipday') await this.refreshUser(id); else this.sendMe(id);
   }
 
   // ---------- kunlik bonus / g'ildirak / vazifalar ----------
@@ -249,7 +290,7 @@ export class Hub {
       const until = Math.max(Date.now(), u.vip_until || 0) + prize.days * 864e5;
       await this.setUser(id, { meta, vip_until: until });
     } else if (prize.type === 'skin') {
-      const missing = SKINS.filter((s) => !u.skins.includes(s));
+      const missing = CATALOG.skin.filter((s) => s.price > 0 && !u.skins.includes(s.id)).map((s) => s.id);
       if (missing.length) {
         const sk = missing[Math.floor(Math.random() * missing.length)];
         await this.setUser(id, { meta, skins: [...u.skins, sk] });
@@ -295,7 +336,11 @@ export class Hub {
     return code;
   }
 
-  seat(u) { return { id: u.id, name: u.name, skin: u.skin, isBot: false, vip: this.isVip(u), color: u.color, rating: u.rating, photo_url: u.photo_url }; }
+  seat(u) {
+    const vip = this.isVip(u);
+    const skin = owns(u, vip, 'skin', u.skin) ? u.skin : 'classic';
+    return { id: u.id, name: u.name, skin, dice: prefs(u, vip).dice, isBot: false, vip, color: u.color, rating: u.rating, photo_url: u.photo_url };
+  }
 
   canUseMap(u, mapId) { const m = MAPS[mapId]; return m && (!m.vip || this.isVip(u)); }
 
@@ -436,14 +481,37 @@ export class Hub {
     }
     room.game = new Game({
       mapId: room.mapId,
-      players: room.players.map((p) => ({ id: p.id, name: p.name, color: PLAYER_COLORS[colorOf.get(p.id)], skin: p.skin, isBot: p.isBot })),
+      players: room.players.map((p) => ({ id: p.id, name: p.name, color: PLAYER_COLORS[colorOf.get(p.id)], skin: p.skin, dice: p.dice, vip: p.vip, isBot: p.isBot })),
     });
+    this.applyBoosters(room).catch((e) => console.error('[boost]', e.message));
     room.track = room.game.players.map(() => ({ bought: 0, built: 0, rent: 0, bankrupted: 0, hotel: false, monopoly: false, rails4: false, maxWorth: 0 }));
     room.status = 'playing';
     room.botAt = 0;
     room.rewarded = false;
     room.startedAt = Date.now();
     this.sendRoom(room);
+  }
+
+  // O'yin boshida yoqilgan boosterlarni ishlatamiz (har biridan 1 tadan)
+  async applyBoosters(room) {
+    const g = room.game;
+    for (const p of g.players) {
+      if (p.isBot) continue;
+      const u = this.clients.get(p.id)?.user;
+      if (!u) continue;
+      const pr = prefs(u, this.isVip(u));
+      const meta = { ...(u.meta || {}) };
+      let used = false;
+      meta.inv = { ...pr.inv };
+      for (const b of ['shield', 'jailfree']) {
+        if (pr.equip[b] && pr.inv[b] > 0) {
+          meta.inv[b]--; used = true;
+          if (b === 'shield') p.shield++; else p.jailFree++;
+        }
+      }
+      if (used) { await this.setUser(p.id, { meta }); this.sendMe(p.id); }
+    }
+    this.broadcast(room);
   }
 
   rematch(id) {
@@ -734,6 +802,20 @@ export class Hub {
         reply({ started: true, total: ids.length });
         const res = await this.payments.broadcast(ids, text);
         return this.send(id, { t: 'admin', op: 'broadcastDone', ...res });
+      }
+      case 'images': {
+        const mapId = MAPS[msg.mapId] ? msg.mapId : 'uz';
+        return reply({ mapId, status: await this.images.status(mapId), imgV: this.imgV });
+      }
+      case 'imgUpload': case 'imgReset': {
+        const mapId = MAPS[msg.mapId] ? msg.mapId : null;
+        const c = Number(msg.c);
+        if (!mapId || BOARD[c]?.kind !== 'prop') return this.err(id, 'admin_error');
+        if (msg.op === 'imgUpload') await this.images.setCustom(mapId, c, msg.l, msg.s);
+        else await this.images.reset(mapId, c);
+        this.imgV++;
+        await this.store.setSetting('imgV', this.imgV);
+        return this.send(id, { t: 'admin', op: 'images', mapId, status: await this.images.status(mapId), imgV: this.imgV });
       }
       default: return;
     }

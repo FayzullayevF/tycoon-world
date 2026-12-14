@@ -1,6 +1,7 @@
 // Tycoon World — klient. Server hamma narsani hisoblaydi, bu yerda faqat chizish va tugmalar.
 import { t, setLang, getLang } from './i18n.js';
-import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, dieHtml, skinSvg } from './board.js';
+import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, dieHtml, skinSvg, tokenSvg } from './board.js';
+import { FACTS } from './facts.js';
 
 const tg = window.Telegram?.WebApp;
 const $app = document.getElementById('app');
@@ -11,8 +12,8 @@ const ls = {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const haptic = (k = 'light') => { try { tg?.HapticFeedback?.impactOccurred(k); } catch { /* */ } };
-const notify = (k = 'success') => { try { tg?.HapticFeedback?.notificationOccurred(k); } catch { /* */ } };
+const haptic = (k = 'light') => { if (S?.me && S.me.haptics === false) return; try { tg?.HapticFeedback?.impactOccurred(k); } catch { /* */ } };
+const notify = (k = 'success') => { if (S?.me && S.me.haptics === false) return; try { tg?.HapticFeedback?.notificationOccurred(k); } catch { /* */ } };
 
 const ICON = {
   back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -41,12 +42,24 @@ const S = {
   conn: false, everConnected: false, me: null, maps: [], skins: [], reactions: { free: [], vip: [] }, colors: [], prices: { m1: 69, m3: 199 }, links: {},
   screen: 'home', selMap: ls.get('tw_map') || 'uz', room: null, game: null, queue: false, top: null,
   sheet: null, log: [], disp: null, rollAnim: false, clockOff: 0, pendingCode: null, shopTab: 'skins',
+  catalog: null, uiThemes: [], imgV: 1, lastRoller: null, factIdx: 0,
   wheel: [], badgesAll: [], dailyRewards: [], weeklyPrizes: [], refBonus: 100, badgeReward: 25,
   topBy: 'rating', myRank: null, modal: null, banner: null, trails: [], floats: [], wheelSpin: null, dailyShown: false,
   admin: { tab: 'stats', stats: null, users: null, q: '', filter: 'all', sort: 'new', offset: 0, user: null, payments: [], games: null, msg: '', bc: '', bcResult: null },
 };
-const premium = () => !!(S.me?.vip && S.me.board !== 'standard');
-const imgUrl = (mapId, idx, s = 'l') => `/api/img?m=${mapId}&c=${idx}&s=${s}`;
+const PREMIUM_THEMES = ['gold', 'neon'];
+const premium = () => !!(S.me?.vip && PREMIUM_THEMES.includes(S.me.theme));
+const boardTheme = () => (S.me?.theme && (S.me.vip || !PREMIUM_THEMES.includes(S.me.theme)) ? S.me.theme : 'classic');
+const imgUrl = (mapId, idx, s = 'l') => `/api/img?m=${mapId}&c=${idx}&s=${s}&v=${S.imgV || 1}`;
+function applyPrefs() {
+  const me = S.me;
+  if (!me) return;
+  document.documentElement.dataset.ui = me.ui || 'night';
+  document.documentElement.dataset.vip = me.vip ? '1' : '0';
+  const z = { s: 0.9, m: 1, l: 1.12 }[me.font] || 1;
+  $app.style.zoom = z === 1 ? '' : String(z);
+  try { tg?.setHeaderColor?.(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0E1324'); } catch { /* */ }
+}
 let ws = null, retry = 0;
 
 const mapById = (id) => S.maps.find((m) => m.id === id) || S.maps[0];
@@ -81,6 +94,7 @@ function onMsg(m) {
   switch (m.t) {
     case 'hello':
       Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
+        catalog: m.catalog, uiThemes: m.uiThemes || [], imgV: m.imgV || 1,
         wheel: m.wheel || [], badgesAll: m.badges || [], dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25 });
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
@@ -92,8 +106,10 @@ function onMsg(m) {
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
       if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room) { S.dailyShown = true; S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
+      applyPrefs();
       break;
     }
+    case 'bought': toast(t('boughtOk')); notify(); break;
     case 'room':
       S.room = m.room;
       if (!m.room) { S.game = null; S.disp = null; S.log = []; S.sheet = null; }
@@ -133,6 +149,7 @@ function evText(e, st) {
     case 'buy': case 'skip': case 'build': case 'mortgage': case 'unmortgage': case 'sellHouse':
       return t('ev.' + e.k, { p: P(e.p), c: C(e.c), a: fmt(e.a) });
     case 'jail': case 'jailOut': case 'bankrupt': case 'auto': return t('ev.' + e.k, { p: P(e.p) });
+    case 'shield': return t('shieldUsed', { p: P(e.p) });
     case 'card': return t('ev.card', { p: P(e.p), card: cardText(e.card, map) });
     default: return null;
   }
@@ -171,7 +188,7 @@ function onGame(state, events) {
     const line = evText(e, state);
     if (line) S.log.unshift(line);
     if (e.k === 'roll') {
-      S.rollAnim = true; if (e.p === me) haptic('medium');
+      S.rollAnim = true; S.lastRoller = e.p; if (e.p === me) haptic('medium');
       if (e.d[0] === e.d[1]) animQ = animQ.then(() => setBanner(t('doubles'), 'dbl', 1200));
     }
     if (e.k === 'move') {
@@ -195,6 +212,7 @@ function onGame(state, events) {
       const txt = cardText(e.card, map);
       animQ = animQ.then(() => setBanner(`<span>🎲 <b style="color:${state.players[e.p].color}">${nm(e.p)}</b>: ${txt}</span>`, 'card', 3000));
     }
+    if (e.k === 'shield') animQ = animQ.then(() => setBanner(`<span>${t('shieldUsed', { p: nm(e.p) })}</span>`, 'buy', 2600));
     if (e.k === 'bankrupt') animQ = animQ.then(() => setBanner(`<span>💥 ${t('ev.bankrupt', { p: nm(e.p) })}</span>`, 'bad', 3000));
   }
   S.log = S.log.slice(0, 4);
@@ -283,9 +301,8 @@ function placeTokens(hopIdx) {
     if (!el) {
       el = document.createElement('div');
       el.dataset.p = i;
-      el.style.background = pl.color;
       el.style.setProperty('--c', pl.color);
-      el.innerHTML = skinSvg(pl.skin);
+      el.innerHTML = tokenSvg(pl.skin, pl.color, !!pl.vip, 24);
       layer.appendChild(el);
     }
     el.className = 'token' + (i === me ? ' me' : '') + (i === turn ? ' cur' : '') + (premium() ? ' prem' : '');
@@ -312,7 +329,7 @@ function spawnFloats() {
     el.className = 'float ' + (f.d > 0 ? 'up' : 'down');
     el.textContent = (f.d > 0 ? '+' : '−') + fmt(Math.abs(f.d));
     el.style.left = `${r.left + r.width / 2}px`;
-    el.style.top = `${r.top + r.height - 6}px`;
+    el.style.top = `${r.top + 12}px`;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1600);
   }
@@ -343,8 +360,10 @@ function toast(text, err = false) {
 function avatar(u, size = 44, color) {
   const letter = esc((u?.name || '?').trim()[0] || '?').toUpperCase();
   const st = `width:${size}px;height:${size}px;${color ? `background:${color};color:#0E1324;` : ''}`;
-  if (u?.photo_url) return `<div class="avatar" style="${st}"><img src="${esc(u.photo_url)}" alt=""></div>`;
-  return `<div class="avatar" style="${st}">${letter}</div>`;
+  const vip = u?.vip || (u?.vip_until || 0) > Date.now();
+  const cls = 'avatar' + (vip ? ' vipring' : '');
+  if (u?.photo_url) return `<div class="${cls}" style="${st}"><img src="${esc(u.photo_url)}" alt=""></div>`;
+  return `<div class="${cls}" style="${st}">${letter}</div>`;
 }
 const diamondPill = () => `<div class="pill">${ICON.gem}${fmt(S.me?.diamonds)}</div>`;
 const flag = (m, size = 44) => `<div class="flag" style="background:${m.color};width:${size}px;height:${size}px">${m.vip ? ICON.globe : esc(m.code)}</div>`;
@@ -486,19 +505,24 @@ function cellHtml(idx, g, map) {
     if (c.kind === 'rail') inner += '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#9AA3BD" stroke-width="2.4" aria-hidden="true" style="margin-top:6px"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M8 21l2-4M16 21l-2-4M5 11h14"/></svg>';
     inner += `<span class="cn">${esc(cellName(map, idx))}</span><span class="cp">${c.price}</span>`;
     if (pr) {
-      inner += `<span class="own" style="background:${g.players[pr.owner]?.color}"></span>`;
+      const oc = g.players[pr.owner]?.color || '#fff';
+      cls += pr.owner === myIdx() ? ' owned mine' : ' owned';
+      inner += `<span class="tint" style="--oc:${oc}"></span><span class="own" style="background:${oc}"></span>`;
       if (pr.houses) inner += `<span class="hs">${Array.from({ length: pr.houses }, (_, k) => `<i class="${pr.houses === 3 && k === 2 ? 'hotel' : ''}"></i>`).join('')}</span>`;
       if (pr.mortgaged) cls += ' mort';
     }
   }
-  return `<div class="${cls}${hl}" style="${style}" data-cell="${idx}">${inner}</div>`;
+  const ocv = pr ? `;--oc:${g.players[pr.owner]?.color}` : '';
+  return `<div class="${cls}${hl}" style="${style}${ocv}" data-cell="${idx}">${inner}</div>`;
 }
 
 function centerHtml(g) {
   const cur = g.players[g.turn];
   const mine = isMyTurn();
   const me = g.players[myIdx()];
-  const dice = `<div class="dice">${dieHtml(g.dice[0], S.rollAnim ? 'roll' : '')}${dieHtml(g.dice[1], S.rollAnim ? 'roll' : '')}</div>`;
+  const roller = g.players[S.lastRoller ?? g.turn] || cur;
+  const ds = roller?.dice || 'classic';
+  const dice = `<div class="dice">${dieHtml(g.dice[0], S.rollAnim ? 'roll' : '', ds)}${dieHtml(g.dice[1], S.rollAnim ? 'roll' : '', ds)}</div>`;
   let actions = '';
   if (mine && g.phase === 'roll') {
     if (me.inJail) {
@@ -523,17 +547,36 @@ function centerHtml(g) {
     ${actions}
     <div class="tbar"><i id="tbar" style="width:100%"></i></div>
     <div class="muted" style="font-size:11px" id="tleft"></div>
-    ${mine && g.phase === 'end' ? `<div class="muted" style="font-size:10px">${t('endHint')}</div>` : ''}
+    ${mine && g.phase === 'end' ? `<div class="muted" style="font-size:10px">${t('endHint')}</div>` : factHtml(g.mapId)}
   </div>`;
 }
+
+function factHtml(mapId) {
+  const list = FACTS[mapId]?.[getLang()] || FACTS[mapId]?.uz || [];
+  if (!list.length) return '';
+  const m = mapById(mapId);
+  const f = list[S.factIdx % list.length];
+  return `<div class="fact"><span class="fflag" style="background:${m.color}">${esc(m.code === 'W' ? '🌍' : m.code)}</span><div><b>${t('didYouKnow')}</b> <span id="factTxt">${esc(f)}</span></div></div>`;
+}
+setInterval(() => {
+  S.factIdx++;
+  const el = document.getElementById('factTxt');
+  if (el && S.game) {
+    const list = FACTS[S.game.mapId]?.[getLang()] || [];
+    if (list.length) { el.parentElement.parentElement.classList.remove('fin'); void el.offsetWidth; el.textContent = list[S.factIdx % list.length]; el.parentElement.parentElement.classList.add('fin'); }
+  }
+}, 12000);
 
 function gameView() {
   const g = S.game;
   const map = mapById(g.mapId);
   const n = g.players.length;
-  const players = g.players.map((p, i) => `<div class="g-pl ${p.bankrupt ? 'dead' : ''}" data-p="${i}" style="${i === g.turn && g.phase !== 'over' ? `border-color:${p.color};background:#232036` : ''}">
-      <div class="n" style="color:${p.color}">${esc(p.id === S.me.id ? t('you') : p.name)}</div>
+  const owned = {};
+  for (const pr of Object.values(g.props)) owned[pr.owner] = (owned[pr.owner] || 0) + 1;
+  const players = g.players.map((p, i) => `<div class="g-pl ${p.bankrupt ? 'dead' : ''} ${p.vip ? 'vipc' : ''} ${i === g.turn && g.phase !== 'over' ? 'turn' : ''}" data-p="${i}" style="--pc:${p.color}">
+      <div class="n" style="color:${p.color}">${p.vip ? '<span class="crown">👑</span>' : ''}${esc(p.id === S.me.id ? t('you') : p.name)}</div>
       <div class="m">${p.bankrupt ? '—' : fmt(p.money)}</div>
+      <div class="pc"><span class="pdot" style="background:${p.color}"></span>${owned[i] || 0} ${t('props')}${p.shield ? ' · 🛡' : ''}</div>
       ${p.inJail ? `<div class="tag">${t('cells.jail')}</div>` : !p.connected && !p.isBot ? `<div class="tag">${t('offline')}</div>` : p.auto ? `<div class="tag">${t('autoPlay')}</div>` : ''}
     </div>`).join('');
   let cells = '';
@@ -544,7 +587,7 @@ function gameView() {
       <div class="pill" style="font-size:13px;padding:6px 10px">${ICON.clock}<span id="gclock">--:--</span></div>
     </div>
     <div class="g-players" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${players}</div>
-    <div class="board-wrap ${premium() ? 'prem' : ''}"><div class="board">${cells}${centerHtml(g)}<div class="tokens"></div></div></div>
+    <div class="board-wrap th-${boardTheme()} ${premium() ? 'prem' : ''}"><div class="board">${cells}${centerHtml(g)}<div class="tokens"></div></div></div>
     <div class="g-log">${S.log.map((l) => `<div>${l}</div>`).join('') || '&nbsp;'}</div>
     <div style="flex:1"></div>
     <div class="g-actions">
@@ -701,34 +744,90 @@ function resultsView() {
   </div>`;
 }
 
+function itemPreview(kind, id) {
+  if (kind === 'skin') return `<div class="pv">${tokenSvg(id, S.colors[1] || '#2BC48A', S.me.vip, 54)}</div>`;
+  if (kind === 'dice') return `<div class="pv dicepv">${dieHtml(5, '', id)}</div>`;
+  if (kind === 'theme') return `<div class="pv thpv th-${id}"><div class="mini">${Array.from({ length: 9 }, (_, i) => `<i class="${i === 4 ? 'mc' : ''}"></i>`).join('')}</div>${PREMIUM_THEMES.includes(id) ? `<span class="ptag">📷 ${t('premiumTag')}</span>` : ''}</div>`;
+  if (kind === 'booster') return `<div class="pv" style="font-size:34px">${id === 'shield' ? '🛡' : '🗝'}</div>`;
+  return '';
+}
+
+function shopItems(kind) {
+  const me = S.me;
+  const list = S.catalog?.[kind] || [];
+  const cur = kind === 'skin' ? me.skin : me[kind];
+  const owned = (id, it) => it.price === 0 || me.vip || (kind === 'skin' ? me.skins.includes(id) : (me.owned?.[kind] || []).includes(id));
+  return `<div class="skin-grid">${list.map((it) => {
+    const nm = t((kind === 'skin' ? 'skinN.' : kind === 'dice' ? 'diceN.' : 'themeN.') + it.id);
+    let btn;
+    if (cur === it.id) btn = `<div class="btn sm inuse">${t('inUse')} ✓</div>`;
+    else if (owned(it.id, it)) btn = `<button class="btn sm wide" data-act="setItem" data-kind="${kind}" data-id="${it.id}">${t('use')}</button>`;
+    else if (it.vip) btn = `<button class="btn sm wide vipbtn" data-act="goVipTab">👑 ${t('vipOnly')}</button>`;
+    else btn = `<button class="btn sm wide buybtn" data-act="buyItem" data-kind="${kind}" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button>`;
+    return `<div class="skin ${it.vip ? 'vipitem' : ''}">${itemPreview(kind, it.id)}<div class="row" style="gap:6px"><b class="grow" style="font-size:14px">${nm}</b>${it.vip ? '<span class="badge-vip">VIP</span>' : ''}</div>${btn}</div>`;
+  }).join('')}</div>`;
+}
+
 function shopView() {
   const me = S.me;
-  const vipLine = me.admin ? t('vipForever') : me.vip ? t('vipActive', { d: new Date(me.vip_until).toLocaleDateString() }) : '';
-  const skins = S.skins.map((s) => {
-    const owned = s === 'classic' || me.skins.includes(s) || me.vip;
-    let btn;
-    if (me.skin === s) btn = `<div class="btn sm" style="width:100%;height:36px;color:var(--green)">${t('inUse')}</div>`;
-    else if (owned) btn = `<button class="btn sm" style="width:100%;height:36px" data-skin="${s}">${t('use')}</button>`;
-    else btn = `<button class="btn sm" style="width:100%;height:36px;background:#F2F4FA;color:#0E1324" data-buyskin="${s}">${t('vipOr', { n: S.skinPrice || 300 })} 💎</button>`;
-    return `<div class="skin"><div class="pv"><div class="token" style="position:static;margin:0;width:44px;height:44px;background:${S.colors[1] || '#2BC48A'}">${skinSvg(s, '#fff', 22) || ''}</div></div>
-      <div style="font-weight:800;font-size:14px;text-transform:capitalize">${s}</div>${btn}</div>`;
-  }).join('');
-  return `<div class="screen">
-    <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('shop')}</h1>${diamondPill()}</div>
-    <div class="pad" style="margin-top:16px"><div class="vip-card">
+  const tabs = [['vip', '👑 ' + t('tabVip')], ['skin', t('tabSkins')], ['dice', t('tabDice')], ['theme', t('tabThemes')], ['booster', t('tabBoost')]];
+  const tab = tabs.some(([k]) => k === S.shopTab) ? S.shopTab : 'vip';
+  let body = '';
+  if (tab === 'vip') {
+    const vipLine = me.admin ? t('vipForever') : me.vip ? t('vipActive', { d: new Date(me.vip_until).toLocaleDateString() }) : '';
+    body = `<div class="vip-card">
       <div class="row" style="gap:8px">${ICON.crown}<span style="font-family:Unbounded,sans-serif;font-weight:800;font-size:18px">${t('vipTitle')}</span></div>
-      <div class="col" style="margin-top:12px;gap:7px;font-size:13px;color:#DCD4F2"><div><b style="color:var(--gold)">${t('vipF5')}</b></div><div>${t('vipF1')}</div><div>${t('vipF2')}</div><div>${t('vipF3')}</div><div>${t('vipF4')}</div><div>— ${t('vipMoreSpins')} · ${t('dailyTitle')} ×2</div></div>
+      <div class="col" style="margin-top:12px;gap:7px;font-size:13px;color:#DCD4F2"><div><b style="color:var(--gold)">${t('vipF5')}</b></div><div>${t('vipF1')} · ${t('ownedAll')}</div><div>${t('vipF2')}</div><div>${t('vipF3')}</div><div>${t('vipF4')}</div><div>— ${t('vipMoreSpins')} · ${t('dailyTitle')} ×2</div></div>
       <button class="btn ghost" style="margin-top:12px;height:42px;border-color:var(--vip-line);font-size:13px" data-act="premiumPreview">${t('premiumPreview')}</button>
       ${vipLine ? `<div style="margin-top:12px;font-weight:800;color:var(--gold)">${vipLine}</div>` : ''}
       ${me.admin ? '' : `<div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <button class="btn" style="height:64px;flex-direction:column;gap:0;background:#1A1430;border-color:var(--vip-line)" data-vip="m1"><span>${S.prices.m1} ⭐</span><span style="font-size:11px;color:#B9AEDB">${t('month1')}</span></button>
         <button class="btn gold" style="height:64px;flex-direction:column;gap:0" data-vip="m3"><span>${S.prices.m3} ⭐</span><span style="font-size:11px">${t('month3')}</span></button>
       </div>`}
-    </div></div>
-    <div class="pad" style="padding-top:20px;padding-bottom:10px;font-weight:800;font-size:15px">${t('skins')}</div>
-    <div class="pad skin-grid">${skins}</div>
+    </div>
+    ${me.admin ? '' : `<div class="row" style="margin:18px 0 10px"><b class="grow">${t('vipForDiamonds')}</b></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${(S.catalog?.vipday || []).map((v) => `<button class="card col" style="padding:14px;gap:6px;align-items:center;color:inherit" data-act="buyItem" data-kind="vipday" data-id="${v.id}" ${me.diamonds < v.price ? 'disabled' : ''}>
+      <span style="font-size:26px">👑</span><b>${t('vipDays', { d: v.days })}</b><span class="pill" style="font-size:13px">💎 ${v.price}</span></button>`).join('')}</div>`}`;
+  } else if (tab === 'booster') {
+    body = `<div class="col" style="gap:10px">${(S.catalog?.booster || []).map((b) => {
+      const n = me.inv?.[b.id] || 0;
+      const on = me.equip?.[b.id];
+      return `<div class="card" style="padding:14px"><div class="row">${itemPreview('booster', b.id)}<div class="grow"><b>${t('boostN.' + b.id)}</b>
+        <div class="muted" style="font-size:12px;margin-top:2px">${t('boostD.' + b.id)}</div><div style="font-size:12px;margin-top:4px;font-weight:800">${t('inv', { n })}</div></div></div>
+        <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm grow ${on ? 'green' : ''}" data-act="equip" data-id="${b.id}" data-on="${on ? 0 : 1}">${on ? t('equipOn') : t('equipOff')}</button>
+        <button class="btn sm buybtn" data-act="buyItem" data-kind="booster" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>+1 · 💎 ${b.price}</button></div></div>`;
+    }).join('')}</div>`;
+  } else body = shopItems(tab);
+  return `<div class="screen">
+    <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('shop')}</h1>${diamondPill()}</div>
+    <div class="pad chips" style="margin-top:12px">${tabs.map(([k, l]) => `<button class="chip ${tab === k ? 'on' : ''}" data-act="shopTab" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div class="pad" style="margin-top:14px">${body}</div>
     <div style="flex:1;min-height:16px"></div>
   </div>${nav('shop')}`;
+}
+
+function settingsView() {
+  const me = S.me;
+  const langs = [['uz', "O'zbekcha"], ['ru', 'Русский'], ['en', 'English']];
+  const ownedThemes = (S.catalog?.theme || []).filter((it) => it.price === 0 || me.vip || (me.owned?.theme || []).includes(it.id));
+  return `<div class="screen">
+    <div class="top-bar"><button class="icon-btn" data-nav="profile" aria-label="back">${ICON.back}</button><h1 class="h1 grow">${t('settings2')}</h1></div>
+    <div class="pad set-sec">${t('fontSize')}</div>
+    <div class="pad chips">${['s', 'm', 'l'].map((k) => `<button class="chip ${me.font === k ? 'on' : ''}" data-act="pref" data-key="font" data-val="${k}" style="font-size:${{ s: 12, m: 14, l: 16 }[k]}px">Aa · ${t('fs.' + k)}</button>`).join('')}</div>
+    <div class="pad set-sec">${t('appTheme')}</div>
+    <div class="pad uithemes">${S.uiThemes.map((th) => `<button class="uith ui-${th.id} ${me.ui === th.id ? 'on' : ''}" data-act="pref" data-key="ui" data-val="${th.id}"><i></i><span>${t('uiT.' + th.id)}</span>${th.vip ? '<span class="badge-vip">VIP</span>' : ''}</button>`).join('')}</div>
+    <div class="pad set-sec row" style="justify-content:space-between"><span>${t('boardStyle')}</span><button class="btn sm ghost" data-act="shopGo" data-tab="theme">${t('shop')} →</button></div>
+    <div class="pad chips">${ownedThemes.map((it) => `<button class="chip ${boardTheme() === it.id ? 'on' : ''}" data-act="setItem" data-kind="theme" data-id="${it.id}">${PREMIUM_THEMES.includes(it.id) ? '✨ ' : ''}${t('themeN.' + it.id)}</button>`).join('')}</div>
+    <div class="pad set-sec">${t('language')}</div>
+    <div class="pad chips">${langs.map(([k, l]) => `<button class="chip ${getLang() === k ? 'on' : ''}" data-lang="${k}">${l}</button>`).join('')}</div>
+    <div class="pad set-sec">${t('haptics')}</div>
+    <div class="pad chips"><button class="chip ${me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="1">${t('on')}</button><button class="chip ${!me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="0">${t('off')}</button></div>
+    <div class="pad set-sec row" style="gap:8px"><span>${t('favColor')}</span><span class="badge-vip">VIP</span></div>
+    <div class="pad"><div class="card" style="padding:14px">
+      <div class="colors">${S.colors.slice(0, 4).map((c, i) => `<button class="${me.color === i ? 'on' : ''}" style="background:${c};${me.vip ? '' : 'opacity:.35'}" data-color="${i}" aria-label="color ${i + 1}"></button>`).join('')}</div>
+      <div class="muted" style="font-size:12px;margin-top:10px">${t('favColorHint')}</div></div></div>
+    <div style="flex:1;min-height:20px"></div>
+  </div>`;
 }
 
 const LEAGUE_COL = { bronze: '#C8834A', silver: '#B8C2D6', gold: '#F5B942', platinum: '#7FE0D2', diamond: '#8FB8FF' };
@@ -774,14 +873,7 @@ function profileView() {
     </div></div>
     <div class="pad row" style="padding-top:18px;padding-bottom:8px;justify-content:space-between"><b>${t('badgesTitle')} · ${me.badges.length}/${S.badgesAll.length}</b><span class="muted" style="font-size:11px">${t('badgeReward', { n: S.badgeReward })}</span></div>
     <div class="pad badges">${badges}</div>
-    <div class="pad row" style="padding-top:18px;padding-bottom:8px;gap:8px"><b>${t('boardStyle')}</b><span class="badge-vip">VIP</span></div>
-    <div class="pad chips"><button class="chip ${premium() ? 'on' : ''}" data-act="board" data-board="premium">✨ ${t('premiumBoard')}</button><button class="chip ${!premium() ? 'on' : ''}" data-act="board" data-board="standard">${t('standardBoard')}</button></div>
-    <div class="pad" style="padding-top:18px;padding-bottom:8px;font-weight:800">${t('language')}</div>
-    <div class="pad chips">${langs.map(([k, l]) => `<button class="chip ${getLang() === k ? 'on' : ''}" data-lang="${k}">${l}</button>`).join('')}</div>
-    <div class="pad row" style="padding-top:18px;padding-bottom:8px;gap:8px"><b>${t('favColor')}</b><span class="badge-vip">VIP</span></div>
-    <div class="pad"><div class="card" style="padding:14px">
-      <div class="colors">${S.colors.slice(0, 4).map((c, i) => `<button class="${me.color === i ? 'on' : ''}" style="background:${c};${me.vip ? '' : 'opacity:.35'}" data-color="${i}" aria-label="color ${i + 1}"></button>`).join('')}</div>
-      <div class="muted" style="font-size:12px;margin-top:10px">${t('favColorHint')}</div></div></div>
+    <div class="pad" style="margin-top:16px"><button class="btn" data-nav="settings">⚙️ ${t('settings2')}</button></div>
     <div style="flex:1;min-height:16px"></div>
   </div>${nav('profile')}`;
 }
@@ -907,6 +999,7 @@ function onAdmin(m) {
   else if (m.op === 'users') A.users = m;
   else if (m.op === 'user') { A.user = m.user; A.payments = m.payments || []; }
   else if (m.op === 'games' || m.op === 'endGame') A.games = m;
+  else if (m.op === 'images') { A.imgStatus = { mapId: m.mapId, status: m.status }; if (m.imgV) S.imgV = m.imgV; A.imgBust = Date.now(); }
   else if (m.op === 'broadcast') A.bcResult = `Yuborilmoqda… (${m.total} ta)`;
   else if (m.op === 'broadcastDone') A.bcResult = `Tayyor: ${m.ok} ta yetkazildi, ${m.fail} ta xato (jami ${m.total})`;
   else if (m.op === 'message') { toast(m.ok ? 'Xabar yuborildi' : 'Bot orqali yuborib bo\'lmadi (user botni bloklagan bo\'lishi mumkin)', !m.ok); A.msg = ''; }
@@ -924,7 +1017,7 @@ const ago = (ts) => {
 
 function adminView() {
   const A = S.admin;
-  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['bc', 'Xabar']];
+  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['img', 'Rasmlar'], ['bc', 'Xabar']];
   let body = '';
   if (A.tab === 'stats') {
     const s = A.stats;
@@ -984,6 +1077,19 @@ function adminView() {
       ${G.history.map((h) => `<div class="arow2" style="align-items:flex-start"><span style="flex:none">${new Date(h.ended_at).toLocaleString()}</span>
         <span class="grow" style="text-align:left;padding:0 8px">${esc(h.map_id)} · ${h.players.map((p) => `${p.place}. ${esc(p.name)}`).join(', ')}</span><span>${Math.round((h.ended_at - h.started_at) / 60000)} daq</span></div>`).join('') || '<div class="muted" style="font-size:12px">Hali o\'yin yo\'q</div>'}
       <button class="btn" style="margin-top:12px" data-act="adm" data-op="games">Yangilash</button>`;
+  } else if (A.tab === 'img') {
+    const mid = A.imgMap || 'uz';
+    const map = mapById(mid);
+    const st = A.imgStatus?.mapId === mid ? A.imgStatus.status : null;
+    const cells = BOARD.map((c, i) => (c.kind === 'prop' ? i : -1)).filter((i) => i >= 0);
+    body = `<div class="muted" style="font-size:13px">Rasm topilmasa yoki yoqmasa — o'zingiz telefondan yuklang. Rasm avtomatik kichraytiriladi. «Qayta» — o'z rasmini o'chirib, Wikipedia'dan qaytadan qidiradi.</div>
+      <div class="chips" style="margin-top:10px;flex-wrap:wrap">${S.maps.map((m) => `<button class="chip ${m.id === mid ? 'on' : ''}" data-act="admImgMap" data-map-id="${m.id}">${esc(m.name.uz)}</button>`).join('')}</div>
+      ${!st ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="imggrid">${cells.map((i) => `<div class="imgcell">
+        <div class="imgbox" style="--gc:${GROUP_COLORS[BOARD[i].g]}"><img src="${imgUrl(mid, i, 's')}&a=${A.imgBust || 0}" alt="" onerror="this.style.display='none'"><span class="imgsrc ${st[i] || 'none'}">${st[i] === 'admin' ? 'sizniki' : st[i] === 'wiki' ? 'wiki' : "yo'q"}</span></div>
+        <b>${esc(cellName(map, i))}</b>
+        <div class="row" style="gap:4px"><label class="btn sm gold" style="flex:1;cursor:pointer">Yuklash<input type="file" accept="image/*" data-imgc="${i}" hidden></label><button class="btn sm" data-act="admImgReset" data-c="${i}">Qayta</button></div>
+      </div>`).join('')}</div>`}
+      <div class="muted" style="font-size:11px;margin-top:10px">Tekshirish: /api/img/debug?m=${mid}&c=15</div>`;
   } else if (A.tab === 'bc') {
     body = `<div class="muted" style="font-size:13px">Bot orqali barcha userlarga xabar yuboriladi (botni bloklaganlarga yetmaydi). Sekundiga ~20 ta yuboriladi.</div>
       <textarea class="ain" id="admBc" rows="6" style="margin-top:10px" placeholder="Masalan: 🎉 Yangi xaritalar qo'shildi! Kirib o'ynab ko'ring">${esc(A.bc)}</textarea>
@@ -1007,7 +1113,7 @@ function render() {
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1104,8 +1210,7 @@ $app.addEventListener('click', (ev) => {
     if (S.reactions.vip.includes(d.react) && !S.me.vip) return toast(t('vipNeed'), true);
     send({ t: 'react', e: d.react }); S.sheet = null; return render();
   }
-  if (d.skin) return send({ t: 'setSkin', skin: d.skin });
-  if (d.buyskin) return send({ t: 'buySkin', skin: d.buyskin });
+  if (d.skin) return send({ t: 'setItem', kind: 'skin', id: d.skin });
   if (d.vip) return send({ t: 'buyVip', plan: d.vip });
   if (d.lang) { setLang(d.lang); send({ t: 'setLang', lang: d.lang }); return render(); }
   if (d.color != null) { if (!S.me.vip) return toast(t('vipNeed'), true); return send({ t: 'setColor', color: S.me.color === Number(d.color) ? null : Number(d.color) }); }
@@ -1145,8 +1250,20 @@ $app.addEventListener('click', (ev) => {
     case 'topBy': S.topBy = d.by; S.top = null; send({ t: 'top', by: d.by }); return render();
     case 'board':
       if (!S.me.vip && d.board === 'premium') { S.modal = { type: 'premiumPreview' }; return render(); }
-      return send({ t: 'setBoard', board: d.board });
+      return send({ t: 'setItem', kind: 'theme', id: d.board === 'premium' ? 'gold' : 'classic' });
     case 'premiumPreview': S.modal = { type: 'premiumPreview' }; return render();
+    case 'shopTab': S.shopTab = d.tab; return render();
+    case 'shopGo': S.shopTab = d.tab; S.screen = 'shop'; return render();
+    case 'goVipTab': S.shopTab = 'vip'; S.screen = 'shop'; window.scrollTo(0, 0); return render();
+    case 'buyItem': haptic(); return send({ t: 'buyItem', kind: d.kind, id: d.id });
+    case 'setItem': haptic(); return send({ t: 'setItem', kind: d.kind, id: d.id });
+    case 'equip': return send({ t: 'equip', id: d.id, on: d.on === '1' });
+    case 'pref': {
+      const v = d.key === 'haptics' ? d.val === '1' : d.val;
+      if (d.key === 'ui' && S.uiThemes.find((x) => x.id === v)?.vip && !S.me.vip) { S.modal = { type: 'premiumPreview' }; return render(); }
+      S.me = { ...S.me, [d.key]: v }; applyPrefs(); render();
+      return send({ t: 'setPref', key: d.key, value: v });
+    }
     case 'goVip':
       S.modal = null;
       if (S.room?.status === 'over') { send({ t: 'leave' }); S.room = null; S.game = null; }
@@ -1160,6 +1277,7 @@ $app.addEventListener('click', (ev) => {
       if (d.tab === 'stats') adm('stats');
       if (d.tab === 'users') { A.user = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); }
       if (d.tab === 'games') adm('games');
+      if (d.tab === 'img') { A.imgStatus = null; adm('images', { mapId: A.imgMap || 'uz' }); }
       return render();
     }
     case 'adm': {
@@ -1171,6 +1289,8 @@ $app.addEventListener('click', (ev) => {
       if (A.user && d.op !== 'stats' && d.op !== 'games') extra.id = A.user.id;
       return adm(d.op, extra);
     }
+    case 'admImgMap': S.admin.imgMap = d.mapId; S.admin.imgStatus = null; adm('images', { mapId: d.mapId }); return render();
+    case 'admImgReset': return ask('Bu rasmni o\'chirib, Wikipedia\'dan qayta qidirilsinmi?', () => adm('imgReset', { mapId: S.admin.imgMap || 'uz', c: Number(d.c) }));
     case 'admSearch': { const A = S.admin; A.q = document.getElementById('admQ')?.value || ''; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
     case 'admSet': { const A = S.admin; A[d.k] = d.v; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
     case 'admPage': { const A = S.admin; A.offset = Math.max(0, A.offset + Number(d.d)); adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); return; }
@@ -1196,6 +1316,34 @@ function renderMapForRoom() {
   $app.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); render(); }, { capture: true }));
 }
 
+// Admin: rasm yuklash — brauzerda kichraytirib, JPEG qilib yuboramiz
+function resizeImage(file, width) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const w = Math.min(width, img.naturalWidth);
+      const h = Math.round((img.naturalHeight / img.naturalWidth) * w);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.84));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+$app.addEventListener('change', async (e) => {
+  const inp = e.target;
+  if (!inp.matches?.('input[type=file][data-imgc]') || !inp.files?.[0]) return;
+  try {
+    toast('Yuklanmoqda…');
+    const l = await resizeImage(inp.files[0], 500);
+    const sm = await resizeImage(inp.files[0], 250);
+    adm('imgUpload', { mapId: S.admin.imgMap || 'uz', c: Number(inp.dataset.imgc), l, s: sm });
+  } catch { toast('Rasmni o\'qib bo\'lmadi', true); }
+});
 $app.addEventListener('input', (e) => {
   if (e.target.id === 'admQ') S.admin.q = e.target.value;
   if (e.target.id === 'admMsg') S.admin.msg = e.target.value;

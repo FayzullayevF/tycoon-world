@@ -44,10 +44,11 @@ if (BOT_TOKEN) {
 }
 
 const images = new ImageService(store);
+hub.images = images;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
-  if (url.pathname === '/api/img') return images.handle(req, res, url).catch(() => { res.writeHead(500); res.end(); });
+  if (url.pathname.startsWith('/api/img')) return images.handle(req, res, url).catch(() => { res.writeHead(500); res.end(); });
   if (url.pathname === '/health') {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, ...hub.stats(), db: store.kind, uptime: Math.round(process.uptime()) }));
@@ -63,7 +64,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1536 * 1024 });
 
 wss.on('connection', async (ws, req) => {
   const url = new URL(req.url, 'http://x');

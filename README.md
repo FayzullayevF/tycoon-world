@@ -86,6 +86,19 @@ Ixtiyoriy (chiroyli link uchun `t.me/TycoonWorldBot/play`):
 
 Bot profili uchun (ixtiyoriy): `/setdescription`, `/setabouttext`, `/setuserpic`.
 
+### Bot profili (rasm, tavsif, chatlar ro'yxatidagi tugma)
+
+- Server ishga tushganda bot tavsiflarini (uz/ru/en) va "🎮 Play" menyu tugmasini **o'zi** qo'yadi.
+- Bot rasmi: @BotFather → `/setuserpic` → `TycoonWorld_avatar_640.png`
+- "Bu bot nima qila oladi?" rasmi: @BotFather → /mybots → bot → Edit Bot → Edit Description Picture → `TycoonWorld_description_640x360.png`
+- Chatlar ro'yxatida tugma chiqishi uchun: @BotFather → /mybots → bot → Bot Settings → Configure Mini App → Enable Mini App → `https://<url>`
+  (bu tugmaning yozuvini Telegram o'zi qo'yadi — "Open"/"Открыть"; uni o'zgartirib bo'lmaydi. Chat ichidagi menyu tugmasi — "🎮 Play".)
+
+### Rasmlar
+
+Joylarning rasmlari Wikipedia'dan avtomatik olinadi (faqat standart o'lchamlar: 250 va 500 px), bazaga saqlanadi va `/api/img` orqali tarqatiladi.
+Topilmagan yoki yoqmagan rasmni admin panel → **Rasmlar** bo'limidan telefondan yuklash mumkin. Tekshirish: `/api/img/debug?m=uz&c=15`.
+
 ### 4-qadam. Stars to'lovlari
 
 Qo'shimcha sozlash kerak emas — Telegram Stars (XTR) to'lovlari bot tokeni bilan ishlaydi.

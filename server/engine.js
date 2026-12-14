@@ -49,8 +49,8 @@ export class Game {
     this.now = opts.now || Date.now;
     this.mapId = opts.mapId || 'uz';
     this.players = shuffle(opts.players, this.rnd).map((p) => ({
-      id: p.id, name: p.name, color: p.color, skin: p.skin || 'classic', isBot: !!p.isBot,
-      money: START_MONEY, pos: 0, inJail: false, jailTurns: 0, jailFree: 0,
+      id: p.id, name: p.name, color: p.color, skin: p.skin || 'classic', dice: p.dice || 'classic', vip: !!p.vip, isBot: !!p.isBot,
+      money: START_MONEY, pos: 0, inJail: false, jailTurns: 0, jailFree: p.jailFree || 0, shield: p.shield || 0,
       bankrupt: false, auto: false, timeouts: 0, connected: true,
     }));
     this.props = {}; // idx -> { owner: playerIndex, houses, mortgaged }
@@ -214,7 +214,10 @@ export class Game {
       if (!pr) { this.pending = { cell: p.pos }; return this.setPhase('buy'); }
       if (pr.owner !== pi && !pr.mortgaged) {
         const rent = this.rentFor(p.pos);
-        this.pay(pi, rent, pr.owner, { t: 'rent', c: p.pos });
+        if (p.shield > 0 && rent > 0) {
+          p.shield--;
+          this.emit({ k: 'shield', p: pi, c: p.pos, a: rent, to: pr.owner });
+        } else this.pay(pi, rent, pr.owner, { t: 'rent', c: p.pos });
       }
     } else if (c.kind === 'chance') {
       this.drawCard(pi);
@@ -503,8 +506,8 @@ export class Game {
     return {
       mapId: this.mapId,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, color: p.color, skin: p.skin, isBot: p.isBot, money: p.money, pos: p.pos,
-        inJail: p.inJail, jailFree: p.jailFree, bankrupt: p.bankrupt, auto: p.auto, connected: p.connected,
+        id: p.id, name: p.name, color: p.color, skin: p.skin, dice: p.dice, vip: p.vip, isBot: p.isBot, money: p.money, pos: p.pos,
+        inJail: p.inJail, jailFree: p.jailFree, shield: p.shield, bankrupt: p.bankrupt, auto: p.auto, connected: p.connected,
         worth: this.worth(this.players.indexOf(p)),
       })),
       props: this.props,

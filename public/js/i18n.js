@@ -239,6 +239,52 @@ const ERR_EXTRA = {
 };
 for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA[l]); Object.assign(D[l].errors, ERR_EXTRA[l]); }
 
+const EXTRA3 = {
+  uz: {
+    settings2: 'Sozlamalar', fontSize: "Shrift o'lchami", fs: { s: 'Kichik', m: "O'rta", l: 'Katta' }, appTheme: 'Ilova mavzusi',
+    uiT: { night: 'Tun', ocean: 'Okean', royal: 'Qirollik oltini', amethyst: 'Ametist' }, haptics: 'Vibratsiya', on: 'Yoqilgan', off: "O'chirilgan",
+    tabVip: 'VIP', tabSkins: 'Figuralar', tabDice: 'Zarlar', tabThemes: 'Stollar', tabBoost: 'Boosterlar',
+    skinN: { classic: 'Klassik', car: 'Mashina', plane: 'Samolyot', ship: 'Kema', tower: 'Minora', crown: 'Toj', rocket: 'Raketa', gem: 'Olmos' },
+    diceN: { classic: 'Klassik', ruby: 'Yoqut', emerald: 'Zumrad', gold: 'Oltin', neon: 'Neon', galaxy: 'Galaktika' },
+    themeN: { classic: 'Klassik', night: 'Tungi shahar', casino: 'Kazino', sunset: 'Shom', gold: 'Oltin premium', neon: 'Neon premium' },
+    boostN: { shield: 'Qalqon', jailfree: 'Turmadan ozod' },
+    boostD: { shield: "O'yinda 1 marta ijara to'lamaysiz", jailfree: "O'yinni «turmadan bepul chiqish» kartasi bilan boshlaysiz" },
+    inv: 'Sizda: {n}', equipOn: "O'yinda ishlatish: yoqilgan", equipOff: "O'yinda ishlatish: o'chiq", buy: 'Sotib olish', vipOnly: 'Faqat VIP',
+    vipForDiamonds: 'Olmosga VIP', vipDays: '{d} kunlik VIP', premiumTag: 'Rasmli', ownedAll: "VIP'da barcha bezaklar tekin",
+    didYouKnow: 'Bilasizmi?', shieldUsed: '🛡 {p} qalqon ishlatdi — ijara to\'lanmadi', boughtOk: 'Sotib olindi!', notOwned: 'Avval sotib oling',
+    myLand: 'Mening hududim', props: 'mulk',
+  },
+  ru: {
+    settings2: 'Настройки', fontSize: 'Размер шрифта', fs: { s: 'Мелкий', m: 'Средний', l: 'Крупный' }, appTheme: 'Тема приложения',
+    uiT: { night: 'Ночь', ocean: 'Океан', royal: 'Королевское золото', amethyst: 'Аметист' }, haptics: 'Вибрация', on: 'Вкл', off: 'Выкл',
+    tabVip: 'VIP', tabSkins: 'Фишки', tabDice: 'Кубики', tabThemes: 'Столы', tabBoost: 'Бустеры',
+    skinN: { classic: 'Классика', car: 'Машина', plane: 'Самолёт', ship: 'Корабль', tower: 'Минарет', crown: 'Корона', rocket: 'Ракета', gem: 'Алмаз' },
+    diceN: { classic: 'Классика', ruby: 'Рубин', emerald: 'Изумруд', gold: 'Золото', neon: 'Неон', galaxy: 'Галактика' },
+    themeN: { classic: 'Классика', night: 'Ночной город', casino: 'Казино', sunset: 'Закат', gold: 'Золотой премиум', neon: 'Неон премиум' },
+    boostN: { shield: 'Щит', jailfree: 'Свобода' },
+    boostD: { shield: 'Один раз за игру не платите аренду', jailfree: 'Начинаете игру с картой «выход из тюрьмы»' },
+    inv: 'У вас: {n}', equipOn: 'Использовать в игре: вкл', equipOff: 'Использовать в игре: выкл', buy: 'Купить', vipOnly: 'Только VIP',
+    vipForDiamonds: 'VIP за алмазы', vipDays: 'VIP на {d} дн.', premiumTag: 'С фото', ownedAll: 'С VIP все украшения бесплатно',
+    didYouKnow: 'А вы знали?', shieldUsed: '🛡 {p} использовал щит — аренда не уплачена', boughtOk: 'Куплено!', notOwned: 'Сначала купите',
+    myLand: 'Моя территория', props: 'имущ.',
+  },
+  en: {
+    settings2: 'Settings', fontSize: 'Font size', fs: { s: 'Small', m: 'Medium', l: 'Large' }, appTheme: 'App theme',
+    uiT: { night: 'Night', ocean: 'Ocean', royal: 'Royal gold', amethyst: 'Amethyst' }, haptics: 'Vibration', on: 'On', off: 'Off',
+    tabVip: 'VIP', tabSkins: 'Pieces', tabDice: 'Dice', tabThemes: 'Boards', tabBoost: 'Boosters',
+    skinN: { classic: 'Classic', car: 'Car', plane: 'Plane', ship: 'Ship', tower: 'Minaret', crown: 'Crown', rocket: 'Rocket', gem: 'Diamond' },
+    diceN: { classic: 'Classic', ruby: 'Ruby', emerald: 'Emerald', gold: 'Gold', neon: 'Neon', galaxy: 'Galaxy' },
+    themeN: { classic: 'Classic', night: 'Night city', casino: 'Casino', sunset: 'Sunset', gold: 'Gold premium', neon: 'Neon premium' },
+    boostN: { shield: 'Shield', jailfree: 'Jail pass' },
+    boostD: { shield: 'Skip paying rent once per game', jailfree: 'Start the game with a get-out-of-jail card' },
+    inv: 'You have: {n}', equipOn: 'Use in game: on', equipOff: 'Use in game: off', buy: 'Buy', vipOnly: 'VIP only',
+    vipForDiamonds: 'VIP for diamonds', vipDays: '{d}-day VIP', premiumTag: 'Photos', ownedAll: 'VIP unlocks all cosmetics',
+    didYouKnow: 'Did you know?', shieldUsed: '🛡 {p} used a shield — no rent paid', boughtOk: 'Purchased!', notOwned: 'Buy it first',
+    myLand: 'My land', props: 'props',
+  },
+};
+for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA3[l]); D[l].errors.not_owned = EXTRA3[l].notOwned; }
+
 let lang = 'uz';
 export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
 export function getLang() { return lang; }

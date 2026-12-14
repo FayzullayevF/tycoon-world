@@ -7,7 +7,7 @@ const PLANS = {
 
 const TEXT = {
   uz: {
-    start: "🎲 <b>Tycoon World</b> ga xush kelibsiz!\n\nShaharlarni sotib ol, ijara yig', do'stlaringni bankrot qil. Pastdagi tugmani bos 👇",
+    start: "🎲 <b>Tycoon World</b>ga xush kelibsiz!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib oling!\n💰 Ijara yig'ing, uy va mehmonxonalar quring\n👥 Do'stlar bilan yoki botlarga qarshi o'ynang\n🎁 Har kuni bonus va omad g'ildiragi\n\nPastdagi <b>🎮 O'ynash</b> tugmasini bosing!",
     play: "🎮 O'ynash",
     m1: 'VIP Magnat — 1 oy', m3: 'VIP Magnat — 3 oy',
     desc: "Skinlar, 6 kishilik xona, Dunyo xaritasi, reaksiyalar, har kuni +30 olmos",
@@ -17,7 +17,7 @@ const TEXT = {
     weeklyPrize: (v) => `🏆 Haftalik reytingda ${v.place}-o'rin! Mukofot: ${v.n} 💎`,
   },
   ru: {
-    start: '🎲 Добро пожаловать в <b>Tycoon World</b>!\n\nПокупай города, собирай аренду, разори друзей. Жми кнопку ниже 👇',
+    start: '🎲 Добро пожаловать в <b>Tycoon World</b>!\n\n🏙 Регистан, Красная площадь, Москва-Сити — скупайте всё!\n💰 Собирайте аренду, стройте дома и отели\n👥 Играйте с друзьями или против ботов\n🎁 Ежедневный бонус и колесо удачи\n\nНажмите <b>🎮 Играть</b> ниже!',
     play: '🎮 Играть',
     m1: 'VIP Магнат — 1 месяц', m3: 'VIP Магнат — 3 месяца',
     desc: 'Скины, комнаты на 6 игроков, карта «Столицы мира», реакции, +30 алмазов ежедневно',
@@ -27,7 +27,7 @@ const TEXT = {
     weeklyPrize: (v) => `🏆 ${v.place} место в недельном рейтинге! Награда: ${v.n} 💎`,
   },
   en: {
-    start: '🎲 Welcome to <b>Tycoon World</b>!\n\nBuy cities, collect rent, bankrupt your friends. Tap the button below 👇',
+    start: '🎲 Welcome to <b>Tycoon World</b>!\n\n🏙 Registan, Red Square, Burj Khalifa — buy them all!\n💰 Collect rent, build houses and hotels\n👥 Play with friends or against bots\n🎁 Daily bonus and lucky wheel\n\nTap <b>🎮 Play</b> below!',
     play: '🎮 Play',
     m1: 'VIP Tycoon — 1 month', m3: 'VIP Tycoon — 3 months',
     desc: 'Skins, 6-player rooms, World map, reactions, +30 diamonds daily',
@@ -37,6 +37,22 @@ const TEXT = {
     weeklyPrize: (v) => `🏆 #${v.place} in the weekly leaderboard! Prize: ${v.n} 💎`,
   },
 };
+// Bot profilidagi matnlar ("Bu bot nima qila oladi?" va qisqa tavsif)
+const ABOUT = {
+  uz: {
+    desc: "🎲 Tycoon World — do'stlar bilan biznes o'yini!\n\n🏙 Mashhur joylarni sotib oling: Registon, Qizil maydon, Burj Khalifa va boshqalar\n💰 Ijara yig'ing, uy va mehmonxona quring\n🔥 Raqiblarni bankrot qiling va reytingda 1-o'ringa chiqing\n🎁 Kunlik bonus, omad g'ildiragi, vazifalar va nishonlar\n👑 VIP: premium stol, 13 ta xarita, eksklyuziv figuralar\n\n👇 START tugmasini bosing va o'ynang!",
+    short: "🎲 Shaharlarni sotib ol, ijara yig', do'stlarni bankrot qil! 13 xarita, kunlik bonuslar.",
+  },
+  ru: {
+    desc: '🎲 Tycoon World — бизнес-игра с друзьями!\n\n🏙 Скупайте знаменитые места: Регистан, Красная площадь, Бурдж-Халифа и другие\n💰 Собирайте аренду, стройте дома и отели\n🔥 Разоряйте соперников и поднимайтесь на 1-е место в рейтинге\n🎁 Ежедневный бонус, колесо удачи, задания и значки\n👑 VIP: премиум-стол, 13 карт, эксклюзивные фишки\n\n👇 Нажмите СТАРТ и играйте!',
+    short: '🎲 Покупай города, собирай аренду, разоряй друзей! 13 карт, ежедневные бонусы.',
+  },
+  en: {
+    desc: '🎲 Tycoon World — a business board game with friends!\n\n🏙 Buy famous landmarks: Registan, Red Square, Burj Khalifa and more\n💰 Collect rent, build houses and hotels\n🔥 Bankrupt your rivals and climb to #1 on the leaderboard\n🎁 Daily bonus, lucky wheel, quests and badges\n👑 VIP: premium board, 13 maps, exclusive pieces\n\n👇 Tap START and play!',
+    short: '🎲 Buy cities, collect rent, bankrupt your friends! 13 maps, daily bonuses.',
+  },
+};
+
 const tr = (lang) => TEXT[lang] || (lang === 'ru' || lang === 'uk' || lang === 'be' || lang === 'kk' ? TEXT.ru : lang === 'uz' ? TEXT.uz : TEXT.en);
 
 export class TelegramBot {
@@ -62,9 +78,17 @@ export class TelegramBot {
     try {
       await this.api('deleteWebhook', { drop_pending_updates: false });
       if (this.webAppUrl) {
-        await this.api('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Play', web_app: { url: this.webAppUrl } } });
+        await this.api('setChatMenuButton', { menu_button: { type: 'web_app', text: '🎮 Play', web_app: { url: this.webAppUrl } } });
       }
-      await this.api('setMyCommands', { commands: [{ command: 'start', description: 'Tycoon World' }] });
+      await this.api('setMyCommands', { commands: [{ command: 'start', description: "🎲 O'ynash / Играть / Play" }] });
+      // Profil matnlari: standart (o'zbekcha) + ru + en
+      for (const [lang, a] of Object.entries(ABOUT)) {
+        const code = lang === 'uz' ? undefined : lang;
+        await this.api('setMyDescription', { description: a.desc, language_code: code }).catch((e) => console.error('[bot] desc', lang, e.message));
+        await this.api('setMyShortDescription', { short_description: a.short, language_code: code }).catch((e) => console.error('[bot] short', lang, e.message));
+      }
+      await this.api('setMyDescription', { description: ABOUT.uz.desc, language_code: 'uz' }).catch(() => {});
+      await this.api('setMyShortDescription', { short_description: ABOUT.uz.short, language_code: 'uz' }).catch(() => {});
       const me = await this.api('getMe');
       this.username = me.username;
       console.log(`[bot] @${me.username} tayyor, webApp=${this.webAppUrl || '(yo\'q)'}`);
@@ -113,10 +137,14 @@ export class TelegramBot {
       const valid = /^[A-Z0-9]{4}$/.test(code);
       const ref = /^ref_\d+$/.test(arg) ? arg : null;
       const url = this.webAppUrl ? this.webAppUrl + (valid ? `/?code=${code}` : ref ? `/?ref=${ref}` : '') : null;
-      return this.api('sendMessage', {
-        chat_id: m.chat.id, text: t.start + (valid ? `\n\n🔑 <b>${code}</b>` : ''), parse_mode: 'HTML',
-        reply_markup: url ? { inline_keyboard: [[{ text: t.play, web_app: { url } }]] } : undefined,
-      });
+      const caption = t.start + (valid ? `\n\n🔑 <b>${code}</b>` : '');
+      const reply_markup = url ? { inline_keyboard: [[{ text: t.play, web_app: { url } }]] } : undefined;
+      if (this.webAppUrl) {
+        try {
+          return await this.api('sendPhoto', { chat_id: m.chat.id, photo: `${this.webAppUrl}/img/banner.jpg?v=3`, caption, parse_mode: 'HTML', reply_markup });
+        } catch (e) { console.error('[bot] sendPhoto', e.message); }
+      }
+      return this.api('sendMessage', { chat_id: m.chat.id, text: caption, parse_mode: 'HTML', reply_markup });
     }
   }
 
