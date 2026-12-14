@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: tycoon-world
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_USERNAMES
+        value: fatxullofayzullayev
+      - key: VIP_PRICE_1M
+        value: "69"
+      - key: VIP_PRICE_3M
+        value: "199"
+      - key: NODE_VERSION
+        value: "20"

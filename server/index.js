@@ -1,0 +1,115 @@
+// Tycoon World server: statik UI + WebSocket o'yin + Telegram bot + keep-alive
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { createStore } from './db.js';
+import { verifyInitData } from './auth.js';
+import { Hub } from './hub.js';
+import { TelegramBot } from './telegram.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const PORT = Number(process.env.PORT || 3000);
+const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const DEV_MODE = process.env.DEV_MODE === '1' || !BOT_TOKEN; // tokensiz — brauzerda test rejimi
+const ADMIN_USERNAMES = (process.env.ADMIN_USERNAMES || 'fatxullofayzullayev').split(',').map((s) => s.trim().replace(/^@/, '')).filter(Boolean);
+const ADMIN_IDS = (process.env.ADMIN_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
+const KEEPALIVE_MIN = Number(process.env.KEEPALIVE_MINUTES || 10);
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json',
+  '.webp': 'image/webp', '.woff2': 'font/woff2',
+};
+
+const store = await createStore();
+let bot = null;
+const APP_SHORT_NAME = process.env.APP_SHORT_NAME || '';
+const PRICES = { m1: Number(process.env.VIP_PRICE_1M || 69), m3: Number(process.env.VIP_PRICE_3M || 199) };
+const hub = new Hub({
+  store, payments: null, adminUsernames: ADMIN_USERNAMES, adminIds: ADMIN_IDS, prices: PRICES,
+  links: () => ({ bot: bot?.username || process.env.BOT_USERNAME || 'TycoonWorldBot', app: APP_SHORT_NAME }),
+});
+
+if (BOT_TOKEN) {
+  bot = new TelegramBot({ token: BOT_TOKEN, webAppUrl: PUBLIC_URL, store, onVip: (id) => hub.refreshUser(id) });
+  hub.payments = bot;
+  bot.start();
+} else {
+  console.log('[bot] BOT_TOKEN yo\'q — bot o\'chiq, DEV rejim (brauzerda ?dev=Ism bilan kirish mumkin)');
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/health') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ ok: true, ...hub.stats(), db: store.kind, uptime: Math.round(process.uptime()) }));
+  }
+  let file = decodeURIComponent(url.pathname);
+  if (file === '/' || !path.extname(file)) file = '/index.html';
+  const full = path.normalize(path.join(PUBLIC_DIR, file));
+  if (!full.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
+  fs.readFile(full, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
+
+wss.on('connection', async (ws, req) => {
+  const url = new URL(req.url, 'http://x');
+  let user = verifyInitData(url.searchParams.get('tg') || '', BOT_TOKEN);
+  if (!user && DEV_MODE && url.searchParams.get('dev')) {
+    const name = url.searchParams.get('dev').slice(0, 20);
+    user = { id: 'dev_' + name.toLowerCase().replace(/[^a-z0-9]/g, ''), name, username: name.toLowerCase(), photo_url: null, lang: url.searchParams.get('lang') || null };
+  }
+  if (!user) { ws.send(JSON.stringify({ t: 'error', code: 'auth' })); return ws.close(4001, 'auth'); }
+
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  let ready = false;
+  const early = [];
+  ws.on('message', (buf) => {
+    let msg;
+    try { msg = JSON.parse(buf.toString()); } catch { return; }
+    if (!ready) return early.push(msg);
+    hub.handle(ws.userId, msg).catch((e) => console.error('[ws] handle', e));
+  });
+  ws.on('close', () => hub.disconnect(ws));
+  try {
+    await hub.connect(ws, user);
+    ready = true;
+    for (const m of early) await hub.handle(ws.userId, m);
+  } catch (e) {
+    console.error('[ws] connect', e);
+    ws.close(1011, 'server');
+  }
+});
+
+// O'lik ulanishlarni tozalash
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 30_000);
+
+// Keep-alive: Render bepul tarifida server 15 daqiqa so'rov bo'lmasa uxlaydi. O'zimizga har 10 daqiqada so'rov yuboramiz.
+if (PUBLIC_URL && KEEPALIVE_MIN > 0) {
+  setInterval(() => {
+    fetch(PUBLIC_URL + '/health').then((r) => r.text()).catch((e) => console.error('[keepalive]', e.message));
+  }, KEEPALIVE_MIN * 60_000);
+  console.log(`[keepalive] har ${KEEPALIVE_MIN} daqiqada ${PUBLIC_URL}/health`);
+}
+
+server.listen(PORT, () => console.log(`[server] http://localhost:${PORT} (dev=${DEV_MODE})`));
+
+const shutdown = () => { hub.stop(); server.close(); process.exit(0); };
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
