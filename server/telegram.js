@@ -1,3 +1,4 @@
+import { MAPS } from './maps.js';
 // Telegram bot: /start xabari, Mini App tugmasi, Stars to'lovlari (long polling — webhook sozlash shart emas)
 
 const PLANS = {
@@ -53,6 +54,39 @@ const ABOUT = {
   },
 };
 
+const CHANNEL = (process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '');
+
+// /start xabari — 3 tilda (rasm ostidagi matn 1024 belgidan oshmasligi kerak)
+const WELCOME = `🎲 <b>TYCOON WORLD</b>
+
+🇺🇿 <b>Xush kelibsiz!</b> Kubik tashlang, Registon va Tashkent City kabi joylarni sotib oling, uy quring va ijara yig'ing. Raqiblarni bankrot qiling yoki 20 daqiqada eng boy bo'ling!
+
+🇷🇺 <b>Добро пожаловать!</b> Бросайте кубики, покупайте Регистан и Москва-Сити, стройте дома и собирайте аренду. Разорите соперников или станьте богаче всех за 20 минут!
+
+🇬🇧 <b>Welcome!</b> Roll the dice, buy landmarks like Registan and Burj Khalifa, build houses and collect rent. Bankrupt your rivals or be the richest in 20 minutes!
+
+📖 Qoidalar · Правила · Rules: @${(process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '')}
+👥 Guruhda · В группе · In groups: /game`;
+const GAME_HINT = "guruhda yozing · пишите в группе · use it in a group";
+const GROUP_WELCOME = `🎲 <b>Tycoon World</b> guruhga qo'shildi! · добавлен в группу! · joined the group!
+
+🇺🇿 O'yin boshlash uchun /game yozing — 4 kishilik xona ochiladi (VIP bo'lsangiz — 6 kishilik).
+🇷🇺 Чтобы начать, напишите /game — откроется комната на 4 игрока (для VIP — на 6).
+🇬🇧 Type /game to start — a 4-player room opens (6 players for VIP).`;
+
+const GT = {
+  uz: { newGame: "🎲 <b>Tycoon World</b> — yangi o'yin!", map: 'Xarita', players: "O'yinchilar", nobody: "hali hech kim yo'q", code: 'Kod',
+    howJoin: "👇 Qo'shilish uchun tugmani bosing. Xona egasi (⭐) o'yinni boshlaydi.", join: "🎮 O'yinga qo'shilish", joinAlt: "🤖 Ochilmasa — bot orqali",
+    started: "▶️ <b>O'yin boshlandi!</b>", finished: "🏁 O'yin tugadi", over: "🏁 <b>O'yin tugadi!</b>", winner: "G'olib", bankrupt: 'bankrot', again: "Yana o'ynash: /game" },
+  ru: { newGame: '🎲 <b>Tycoon World</b> — новая игра!', map: 'Карта', players: 'Игроки', nobody: 'пока никого', code: 'Код',
+    howJoin: '👇 Нажмите кнопку, чтобы присоединиться. Хозяин комнаты (⭐) начинает игру.', join: '🎮 Присоединиться', joinAlt: '🤖 Не открывается — через бота',
+    started: '▶️ <b>Игра началась!</b>', finished: '🏁 Игра окончена', over: '🏁 <b>Игра окончена!</b>', winner: 'Победитель', bankrupt: 'банкрот', again: 'Сыграть ещё: /game' },
+  en: { newGame: '🎲 <b>Tycoon World</b> — new game!', map: 'Map', players: 'Players', nobody: 'nobody yet', code: 'Code',
+    howJoin: '👇 Tap the button to join. The room host (⭐) starts the game.', join: '🎮 Join the game', joinAlt: "🤖 Doesn't open? Via the bot",
+    started: '▶️ <b>The game has started!</b>', finished: '🏁 Game over', over: '🏁 <b>Game over!</b>', winner: 'Winner', bankrupt: 'bankrupt', again: 'Play again: /game' },
+};
+const pickLang = (l) => (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : /^en/.test(l || '') ? 'en' : 'uz');
+
 const tr = (lang) => TEXT[lang] || (lang === 'ru' || lang === 'uk' || lang === 'be' || lang === 'kk' ? TEXT.ru : lang === 'uz' ? TEXT.uz : TEXT.en);
 
 export class TelegramBot {
@@ -82,7 +116,7 @@ export class TelegramBot {
       if (this.webAppUrl) {
         await this.api('setChatMenuButton', { menu_button: { type: 'web_app', text: '🎮 Play', web_app: { url: this.webAppUrl } } });
       }
-      await this.api('setMyCommands', { commands: [{ command: 'start', description: "🎲 O'ynash / Играть / Play" }] });
+      await this.api('setMyCommands', { commands: [{ command: 'start', description: "🎲 O'ynash / Играть / Play" }, { command: 'rules', description: '📖 Qoidalar · Правила · Rules' }] });
       // Profil matnlari: standart (o'zbekcha) + ru + en
       for (const [lang, a] of Object.entries(ABOUT)) {
         const code = lang === 'uz' ? undefined : lang;
@@ -93,6 +127,8 @@ export class TelegramBot {
       await this.api('setMyShortDescription', { short_description: ABOUT.uz.short, language_code: 'uz' }).catch(() => {});
       const me = await this.api('getMe');
       this.username = me.username;
+      this.botId = me.id;
+      await this.api('setMyCommands', { commands: [{ command: 'game', description: "🎲 Yangi o'yin · Новая игра · New game" }, { command: 'rules', description: '📖 Qoidalar · Правила · Rules' }], scope: { type: 'all_group_chats' } }).catch((e) => console.error('[bot] group cmds', e.message));
       console.log(`[bot] @${me.username} tayyor, webApp=${this.webAppUrl || '(yo\'q)'}`);
     } catch (e) {
       console.error('[bot] setup xato:', e.message);
@@ -147,23 +183,128 @@ export class TelegramBot {
         reply_markup: { inline_keyboard: [[{ text: '🛡 Admin panelni ochish', web_app: { url: `${this.webAppUrl}/?screen=admin` } }]] },
       });
     }
-    if (typeof m.text === 'string' && m.text.startsWith('/start')) {
-      const t = tr(m.from?.language_code);
-      // /start K7Q2 — do'st yuborgan xona kodi; /start ref_123 — taklif havolasi
-      const arg = m.text.split(' ')[1] || '';
-      const code = arg.toUpperCase();
-      const valid = /^[A-Z0-9]{4}$/.test(code);
-      const ref = /^ref_\d+$/.test(arg) ? arg : null;
-      const url = this.webAppUrl ? this.webAppUrl + (valid ? `/?code=${code}` : ref ? `/?ref=${ref}` : '') : null;
-      const caption = t.start + (valid ? `\n\n🔑 <b>${code}</b>` : '');
-      const reply_markup = url ? { inline_keyboard: [[{ text: t.play, web_app: { url } }]] } : undefined;
-      if (this.webAppUrl) {
-        try {
-          return await this.api('sendPhoto', { chat_id: m.chat.id, photo: `${this.webAppUrl}/img/banner.jpg?v=3`, caption, parse_mode: 'HTML', reply_markup });
-        } catch (e) { console.error('[bot] sendPhoto', e.message); }
-      }
-      return this.api('sendMessage', { chat_id: m.chat.id, text: caption, parse_mode: 'HTML', reply_markup });
+    const isGroup = m.chat.type === 'group' || m.chat.type === 'supergroup';
+    const text = typeof m.text === 'string' ? m.text.trim() : '';
+    const cmd = (text.match(/^\/(\w+)(@\w+)?/) || [])[1] || null;
+    const cmdBot = (text.match(/^\/\w+@(\w+)/) || [])[1];
+    if (cmdBot && this.username && cmdBot.toLowerCase() !== this.username.toLowerCase()) return; // boshqa botga yozilgan
+
+    // Bot guruhga qo'shildi
+    if (isGroup && m.new_chat_members?.some((x) => x.id === this.botId)) return this.groupWelcome(m.chat.id, m.from?.language_code);
+
+    if (cmd === 'game' || cmd === 'play') {
+      if (!isGroup) return this.sendWelcome(m, true);
+      return this.groupGame(m);
     }
+    if (cmd === 'start' || cmd === 'help' || cmd === 'rules') {
+      if (isGroup) return this.groupWelcome(m.chat.id, m.from?.language_code);
+      return this.sendWelcome(m);
+    }
+  }
+
+  links(code) {
+    const bot = this.username || 'TycoonWorldBot';
+    return {
+      app: `https://t.me/${bot}?startapp=${code}`,   // Main Mini App to'g'ridan-to'g'ri ochiladi
+      start: `https://t.me/${bot}?start=${code}`,    // zaxira: bot chati orqali
+      addGroup: `https://t.me/${bot}?startgroup=play`,
+      channel: `https://t.me/${CHANNEL}`,
+    };
+  }
+
+  // /start — 3 tilda salomlashuv, qisqa qoidalar, kanal, guruhga qo'shish
+  async sendWelcome(m, fromGameCmd = false) {
+    const arg = (m.text || '').split(' ')[1] || '';
+    const code = arg.toUpperCase();
+    const valid = /^[A-Z0-9]{4}$/.test(code);
+    const ref = /^ref_\d+$/.test(arg) ? arg : null;
+    const url = this.webAppUrl ? this.webAppUrl + (valid ? `/?code=${code}` : ref ? `/?ref=${ref}` : '') : null;
+    const L = this.links('');
+    const caption = WELCOME + (valid ? `\n\n🔑 <b>${code}</b> — 🎮 Play` : '') + (fromGameCmd ? `\n\n👥 /game — ${GAME_HINT}` : '');
+    const kb = [];
+    if (url) kb.push([{ text: '🎮 O\'ynash · Играть · Play', web_app: { url } }]);
+    kb.push([{ text: '📖 Qoidalar · Правила · Rules', url: L.channel }]);
+    kb.push([{ text: '➕ Guruhga qo\'shish · В группу · Add to group', url: L.addGroup }]);
+    const reply_markup = { inline_keyboard: kb };
+    if (this.webAppUrl) {
+      try {
+        return await this.api('sendPhoto', { chat_id: m.chat.id, photo: `${this.webAppUrl}/img/banner.jpg?v=3`, caption, parse_mode: 'HTML', reply_markup });
+      } catch (e) { console.error('[bot] sendPhoto', e.message); }
+    }
+    return this.api('sendMessage', { chat_id: m.chat.id, text: caption, parse_mode: 'HTML', reply_markup, link_preview_options: { is_disabled: true } });
+  }
+
+  async groupWelcome(chatId) {
+    const L = this.links('');
+    return this.api('sendMessage', {
+      chat_id: chatId, parse_mode: 'HTML', text: GROUP_WELCOME,
+      reply_markup: { inline_keyboard: [[{ text: '📖 Qoidalar · Правила · Rules', url: L.channel }]] },
+    }).catch((e) => console.error('[bot] group welcome', e.message));
+  }
+
+  async groupGame(m) {
+    if (!this.hub) return;
+    const from = m.from || {};
+    const tgUser = {
+      id: String(from.id), name: [from.first_name, from.last_name].filter(Boolean).join(' ').slice(0, 40) || 'Player',
+      username: from.username || null, photo_url: null, lang: from.language_code || null,
+    };
+    const room = await this.hub.createGroupRoom(tgUser, m.chat);
+    if (!room) return;
+    const msg = await this.api('sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', ...this.groupRoomView(room), link_preview_options: { is_disabled: true } });
+    room.group.msgId = msg.message_id;
+  }
+
+  groupRoomView(room) {
+    const t = GT[pickLang(room.group.lang)];
+    const map = MAPS[room.mapId];
+    const mapName = map?.name?.[pickLang(room.group.lang)] || map?.name?.en || room.mapId;
+    const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const players = room.players.map((p, i) => `${i + 1}. ${esc(p.name)}${p.vip ? ' 👑' : ''}${p.isBot ? ' 🤖' : ''}${p.id === room.hostId ? ' ⭐' : ''}`).join('\n');
+    const L = this.links(room.code);
+    let head, kb = [];
+    if (room.status === 'lobby') {
+      head = `${t.newGame}\n\n🗺 ${t.map}: <b>${esc(mapName)}</b>\n👥 ${t.players}: <b>${room.players.length}/${room.max}</b>${room.max === 6 ? ' (VIP)' : ''}\n${players || `<i>${t.nobody}</i>`}\n\n🔑 ${t.code}: <b>${room.code}</b>\n${t.howJoin}`;
+      if (room.players.length < room.max) {
+        kb = [[{ text: t.join, url: L.app }], [{ text: t.joinAlt, url: L.start }]];
+      }
+    } else if (room.status === 'playing') {
+      head = `${t.started}\n\n🗺 ${esc(mapName)} · 🔑 ${room.code}\n${players}`;
+    } else {
+      head = `${t.finished} · 🔑 ${room.code}\n\n${t.again}`;
+    }
+    return { text: head, reply_markup: kb.length ? { inline_keyboard: kb } : undefined };
+  }
+
+  async updateGroupRoom(room) {
+    if (!room.group?.msgId) return;
+    const v = this.groupRoomView(room);
+    const key = v.text + JSON.stringify(v.reply_markup || {});
+    if (room.group.lastKey === key) return;
+    room.group.lastKey = key;
+    try {
+      await this.api('editMessageText', { chat_id: room.group.chatId, message_id: room.group.msgId, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...v, reply_markup: v.reply_markup || { inline_keyboard: [] } });
+    } catch (e) {
+      if (!/not modified/.test(e.message)) console.error('[group] edit', e.message);
+    }
+  }
+
+  async postGroupResult(room) {
+    const g = room.game;
+    if (!g?.result || !room.group) return;
+    const t = GT[pickLang(room.group.lang)];
+    const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const medal = ['🥇', '🥈', '🥉'];
+    const lines = g.result.ranking.map((r) => {
+      const p = g.players[r.p];
+      return `${medal[r.place - 1] || `${r.place}.`} ${esc(p.name)}${p.isBot ? ' 🤖' : ''} — ${p.bankrupt ? t.bankrupt : `💰 ${r.worth}`}`;
+    }).join('\n');
+    const winner = g.players[g.result.ranking[0].p];
+    await this.api('sendMessage', {
+      chat_id: room.group.chatId, parse_mode: 'HTML',
+      text: `${t.over} · 🔑 ${room.code}\n\n🏆 ${t.winner}: <b>${esc(winner.name)}</b>\n\n${lines}\n\n${t.again}`,
+    });
+    await this.updateGroupRoom(room);
   }
 
   // Foydalanuvchiga bot orqali xabar (sovg'a, mukofot)

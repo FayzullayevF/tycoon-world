@@ -292,6 +292,13 @@ const EXTRA4 = {
 };
 for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA4[l]); D[l].errors.chat_slow = { uz: 'Biroz sekinroq 🙂', ru: 'Чуть помедленнее 🙂', en: 'Slow down a bit 🙂' }[l]; }
 
+const EXTRA5 = {
+  uz: { menu: 'Menyu', history: "O'yin tarixi", historyEmpty: "Hali hech narsa bo'lmadi", archive: "O'yin arxivi", archiveSub: "Har bir o'yiningiz: kod, natija va to'liq tarix", noGames: "Hali o'yinlar yo'q. Birinchi o'yiningizni o'ynang! 🎲", minS: 'daq', noLog: "Bu o'yinning tarixi saqlanmagan", gameCode: "O'yin kodi", allEvents: 'Barcha hodisalar', more: "Yana ko'rsatish", inGroup: 'Guruh' },
+  ru: { menu: 'Меню', history: 'История игры', historyEmpty: 'Пока ничего не произошло', archive: 'Архив игр', archiveSub: 'Каждая ваша игра: код, результат и полная история', noGames: 'Игр пока нет. Сыграйте первую! 🎲', minS: 'мин', noLog: 'История этой игры не сохранилась', gameCode: 'Код игры', allEvents: 'Все события', more: 'Показать ещё', inGroup: 'Группа' },
+  en: { menu: 'Menu', history: 'Game history', historyEmpty: 'Nothing has happened yet', archive: 'Game archive', archiveSub: 'Every game you played: code, result and full history', noGames: 'No games yet. Play your first one! 🎲', minS: 'min', noLog: 'History of this game was not saved', gameCode: 'Game code', allEvents: 'All events', more: 'Show more', inGroup: 'Group' },
+};
+for (const l of Object.keys(D)) Object.assign(D[l], EXTRA5[l]);
+
 let lang = 'uz';
 export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
 export function getLang() { return lang; }

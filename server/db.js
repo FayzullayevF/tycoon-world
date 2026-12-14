@@ -83,7 +83,11 @@ class MemoryStore {
     return this.payments.filter((p) => !userId || p.user_id === String(userId)).slice(-limit).reverse();
   }
   async addGame(g) { this.games.push({ id: this.games.length + 1, ...clone(g) }); }
-  async listGames(limit = 30, offset = 0) { return this.games.slice().reverse().slice(offset, offset + limit); }
+  async listGames(limit = 30, offset = 0) { return this.games.slice().reverse().slice(offset, offset + limit).map(({ log, ...r }) => r); }
+  async listUserGames(userId, limit = 30, offset = 0) {
+    return this.games.filter((g) => g.players.some((p) => p.id === String(userId))).reverse().slice(offset, offset + limit).map(({ log, ...r }) => r);
+  }
+  async getGame(id) { return clone(this.games.find((g) => g.id === Number(id)) || null); }
   async allUserIds() { return [...this.users.values()].filter((u) => !u.banned).map((u) => u.id); }
   async resetWeekly() { for (const u of this.users.values()) { u.weekly = 0; } }
   async getSetting(k) { return this.settings.get(k) ?? null; }
@@ -150,6 +154,8 @@ class PgStore {
         started_at BIGINT, ended_at BIGINT
       );
       CREATE INDEX IF NOT EXISTS games_ended_idx ON games (ended_at DESC);
+      ALTER TABLE games ADD COLUMN IF NOT EXISTS log JSONB;
+      CREATE INDEX IF NOT EXISTS games_players_idx ON games USING GIN (players jsonb_path_ops);
       CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB);
       CREATE TABLE IF NOT EXISTS images (key TEXT PRIMARY KEY, url TEXT);
       ALTER TABLE images ALTER COLUMN url DROP NOT NULL;
@@ -241,12 +247,22 @@ class PgStore {
     return rows.map((r) => ({ ...r, at: +new Date(r.created_at) }));
   }
   async addGame(g) {
-    await this.q('INSERT INTO games (code, map_id, private, reason, players, started_at, ended_at) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-      [g.code, g.map_id, g.private, g.reason, JSON.stringify(g.players), g.started_at, g.ended_at]);
+    await this.q('INSERT INTO games (code, map_id, private, reason, players, started_at, ended_at, log) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+      [g.code, g.map_id, g.private, g.reason, JSON.stringify(g.players), g.started_at, g.ended_at, JSON.stringify(g.log || [])]);
   }
+  gameRow(r) { return r ? { ...r, started_at: Number(r.started_at), ended_at: Number(r.ended_at) } : null; }
   async listGames(limit = 30, offset = 0) {
-    const { rows } = await this.q('SELECT * FROM games ORDER BY id DESC LIMIT $1 OFFSET $2', [limit, offset]);
-    return rows.map((r) => ({ ...r, started_at: Number(r.started_at), ended_at: Number(r.ended_at) }));
+    const { rows } = await this.q('SELECT id, code, map_id, private, reason, players, started_at, ended_at FROM games ORDER BY id DESC LIMIT $1 OFFSET $2', [limit, offset]);
+    return rows.map((r) => this.gameRow(r));
+  }
+  async listUserGames(userId, limit = 30, offset = 0) {
+    const { rows } = await this.q(`SELECT id, code, map_id, private, reason, players, started_at, ended_at FROM games
+      WHERE players @> $1::jsonb ORDER BY id DESC LIMIT $2 OFFSET $3`, [JSON.stringify([{ id: String(userId) }]), limit, offset]);
+    return rows.map((r) => this.gameRow(r));
+  }
+  async getGame(id) {
+    const { rows } = await this.q('SELECT * FROM games WHERE id=$1', [Number(id)]);
+    return this.gameRow(rows[0]);
   }
   async allUserIds() { return (await this.q('SELECT id FROM users WHERE NOT banned')).rows.map((r) => r.id); }
   async resetWeekly() { await this.q('UPDATE users SET weekly=0 WHERE weekly<>0'); }

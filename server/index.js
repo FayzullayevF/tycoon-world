@@ -38,6 +38,7 @@ const hub = new Hub({
 if (BOT_TOKEN) {
   bot = new TelegramBot({ token: BOT_TOKEN, webAppUrl: PUBLIC_URL, store, onVip: (id) => hub.refreshUser(id), isAdmin: (u) => hub.isAdmin(u) });
   hub.payments = bot;
+  bot.hub = hub;
   bot.start();
 } else {
   console.log('[bot] BOT_TOKEN yo\'q — bot o\'chiq, DEV rejim (brauzerda ?dev=Ism bilan kirish mumkin)');

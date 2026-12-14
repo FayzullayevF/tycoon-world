@@ -136,6 +136,9 @@ function onMsg(m) {
     case 'react': return showBubble(m.p, m.e);
     case 'chatHistory': if (m.code === S.room?.code) { S.chat.code = m.code; S.chat.list = m.list || []; renderChatList(); updateChatFab(); } return;
     case 'chat': return onChat(m.msg);
+    case 'history': if (m.code === S.room?.code) { S.histList = m.list; if (S.sheet?.type === 'history') render(); } return;
+    case 'myGames': S.archive = m.list; break;
+    case 'gameDetail': S.archiveDetail = m.game; break;
     default: return;
   }
   render();
@@ -155,7 +158,8 @@ function evText(e, st) {
       return t('ev.payCard', { p: P(e.p), a: fmt(e.a) });
     case 'buy': case 'skip': case 'build': case 'mortgage': case 'unmortgage': case 'sellHouse':
       return t('ev.' + e.k, { p: P(e.p), c: C(e.c), a: fmt(e.a) });
-    case 'jail': case 'jailOut': case 'bankrupt': case 'auto': return t('ev.' + e.k, { p: P(e.p) });
+    case 'bankrupt': return t(e.r?.t === 'resign' ? 'ev.resign' : 'ev.bankrupt', { p: P(e.p) });
+    case 'jail': case 'jailOut': case 'auto': return t('ev.' + e.k, { p: P(e.p) });
     case 'shield': return t('shieldUsed', { p: P(e.p) });
     case 'card': return t('ev.card', { p: P(e.p), card: cardText(e.card, map) });
     default: return null;
@@ -222,7 +226,8 @@ function onGame(state, events) {
     if (e.k === 'shield') animQ = animQ.then(() => setBanner(`<span>${t('shieldUsed', { p: nm(e.p) })}</span>`, 'buy', 2600));
     if (e.k === 'bankrupt') animQ = animQ.then(() => setBanner(`<span>💥 ${t('ev.bankrupt', { p: nm(e.p) })}</span>`, 'bad', 3000));
   }
-  S.log = S.log.slice(0, 4);
+  S.log = S.log.slice(0, 3);
+  if (S.sheet?.type === 'history' && events.some((e) => ['buy', 'pay', 'card', 'jail', 'build', 'bankrupt', 'mortgage', 'shield'].includes(e.k))) send({ t: 'history' });
   if (state.phase !== 'buy' && S.sheet?.type === 'buy') S.sheet = null;
   if (isMyTurn() && prevTurn !== state.turn && !first) { notify(); animQ = animQ.then(() => setBanner(t('yourTurn'), 'turn', 1600)); }
   animQ = animQ.then(() => {
@@ -362,9 +367,9 @@ function chatPanel() {
   chatEl.id = 'chatPanel';
   chatEl.className = 'chatp';
   chatEl.hidden = true;
-  chatEl.innerHTML = `<div class="chath"><b class="grow">💬 <span class="cttl"></span></b><button class="icon-btn" data-chat="close" aria-label="close">${ICON.close}</button></div>
+  chatEl.innerHTML = `<div class="chath"><b class="grow cttl"></b><button class="cclose" data-chat="close" aria-label="close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="chatlist"></div><div class="chatquick"></div>
-    <form class="chatin"><input maxlength="200" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z"/></svg></button></form>`;
+    <form class="chatin"><input maxlength="200" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>`;
   document.body.appendChild(chatEl);
   chatEl.addEventListener('click', (e) => {
     if (e.target.closest('[data-chat="close"]')) return chatClose();
@@ -449,8 +454,8 @@ function updateChatFab() {
   });
   document.querySelectorAll('.chat-last').forEach((el) => { el.innerHTML = chatPreview(); });
 }
-const chatRowHtml = () => `<div class="chat-row"><button class="chat-last" data-act="chatOpen">${chatPreview()}</button>
-  <button class="chat-fab" data-act="chatOpen" aria-label="${t('chat')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg><span class="cbadge" ${S.chat.unread ? '' : 'hidden'}>${S.chat.unread > 9 ? '9+' : S.chat.unread}</span></button></div>`;
+const ICON_CHAT = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-4.9 0-8.8 3.4-8.8 7.7 0 2.3 1.1 4.4 3 5.8l-.7 3.5 3.9-2.1c.8.2 1.7.3 2.6.3 4.9 0 8.8-3.4 8.8-7.6S16.9 3.5 12 3.5z"/></svg>';
+const chatBtnHtml = () => `<button class="rbtn chat-fab ${S.chat.open ? 'open' : ''}" data-act="chatOpen" aria-label="${t('chat')}">${ICON_CHAT}<span class="cbadge" ${S.chat.unread ? '' : 'hidden'}>${S.chat.unread > 9 ? '9+' : S.chat.unread}</span></button>`;
 
 let toastTimer;
 function toast(text, err = false) {
@@ -515,7 +520,9 @@ function homeView() {
     ${me.vip ? '' : `<div class="pad" style="margin-top:14px"><button class="vip-banner row" style="width:100%;text-align:left;color:inherit" data-nav="shop">
       ${ICON.crown}<div class="grow"><div style="font-weight:800;font-size:14px">${t('vipBanner')}</div><div style="font-size:12px;color:#B9AEDB">${t('from', { n: S.prices.m1 })}</div></div>
       <span style="color:var(--gold);font-weight:800;font-size:14px">${t('see')}</span></button></div>`}
-    <div style="flex:1"></div>
+    <div class="pad" style="margin-top:14px"><button class="archive-btn" data-act="archiveOpen">
+      <span style="font-size:24px">📚</span><div class="grow" style="text-align:left"><b>${t('archive')}</b><div class="muted" style="font-size:12px">${t('archiveSub')}</div></div><span class="muted">›</span></button></div>
+    <div style="flex:1;min-height:16px"></div>
   </div>${nav('home')}`;
 }
 
@@ -575,8 +582,7 @@ function roomView() {
         <button class="btn" style="height:44px;font-size:14px;background:var(--bg)" data-act="copy">${t('copy')}</button>
         <button class="btn tg" style="height:44px;font-size:14px" data-act="share">${t('shareTg')}</button>
       </div></div></div>
-    <div class="pad" style="margin-top:10px">${chatRowHtml()}</div>
-    <div class="pad row" style="justify-content:space-between;padding-top:16px;padding-bottom:8px"><b style="font-size:15px">${t('players')}</b><span class="muted" style="font-size:13px">${r.players.length} / ${r.max}</span></div>
+    <div class="pad row" style="padding-top:16px;padding-bottom:8px;gap:10px"><b style="font-size:15px" class="grow">${t('players')} <span class="muted" style="font-size:13px;font-weight:700">${r.players.length} / ${r.max}</span></b><span class="lobby-chat">${chatBtnHtml()}</span></div>
     <div class="pad col" style="gap:8px">${seats.join('')}</div>
     <div class="pad" style="padding-top:14px;padding-bottom:8px;font-weight:800;font-size:15px">${t('settings')}</div>
     <div class="pad"><div class="card">
@@ -696,13 +702,17 @@ function gameView() {
     </div>
     <div class="g-players" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${players}</div>
     <div class="board-wrap th-${boardTheme()} ${premium() ? 'prem' : ''}"><div class="board">${cells}${centerHtml(g)}<div class="tokens"></div></div></div>
-    ${chatRowHtml()}
-    <div class="g-log">${S.log.map((l) => `<div>${l}</div>`).join('') || '&nbsp;'}</div>
+    <button class="g-log" data-act="historyOpen" aria-label="${t('history')}">
+      <span class="g-log-h">📜 ${t('history')} <span>›</span></span>
+      ${S.log.map((l) => `<div>${l}</div>`).join('') || `<div class="muted">${t('historyEmpty')}</div>`}
+    </button>
     <div style="flex:1"></div>
-    <div class="g-actions">
-      <button class="btn" data-act="assets">${ICON.props}${t('myProps')}</button>
-      <button class="btn" data-act="react">${ICON.smile}${t('reaction')}</button>
-      <button class="btn" data-act="resign">${ICON.flag}${t('resign')}</button>
+    <div class="g-bar">
+      <button class="rbtn" data-act="menuOpen" aria-label="${t('menu')}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+      <div class="grow"></div>
+      <button class="rbtn" data-act="assets" aria-label="${t('myProps')}">${ICON.props.replace(/width="18" height="18"/, 'width="24" height="24"')}</button>
+      <button class="rbtn" data-act="react" aria-label="${t('reaction')}">${ICON.smile.replace(/width="18" height="18"/, 'width="24" height="24"')}</button>
+      ${chatBtnHtml()}
     </div>
   </div>`;
 }
@@ -791,6 +801,34 @@ function reactSheet() {
   return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
     <div class="react-grid">${all.map(([e, lock]) => `<button class="${lock ? 'lock' : ''}" data-react="${e}">${e}</button>`).join('')}</div>
     ${S.me.vip ? '' : `<div class="muted" style="font-size:12px;text-align:center">${t('vipNeed')}: ${S.reactions.vip.join(' ')}</div>`}
+  </div></div>`;
+}
+
+function menuSheet() {
+  const item = (act, icon, label, extra = '') => `<button class="mitem" data-act="${act}" ${extra}><span>${icon}</span>${label}</button>`;
+  return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
+    ${item('assets', '🏠', t('myProps'))}${item('historyOpen', '📜', t('history'))}${item('react', '😊', t('reaction'))}
+    ${item('resign', '🏳️', t('resign'), 'style="color:#FF7A7E"')}
+    <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
+}
+
+// Tarix qatori: vaqt, o'yinchi rangi, matn
+function histRows(list, st) {
+  const mmss = (s) => `${String(Math.floor((s || 0) / 60)).padStart(2, '0')}:${String((s || 0) % 60).padStart(2, '0')}`;
+  const ICONS = { buy: '🏛', pay: '💸', card: '🎲', jail: '🔒', jailOut: '🔓', build: '🏠', sellHouse: '🏚', mortgage: '🏦', unmortgage: '🏦', bankrupt: '💥', shield: '🛡', money: '💰' };
+  return list.map((e) => {
+    const txt = evText(e, st);
+    if (!txt) return '';
+    const col = st.players[e.p]?.color || '#9AA3BD';
+    return `<div class="hrow" style="--hc:${col}"><time>${mmss(e.t)}</time><span class="hi">${ICONS[e.k] || '•'}</span><span class="ht">${txt}</span></div>`;
+  }).join('');
+}
+
+function historySheet() {
+  const list = (S.histList || []).slice().reverse();
+  return `<div class="overlay center-modal" data-overlay="close"><div class="sheet hsheet">
+    <div class="row"><b class="grow" style="font-size:17px">📜 ${t('history')} · ${esc(S.room?.code || '')}</b><button class="cclose" data-act="closeSheet" aria-label="${t('close')}">${ICON.close}</button></div>
+    <div class="hlist">${S.histList == null ? '<div class="spinner" style="margin:20px auto"></div>' : histRows(list, S.game) || `<div class="muted" style="text-align:center;padding:20px">${t('historyEmpty')}</div>`}</div>
   </div></div>`;
 }
 
@@ -1074,6 +1112,53 @@ function tasksView() {
   </div>${nav('tasks')}`;
 }
 
+// ---------------- o'yin arxivi ----------------
+function archiveView() {
+  const lang = getLang();
+  const D = S.archiveDetail;
+  const medal = (p) => (p === 1 ? '🥇' : p === 2 ? '🥈' : p === 3 ? '🥉' : p ? `${p}.` : '—');
+  const when = (ts) => new Date(ts).toLocaleString(lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const dur = (g) => `${Math.max(1, Math.round((g.ended_at - g.started_at) / 60000))} ${t('minS')}`;
+  const mapNm = (id) => { const m = mapById(id); return m ? esc(m.name[lang] || m.name.en) : esc(id); };
+  let body;
+  if (D) {
+    if (D.loading) body = '<div class="spinner" style="margin:40px auto"></div>';
+    else {
+      const ranked = D.players.slice().sort((a, b) => (a.place || 99) - (b.place || 99));
+      const st = { players: D.players, mapId: D.map_id };
+      const log = D.log && D.log.length ? histRows(D.log.slice().reverse(), st) : '';
+      body = `<button class="btn sm ghost" data-act="archiveBack">← ${t('archive')}</button>
+        <div class="card" style="padding:14px;margin-top:10px">
+          <div class="row"><div class="grow"><div class="muted" style="font-size:12px">${t('gameCode')}</div><div style="font-family:Unbounded,sans-serif;font-weight:800;font-size:24px;letter-spacing:3px;color:var(--gold)">${esc(D.code)}</div></div>
+          <div style="text-align:right;font-size:12px" class="muted">${mapNm(D.map_id)}<br>${when(D.ended_at)} · ${dur(D)}</div></div>
+          <div class="col" style="gap:6px;margin-top:12px">${ranked.map((p) => `<div class="row" style="gap:10px;${p.id === S.me.id ? 'font-weight:800' : ''}"><span style="width:26px">${medal(p.place)}</span>
+            <span class="pdot" style="width:10px;height:10px;border-radius:50%;background:${p.color || '#9AA3BD'}"></span>
+            <span class="grow">${esc(p.name)}${p.bot ? ' 🤖' : ''}${p.id === S.me.id ? ` (${t('you')})` : ''}</span><span class="muted" style="font-size:13px">💰 ${fmt(p.worth)}</span>
+            ${p.rating != null ? `<b style="font-size:13px;color:${p.rating >= 0 ? 'var(--green)' : '#FF7A7E'}">${p.rating > 0 ? '+' : ''}${p.rating}</b>` : ''}</div>`).join('')}</div>
+        </div>
+        <div class="row" style="margin:16px 0 8px"><b>📜 ${t('allEvents')}</b></div>
+        <div class="hlist card" style="padding:6px 10px">${log || `<div class="muted" style="padding:14px;text-align:center">${t('noLog')}</div>`}</div>`;
+    }
+  } else if (!S.archive) body = '<div class="spinner" style="margin:40px auto"></div>';
+  else if (!S.archive.length) body = `<div class="muted" style="text-align:center;padding:40px 10px">${t('noGames')}</div>`;
+  else {
+    body = `<div class="col" style="gap:8px">${S.archive.map((g) => {
+      const me = g.players.find((p) => p.id === S.me.id);
+      const others = g.players.filter((p) => p.id !== S.me.id).sort((a, b) => (a.place || 99) - (b.place || 99));
+      return `<button class="arch" data-act="archiveGame" data-id="${g.id}">
+        <span class="amedal">${medal(me?.place)}</span>
+        <div class="grow" style="text-align:left;min-width:0"><div class="row" style="gap:8px"><b style="font-family:Unbounded,sans-serif;letter-spacing:2px;color:var(--gold)">${esc(g.code)}</b><span class="muted" style="font-size:12px">${mapNm(g.map_id)}</span></div>
+        <div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${others.map((p) => esc(p.name)).join(', ')}</div>
+        <div class="muted" style="font-size:11px">${when(g.ended_at)} · ${dur(g)}</div></div><span class="muted">›</span></button>`;
+    }).join('')}</div>`;
+  }
+  return `<div class="screen">
+    <div class="top-bar"><button class="icon-btn" data-act="${D ? 'archiveBack' : 'goHome'}" aria-label="back">${ICON.back}</button><h1 class="h1 grow">📚 ${t('archive')}</h1></div>
+    <div class="pad" style="margin-top:10px">${body}</div>
+    <div style="flex:1;min-height:20px"></div>
+  </div>`;
+}
+
 // ---------------- modallar ----------------
 function modalHtml() {
   const m = S.modal;
@@ -1184,7 +1269,7 @@ function adminView() {
         <div class="muted" style="font-size:11px">${ago(r.startedAt)} boshlangan</div></div>`).join('') : '<div class="muted" style="font-size:12px">Hozir xona yo\'q</div>'}
       <div class="asec">Tarix (oxirgi 40 ta)</div>
       ${G.history.map((h) => `<div class="arow2" style="align-items:flex-start"><span style="flex:none">${new Date(h.ended_at).toLocaleString()}</span>
-        <span class="grow" style="text-align:left;padding:0 8px">${esc(h.map_id)} · ${h.players.map((p) => `${p.place}. ${esc(p.name)}`).join(', ')}</span><span>${Math.round((h.ended_at - h.started_at) / 60000)} daq</span></div>`).join('') || '<div class="muted" style="font-size:12px">Hali o\'yin yo\'q</div>'}
+        <span class="grow" style="text-align:left;padding:0 8px">${esc(h.map_id)} · ${h.players.slice().sort((x, y) => (x.place || 99) - (y.place || 99)).map((p) => `${p.place}. ${esc(p.name)}`).join(', ')}</span><span>${Math.round((h.ended_at - h.started_at) / 60000)} daq</span></div>`).join('') || '<div class="muted" style="font-size:12px">Hali o\'yin yo\'q</div>'}
       <button class="btn" style="margin-top:12px" data-act="adm" data-op="games">Yangilash</button>`;
   } else if (A.tab === 'img') {
     const mid = A.imgMap || 'uz';
@@ -1222,7 +1307,7 @@ function render() {
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1232,6 +1317,8 @@ function render() {
       else if (S.sheet.type === 'assets') html += assetsSheet();
       else if (S.sheet.type === 'cell') html += cellSheet(S.sheet.idx);
       else if (S.sheet.type === 'react') html += reactSheet();
+      else if (S.sheet.type === 'menu') html += menuSheet();
+      else if (S.sheet.type === 'history') html += historySheet();
     } else if (S.sheet?.type === 'code') html += codeSheet();
     if (S.queue && !S.room) html += queueOverlay();
     if (S.modal && !(inGame && S.modal.type === 'daily')) html += modalHtml();
@@ -1381,6 +1468,12 @@ $app.addEventListener('click', (ev) => {
       return render();
     case 'closeModal': S.modal = null; return render();
     case 'chatOpen': haptic(); return S.chat.open ? chatClose() : chatOpen();
+    case 'menuOpen': S.sheet = { type: 'menu' }; return render();
+    case 'historyOpen': S.histList = null; S.sheet = { type: 'history' }; send({ t: 'history' }); chatClose(); return render();
+    case 'archiveOpen': S.screen = 'archive'; S.archive = null; S.archiveDetail = null; send({ t: 'myGames' }); return render();
+    case 'archiveGame': S.archiveDetail = { loading: true }; send({ t: 'gameDetail', id: Number(d.id) }); return render();
+    case 'archiveBack': S.archiveDetail = null; return render();
+    case 'goHome': S.screen = 'home'; return render();
     // admin
     case 'openAdmin': S.screen = 'admin'; adm('stats'); return render();
     case 'admTab': {

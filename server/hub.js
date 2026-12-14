@@ -176,6 +176,20 @@ export class Hub {
       case 'act': return this.act(id, msg.a, msg.cell);
       case 'react': return this.react(id, msg.e);
       case 'chat': return this.chat(id, msg.text);
+      case 'history': {
+        const room = this.rooms.get(this.userRoom.get(id));
+        if (!room?.game) return;
+        return this.send(id, { t: 'history', code: room.code, list: room.history || [] });
+      }
+      case 'myGames': {
+        const list = await this.store.listUserGames(id, 30, Number(msg.offset) || 0);
+        return this.send(id, { t: 'myGames', offset: Number(msg.offset) || 0, list });
+      }
+      case 'gameDetail': {
+        const g = await this.store.getGame(msg.id);
+        if (!g || (!g.players.some((p) => p.id === id) && !this.isAdmin(u))) return this.err(id, 'not_found');
+        return this.send(id, { t: 'gameDetail', game: g });
+      }
       case 'top': {
         const by = msg.by === 'weekly' ? 'weekly' : 'rating';
         const list = (await this.store.top(50, by, weekKey())).map((r) => ({ ...r, vip: (r.vip_until || 0) > Date.now(), league: leagueOf(r.rating) }));
@@ -359,17 +373,41 @@ export class Hub {
     return room;
   }
 
+  // Telegram guruhida /game: xona ochiladi, guruhga "Qo'shilish" tugmali xabar chiqadi
+  async createGroupRoom(tgUser, chat) {
+    const u = await this.store.getOrCreate(tgUser.id, tgUser);
+    delete u._created;
+    if (u.banned) return null;
+    const vip = this.isVip(u);
+    const mapId = 'uz';
+    const room = { code: this.newCode(), hostId: u.id, mapId, players: [], status: 'lobby', game: null,
+      quick: false, max: vip ? 6 : 4, botAt: 0, reactAt: {}, createdAt: Date.now(),
+      group: { chatId: chat.id, title: chat.title || '', lang: tgUser.lang, msgId: null, by: u.name, vip } };
+    this.rooms.set(room.code, room);
+    return room;
+  }
+
+  // Guruhdagi xabarni yangilash (o'yinchilar ro'yxati, holat) — 1.5 soniyada bir marta
+  groupUpdate(room) {
+    if (!room.group || !this.payments?.updateGroupRoom) return;
+    clearTimeout(room.group.timer);
+    room.group.timer = setTimeout(() => this.payments.updateGroupRoom(room).catch((e) => console.error('[group]', e.message)), 1500);
+  }
+
   joinRoom(id, code) {
     const u = this.clients.get(id)?.user;
     const room = this.rooms.get(code);
     if (!u) return;
     if (!room) return this.err(id, 'room_not_found');
-    if (room.players.some((p) => p.id === id)) { this.userRoom.set(id, code); return this.sendRoom(room); }
+    if (room.players.some((p) => p.id === id)) { this.userRoom.set(id, code); this.sendChatHistory(room, id); return this.sendRoom(room); }
     if (room.status !== 'lobby') return this.err(id, 'room_started');
     if (room.players.length >= room.max) return this.err(id, 'room_full');
     this.leaveRoom(id);
     room.players.push(this.seat(u));
     this.userRoom.set(id, code);
+    // guruh xonasi: /game yozgan odam hali kirmagan bo'lsa, birinchi kirgan xona egasi bo'ladi
+    if (!room.players.some((p) => p.id === room.hostId)) room.hostId = room.players.find((p) => !p.isBot)?.id || id;
+    if (room.group && room.group.hostTg === undefined) room.group.hostTg = room.hostId;
     this.sendRoom(room);
     this.sendChatHistory(room, id);
   }
@@ -390,8 +428,8 @@ export class Hub {
     }
     const humans = (room.status === 'playing' ? room.game.players.filter((p) => !p.isBot && this.userRoom.get(p.id) === code)
       : room.players.filter((p) => !p.isBot));
-    if (!humans.length) { this.rooms.delete(code); return; }
-    if (room.hostId === id) room.hostId = humans[0].id;
+    if (!humans.length && !(room.group && room.status === 'lobby')) { this.rooms.delete(code); return; }
+    if (room.hostId === id && humans.length) room.hostId = humans[0].id;
     this.sendRoom(room);
   }
 
@@ -487,6 +525,7 @@ export class Hub {
       players: room.players.map((p) => ({ id: p.id, name: p.name, color: PLAYER_COLORS[colorOf.get(p.id)], skin: p.skin, dice: p.dice, vip: p.vip, isBot: p.isBot })),
     });
     this.applyBoosters(room).catch((e) => console.error('[boost]', e.message));
+    room.history = [];
     room.track = room.game.players.map(() => ({ bought: 0, built: 0, rent: 0, bankrupted: 0, hotel: false, monopoly: false, rails4: false, maxWorth: 0 }));
     room.status = 'playing';
     room.botAt = 0;
@@ -588,6 +627,24 @@ export class Hub {
     this.send(id, { t: 'chatHistory', code: room.code, list: room.chat || [] });
   }
 
+  // O'yin tarixi: muhim hodisalar (kim nima sotib oldi, kimga ijara to'ladi va h.k.)
+  recordHistory(room, events) {
+    const KEEP = ['buy', 'pay', 'card', 'jail', 'jailOut', 'build', 'sellHouse', 'mortgage', 'unmortgage', 'bankrupt', 'shield', 'over'];
+    room.history ||= [];
+    const t0 = room.startedAt || Date.now();
+    const fresh = [];
+    for (const e of events) {
+      if (!KEEP.includes(e.k)) continue;
+      if (e.k === 'money' && e.r !== 'start') continue;
+      const { n, ...rest } = e;
+      const item = { ...rest, t: Math.round((Date.now() - t0) / 1000) };
+      room.history.push(item);
+      fresh.push(item);
+    }
+    if (room.history.length > 600) room.history.splice(0, room.history.length - 600);
+    return fresh;
+  }
+
   trackEvents(room, events) {
     const tr = room.track;
     if (!tr) return;
@@ -616,6 +673,7 @@ export class Hub {
     if (g.phase !== 'over' && !g.players.some((p) => !p.isBot && !p.bankrupt)) g.finish('humans');
     const events = g.drainEvents();
     this.trackEvents(room, events);
+    this.recordHistory(room, events);
     this.broadcast(room, events);
     if (g.phase === 'over' && !room.rewarded) this.finishRoom(room).catch((e) => console.error('[finish]', e));
   }
@@ -667,11 +725,16 @@ export class Hub {
     }
     g.result.rewards = rewards;
     this.sendRoom(room);
+    if (room.group && this.payments?.postGroupResult) this.payments.postGroupResult(room).catch((e) => console.error('[group result]', e.message));
     try {
       await this.store.addGame({
         code: room.code, map_id: room.mapId, private: privateGame, reason: g.result.reason,
-        players: g.result.ranking.map((r) => ({ id: g.players[r.p].id, name: g.players[r.p].name, bot: g.players[r.p].isBot, place: r.place, worth: r.worth })),
-        started_at: room.startedAt, ended_at: Date.now(),
+        // o'yinchilar o'yindagi tartibda (tarixdagi p indekslari shunga mos)
+        players: g.players.map((p, i) => {
+          const r = g.result.ranking.find((x) => x.p === i);
+          return { id: p.id, name: p.name, bot: p.isBot, color: p.color, place: r?.place, worth: r?.worth ?? 0, rating: rewards[p.id]?.rating ?? null };
+        }),
+        started_at: room.startedAt, ended_at: Date.now(), log: (room.history || []).slice(-500),
       });
     } catch (e) { console.error('[game save]', e.message); }
   }
@@ -684,6 +747,7 @@ export class Hub {
   }
 
   sendRoom(room) {
+    if (room.group) this.groupUpdate(room);
     const pub = this.roomPublic(room);
     const ids = new Set(room.players.filter((p) => !p.isBot).map((p) => p.id));
     if (room.game) room.game.players.forEach((p) => !p.isBot && ids.add(p.id));
