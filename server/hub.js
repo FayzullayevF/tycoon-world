@@ -1,6 +1,10 @@
-// Xonalar, tezkor o'yin navbati, botlar, mukofotlar — WebSocket orqali boshqariladi
+// Xonalar, tezkor o'yin navbati, botlar, mukofotlar, vazifalar, admin — WebSocket orqali boshqariladi
 import { Game } from './engine.js';
-import { MAPS, publicMaps } from './maps.js';
+import { MAPS, BOARD, publicMaps } from './maps.js';
+import {
+  tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
+  newBadges, BADGE_REWARD, BADGES, leagueOf, WEEKLY_POINTS, WEEKLY_PRIZES, DAILY_REWARDS,
+} from './progress.js';
 
 export const PLAYER_COLORS = ['#E5484D', '#2BC48A', '#F5B942', '#4FB3E8', '#A06CF0', '#F08A24'];
 export const SKINS = ['classic', 'car', 'star', 'crown', 'rocket', 'gem'];
@@ -12,6 +16,7 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const QUICK_WAIT_MS = 8_000;   // boshqa odam kutish
 const QUICK_BOTS_MS = 12_000;  // yolg'iz bo'lsa botlar bilan boshlash
 const BOT_DELAY_MS = 1_300;
+const REF_BONUS = 100;
 
 const RATING = { 2: [20, -15], 3: [25, 5, -15], 4: [25, 10, -10, -20] };
 const DIAMONDS = [20, 10, 5, 5, 5, 5];
@@ -19,18 +24,20 @@ const DIAMONDS = [20, 10, 5, 5, 5, 5];
 export class Hub {
   constructor({ store, payments, adminUsernames = [], adminIds = [], prices = { m1: 69, m3: 199 }, links = () => ({}) }) {
     this.store = store;
+    this.payments = payments; // Telegram bot (to'lov, xabar)
     this.prices = prices;
     this.links = links;
-    this.payments = payments;
     this.admins = { usernames: adminUsernames.map((s) => s.toLowerCase()), ids: adminIds.map(String) };
     this.clients = new Map();   // userId -> { sockets:Set, user }
     this.rooms = new Map();     // code -> room
     this.userRoom = new Map();  // userId -> code
     this.queue = [];            // { id, mapId, at }
     this.timer = setInterval(() => this.loop(), 500);
+    this.slowTimer = setInterval(() => this.slowLoop(), 60_000);
+    setTimeout(() => this.slowLoop(), 3000);
   }
 
-  stop() { clearInterval(this.timer); }
+  stop() { clearInterval(this.timer); clearInterval(this.slowTimer); }
 
   // ---------- foydalanuvchi ----------
   isAdmin(u) {
@@ -39,23 +46,41 @@ export class Hub {
   isVip(u) { return this.isAdmin(u) || (u.vip_until || 0) > Date.now(); }
 
   me(u) {
+    const vip = this.isVip(u);
+    const meta = u.meta || {};
     return {
       id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, lang: u.lang,
       rating: u.rating, games: u.games, wins: u.wins, best_streak: u.best_streak, diamonds: u.diamonds,
-      vip: this.isVip(u), vip_until: u.vip_until, admin: this.isAdmin(u), skin: u.skin, skins: u.skins, color: u.color,
+      vip, vip_until: u.vip_until, admin: this.isAdmin(u), skin: u.skin, skins: u.skins, color: u.color,
+      league: leagueOf(u.rating), badges: u.badges || [], stats: u.stats || {},
+      weekly: u.week === weekKey() ? u.weekly : 0,
+      board: meta.board || 'premium',
+      daily: dailyState(meta, vip),
+      spins: spinState(meta, vip),
+      quests: questsFor(meta, u.id).list,
+      refs: (u.stats || {}).refs || 0,
     };
   }
 
   async connect(ws, authUser) {
-    const user = await this.store.getOrCreate(authUser.id, authUser);
+    let user = await this.store.getOrCreate(authUser.id, authUser);
+    if (user.banned) { ws.send(JSON.stringify({ t: 'error', code: 'banned' })); ws.close(4003, 'banned'); return false; }
+    const created = !!user._created;
+    delete user._created;
     let c = this.clients.get(user.id);
     if (!c) { c = { sockets: new Set(), user }; this.clients.set(user.id, c); }
     c.user = user;
     c.sockets.add(ws);
     ws.userId = user.id;
-    await this.dailyBonus(user.id);
-    this.send(user.id, { t: 'hello', maps: publicMaps(), skins: SKINS, skinPrice: SKIN_PRICE,
-      reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links() });
+    await this.setUser(user.id, { last_seen: Date.now() });
+    if (created && authUser.ref) await this.referral(user.id, String(authUser.ref)).catch((e) => console.error('[ref]', e.message));
+    this.send(user.id, {
+      t: 'hello', maps: publicMaps(), skins: SKINS, skinPrice: SKIN_PRICE,
+      reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
+      wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
+      dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS,
+    });
+    if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
     this.sendMe(user.id);
     const code = this.userRoom.get(user.id);
     const room = code && this.rooms.get(code);
@@ -63,6 +88,21 @@ export class Hub {
       if (room.game) { const p = room.game.players.find((x) => x.id === user.id); if (p) p.connected = true; }
       this.sendRoom(room);
     } else this.userRoom.delete(user.id);
+    return true;
+  }
+
+  async referral(newId, ref) {
+    const refId = ref.replace(/^ref_?/, '');
+    if (!refId || refId === newId) return;
+    const r = await this.store.get(refId);
+    if (!r) return;
+    await this.setUser(newId, { referred_by: refId });
+    await this.addDiamonds(newId, REF_BONUS);
+    const st = { ...(r.stats || {}) }; st.refs = (st.refs || 0) + 1;
+    await this.setUser(refId, { stats: st });
+    await this.addDiamonds(refId, REF_BONUS);
+    this.send(refId, { t: 'toast', key: 'refJoined', n: REF_BONUS });
+    this.sendMe(refId);
   }
 
   disconnect(ws) {
@@ -71,6 +111,7 @@ export class Hub {
     c.sockets.delete(ws);
     if (c.sockets.size) return;
     this.clients.delete(ws.userId);
+    this.store.update(ws.userId, { last_seen: Date.now() }).catch(() => {});
     this.queue = this.queue.filter((q) => q.id !== ws.userId);
     const room = this.rooms.get(this.userRoom.get(ws.userId));
     if (!room) return;
@@ -78,23 +119,9 @@ export class Hub {
       const p = room.game.players.find((x) => x.id === ws.userId);
       if (p) p.connected = false;
       this.broadcast(room);
-    } else {
+    } else if (room.status === 'lobby') {
       this.leaveRoom(ws.userId);
     }
-  }
-
-  async dailyBonus(id) {
-    const u = this.clients.get(id)?.user;
-    if (!u || !this.isVip(u)) return;
-    const today = new Date().toISOString().slice(0, 10);
-    if (u.last_daily === today) return;
-    await this.setUser(id, { last_daily: today, diamonds: u.diamonds + 30 });
-  }
-
-  async refreshUser(id) {
-    const u = await this.store.get(id);
-    const c = this.clients.get(String(id));
-    if (c && u) { c.user = u; await this.dailyBonus(String(id)); this.sendMe(String(id)); }
   }
 
   async setUser(id, fields) {
@@ -104,13 +131,26 @@ export class Hub {
     return u;
   }
 
+  async addDiamonds(id, n) {
+    const u = await this.store.inc(id, { diamonds: n });
+    const c = this.clients.get(String(id));
+    if (c && u) c.user = u;
+    return u;
+  }
+
+  async refreshUser(id) {
+    const u = await this.store.get(id);
+    const c = this.clients.get(String(id));
+    if (c && u) { c.user = u; if (this.isVip(u)) await this.giveBadges(String(id), null); this.sendMe(String(id)); }
+  }
+
   send(id, msg) {
     const c = this.clients.get(String(id));
     if (!c) return;
     const s = JSON.stringify(msg);
     for (const ws of c.sockets) if (ws.readyState === 1) ws.send(s);
   }
-  sendMe(id) { const u = this.clients.get(id)?.user; if (u) this.send(id, { t: 'me', me: this.me(u) }); }
+  sendMe(id) { const u = this.clients.get(String(id))?.user; if (u) this.send(id, { t: 'me', me: this.me(u) }); }
   err(id, code) { this.send(id, { t: 'error', code }); }
 
   // ---------- xabarlar ----------
@@ -131,8 +171,17 @@ export class Hub {
       case 'rematch': return this.rematch(id);
       case 'act': return this.act(id, msg.a, msg.cell);
       case 'react': return this.react(id, msg.e);
-      case 'top': return this.send(id, { t: 'top', list: (await this.store.top(50)).map((r) => ({ ...r, vip: (r.vip_until || 0) > Date.now() })) });
+      case 'top': {
+        const by = msg.by === 'weekly' ? 'weekly' : 'rating';
+        const list = (await this.store.top(50, by, weekKey())).map((r) => ({ ...r, vip: (r.vip_until || 0) > Date.now(), league: leagueOf(r.rating) }));
+        const myRank = by === 'rating' ? await this.store.rankOf(id) : null;
+        return this.send(id, { t: 'top', by, list, myRank, week: weekKey() });
+      }
       case 'setLang': if (['uz', 'ru', 'en'].includes(msg.lang)) await this.setUser(id, { lang: msg.lang }); return this.sendMe(id);
+      case 'setBoard': {
+        if (!['premium', 'standard'].includes(msg.board)) return;
+        await this.setUser(id, { meta: { ...(u.meta || {}), board: msg.board } }); return this.sendMe(id);
+      }
       case 'setSkin': {
         if (!SKINS.includes(msg.skin)) return;
         if (msg.skin !== 'classic' && !this.isVip(u) && !u.skins.includes(msg.skin)) return this.err(id, 'need_vip');
@@ -150,6 +199,9 @@ export class Hub {
         if (col != null && !(col >= 0 && col < 4)) return;
         await this.setUser(id, { color: col }); return this.sendMe(id);
       }
+      case 'claimDaily': return this.claimDaily(id);
+      case 'spin': return this.spin(id);
+      case 'claimQuest': return this.claimQuest(id, msg.id);
       case 'buyVip': {
         if (!this.payments) return this.err(id, 'payments_off');
         try {
@@ -160,9 +212,79 @@ export class Hub {
           return this.err(id, 'payments_off');
         }
       }
+      case 'admin': {
+        if (!this.isAdmin(u)) return this.err(id, 'forbidden');
+        try { return await this.admin(id, msg); } catch (e) { console.error('[admin]', e); return this.err(id, 'admin_error'); }
+      }
       case 'ping': return this.send(id, { t: 'pong' });
       default: return;
     }
+  }
+
+  // ---------- kunlik bonus / g'ildirak / vazifalar ----------
+  async claimDaily(id) {
+    const u = this.clients.get(id)?.user;
+    const st = dailyState(u.meta || {}, this.isVip(u));
+    if (st.claimed) return;
+    const n = DAILY_REWARDS[st.day - 1] * st.mult;
+    await this.setUser(id, { meta: { ...(u.meta || {}), daily: { last: tzDay(), day: st.day } } });
+    await this.addDiamonds(id, n);
+    this.send(id, { t: 'reward', kind: 'daily', n, day: st.day });
+    this.sendMe(id);
+  }
+
+  async spin(id) {
+    const u = this.clients.get(id)?.user;
+    const vip = this.isVip(u);
+    const st = spinState(u.meta || {}, vip);
+    if (st.left <= 0) return this.err(id, 'no_spins');
+    const idx = rollWheel();
+    const prize = WHEEL[idx];
+    const meta = { ...(u.meta || {}), spins: { day: tzDay(), used: st.used + 1 } };
+    let result = { ...prize };
+    if (prize.type === 'diamonds') {
+      await this.setUser(id, { meta });
+      await this.addDiamonds(id, prize.n);
+    } else if (prize.type === 'vip') {
+      const until = Math.max(Date.now(), u.vip_until || 0) + prize.days * 864e5;
+      await this.setUser(id, { meta, vip_until: until });
+    } else if (prize.type === 'skin') {
+      const missing = SKINS.filter((s) => !u.skins.includes(s));
+      if (missing.length) {
+        const sk = missing[Math.floor(Math.random() * missing.length)];
+        await this.setUser(id, { meta, skins: [...u.skins, sk] });
+        result.skin = sk;
+      } else {
+        await this.setUser(id, { meta });
+        await this.addDiamonds(id, 100);
+        result = { type: 'diamonds', n: 100 };
+      }
+    }
+    this.send(id, { t: 'spin', idx, prize: result });
+    setTimeout(() => this.sendMe(id), 4200); // g'ildirak aylanib bo'lgach yangilanadi
+  }
+
+  async claimQuest(id, qid) {
+    const u = this.clients.get(id)?.user;
+    const quests = questsFor(u.meta || {}, id);
+    const q = quests.list.find((x) => x.id === qid);
+    if (!q || q.claimed || q.p < q.target) return;
+    q.claimed = true;
+    await this.setUser(id, { meta: { ...(u.meta || {}), quests } });
+    await this.addDiamonds(id, q.reward);
+    this.send(id, { t: 'reward', kind: 'quest', n: q.reward });
+    this.sendMe(id);
+  }
+
+  async giveBadges(id, gameTrack) {
+    const u = await this.store.get(id);
+    if (!u) return [];
+    const got = newBadges(u, gameTrack, this.isVip(u));
+    if (!got.length) return [];
+    await this.setUser(id, { badges: [...(u.badges || []), ...got] });
+    await this.addDiamonds(id, BADGE_REWARD * got.length);
+    this.send(id, { t: 'badges', ids: got, n: BADGE_REWARD * got.length });
+    return got;
   }
 
   // ---------- xonalar ----------
@@ -173,7 +295,7 @@ export class Hub {
     return code;
   }
 
-  seat(u) { return { id: u.id, name: u.name, skin: u.skin, isBot: false, vip: this.isVip(u), color: u.color, rating: u.rating }; }
+  seat(u) { return { id: u.id, name: u.name, skin: u.skin, isBot: false, vip: this.isVip(u), color: u.color, rating: u.rating, photo_url: u.photo_url }; }
 
   canUseMap(u, mapId) { const m = MAPS[mapId]; return m && (!m.vip || this.isVip(u)); }
 
@@ -183,7 +305,7 @@ export class Hub {
     if (!this.canUseMap(u, mapId)) mapId = 'uz';
     this.leaveRoom(id);
     const room = { code: this.newCode(), hostId: id, mapId, players: [this.seat(u)], status: 'lobby', game: null,
-      quick: !!opts.quick, max: this.isVip(u) ? 6 : 4, botAt: 0, reactAt: {} };
+      quick: !!opts.quick, max: this.isVip(u) ? 6 : 4, botAt: 0, reactAt: {}, createdAt: Date.now() };
     this.rooms.set(room.code, room);
     this.userRoom.set(id, room.code);
     this.sendRoom(room);
@@ -195,7 +317,7 @@ export class Hub {
     const room = this.rooms.get(code);
     if (!u) return;
     if (!room) return this.err(id, 'room_not_found');
-    if (room.players.some((p) => p.id === id)) return this.sendRoom(room);
+    if (room.players.some((p) => p.id === id)) { this.userRoom.set(id, code); return this.sendRoom(room); }
     if (room.status !== 'lobby') return this.err(id, 'room_started');
     if (room.players.length >= room.max) return this.err(id, 'room_full');
     this.leaveRoom(id);
@@ -316,9 +438,11 @@ export class Hub {
       mapId: room.mapId,
       players: room.players.map((p) => ({ id: p.id, name: p.name, color: PLAYER_COLORS[colorOf.get(p.id)], skin: p.skin, isBot: p.isBot })),
     });
+    room.track = room.game.players.map(() => ({ bought: 0, built: 0, rent: 0, bankrupted: 0, hotel: false, monopoly: false, rails4: false, maxWorth: 0 }));
     room.status = 'playing';
     room.botAt = 0;
     room.rewarded = false;
+    room.startedAt = Date.now();
     this.sendRoom(room);
   }
 
@@ -328,6 +452,7 @@ export class Hub {
     room.status = 'lobby';
     room.quick = false;
     room.game = null;
+    room.createdAt = Date.now();
     room.players = room.players.filter((p) => p.isBot || this.userRoom.get(p.id) === room.code);
     if (!room.players.some((p) => p.id === room.hostId)) room.hostId = room.players.find((p) => !p.isBot)?.id;
     room.players = room.players.map((p) => {
@@ -359,14 +484,36 @@ export class Hub {
     for (const pl of room.game.players) if (!pl.isBot) this.send(pl.id, { t: 'react', p, e });
   }
 
+  trackEvents(room, events) {
+    const tr = room.track;
+    if (!tr) return;
+    let props = false;
+    for (const e of events) {
+      if (e.k === 'buy') { tr[e.p].bought++; props = true; }
+      else if (e.k === 'build') { tr[e.p].built++; if (e.h === 3) tr[e.p].hotel = true; }
+      else if (e.k === 'pay' && e.r?.t === 'rent' && e.to != null) tr[e.to].rent += e.a;
+      else if (e.k === 'bankrupt') { if (e.to != null) tr[e.to].bankrupted++; props = true; }
+    }
+    const g = room.game;
+    g.players.forEach((p, i) => { if (!p.bankrupt) tr[i].maxWorth = Math.max(tr[i].maxWorth, g.worth(i)); });
+    if (props) {
+      g.players.forEach((p, i) => {
+        for (let gr = 0; gr < 6; gr++) if (g.ownsGroup(i, gr)) tr[i].monopoly = true;
+        const rails = BOARD.reduce((s, c, idx) => s + (c.kind === 'rail' && g.props[idx]?.owner === i ? 1 : 0), 0);
+        if (rails === 4) tr[i].rails4 = true;
+      });
+    }
+  }
+
   afterChange(room) {
     if (!room.game) return;
     const g = room.game;
     // Barcha odamlar bankrot bo'lsa, botlarning o'zaro o'yinini davom ettirmaymiz
     if (g.phase !== 'over' && !g.players.some((p) => !p.isBot && !p.bankrupt)) g.finish('humans');
-    const events = room.game.drainEvents();
+    const events = g.drainEvents();
+    this.trackEvents(room, events);
     this.broadcast(room, events);
-    if (room.game.phase === 'over' && !room.rewarded) this.finishRoom(room);
+    if (g.phase === 'over' && !room.rewarded) this.finishRoom(room).catch((e) => console.error('[finish]', e));
   }
 
   broadcast(room, events = []) {
@@ -383,32 +530,52 @@ export class Hub {
     const n = g.players.length;
     const table = RATING[Math.min(n, 4)];
     const rewards = {};
+    const week = weekKey();
+    const privateGame = !room.quick;
+    const humans = g.players.filter((p) => !p.isBot).length;
     for (const r of g.result.ranking) {
       const p = g.players[r.p];
       if (p.isBot) continue;
-      const dr = table[Math.min(r.place - 1, table.length - 1)];
+      // Admin to'xtatgan o'yin reytingga ta'sir qilmaydi
+      const dr = g.result.reason === 'admin' ? 0 : table[Math.min(r.place - 1, table.length - 1)];
       const dd = DIAMONDS[r.place - 1] ?? 5;
-      rewards[p.id] = { rating: dr, diamonds: dd };
+      const wp = (WEEKLY_POINTS[r.place - 1] ?? 2) * (humans > 1 ? 2 : 1); // odamlar bilan o'ynasa ikki baravar
+      rewards[p.id] = { rating: dr, diamonds: dd, weekly: wp };
       try {
-        const u = (await this.store.get(p.id)) || null;
+        const u = await this.store.get(p.id);
         if (!u) continue;
         const win = r.place === 1;
         const streak = win ? u.streak + 1 : 0;
+        const tr = { ...room.track[r.p], private: privateGame, place: r.place };
+        const st = { ...(u.stats || {}) };
+        st.bought = (st.bought || 0) + tr.bought; st.built = (st.built || 0) + tr.built; st.rent = (st.rent || 0) + tr.rent;
+        st.bankrupted = (st.bankrupted || 0) + tr.bankrupted; st.maxWorth = Math.max(st.maxWorth || 0, tr.maxWorth);
+        const meta = { ...(u.meta || {}) };
+        meta.quests = applyQuestProgress(questsFor(meta, u.id), tr);
         await this.setUser(p.id, {
           rating: Math.max(0, u.rating + dr), games: u.games + 1, wins: u.wins + (win ? 1 : 0),
           streak, best_streak: Math.max(u.best_streak, streak), diamonds: u.diamonds + dd,
+          weekly: (u.week === week ? u.weekly : 0) + wp, week, stats: st, meta,
         });
+        rewards[p.id].badges = await this.giveBadges(p.id, tr);
         this.sendMe(p.id);
       } catch (e) { console.error('[reward]', e.message); }
     }
     g.result.rewards = rewards;
     this.sendRoom(room);
+    try {
+      await this.store.addGame({
+        code: room.code, map_id: room.mapId, private: privateGame, reason: g.result.reason,
+        players: g.result.ranking.map((r) => ({ id: g.players[r.p].id, name: g.players[r.p].name, bot: g.players[r.p].isBot, place: r.place, worth: r.worth })),
+        started_at: room.startedAt, ended_at: Date.now(),
+      });
+    } catch (e) { console.error('[game save]', e.message); }
   }
 
   roomPublic(room) {
     return {
       code: room.code, hostId: room.hostId, mapId: room.mapId, status: room.status, quick: room.quick, max: room.max,
-      players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, vip: p.vip, rating: p.rating, skin: p.skin })),
+      players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, vip: p.vip, rating: p.rating, skin: p.skin, photo_url: p.photo_url })),
     };
   }
 
@@ -437,18 +604,138 @@ export class Hub {
           else if (now >= room.botAt) { g.autoAct(g.turn); room.botAt = 0; changed = true; }
         } else room.botAt = 0;
         if (changed) this.afterChange(room);
-        // Hamma odamlar chiqib ketgan bo'lsa xonani o'chiramiz
         if (!g.players.some((p) => !p.isBot && this.userRoom.get(p.id) === room.code)) this.rooms.delete(room.code);
       }
-      // Tugagan, 30 daqiqa turgan xonalarni tozalash
       for (const [code, room] of this.rooms) {
         if (room.status === 'over' && room.overAt && Date.now() - room.overAt > 30 * 60_000) {
           for (const p of room.players) if (this.userRoom.get(p.id) === code) this.userRoom.delete(p.id);
           this.rooms.delete(code);
         }
+        // bo'sh turib qolgan lobbilar (2 soat)
+        if (room.status === 'lobby' && Date.now() - room.createdAt > 2 * 3600_000) {
+          for (const p of room.players) if (this.userRoom.get(p.id) === code) { this.userRoom.delete(p.id); this.send(p.id, { t: 'room', room: null }); }
+          this.rooms.delete(code);
+        }
       }
     } catch (e) {
       console.error('[loop]', e);
+    }
+  }
+
+  // Haftalik reyting: yangi hafta boshlanganda top-3 ga olmos beriladi va hisob nolga tushadi
+  async slowLoop() {
+    try {
+      const wk = weekKey();
+      const saved = await this.store.getSetting('week');
+      if (!saved) { await this.store.setSetting('week', wk); return; }
+      if (saved === wk) return;
+      const winners = await this.store.top(3, 'weekly', saved);
+      for (let i = 0; i < winners.length; i++) {
+        await this.addDiamonds(winners[i].id, WEEKLY_PRIZES[i]);
+        this.send(winners[i].id, { t: 'toast', key: 'weeklyPrize', n: WEEKLY_PRIZES[i], place: i + 1 });
+        this.payments?.notify?.(winners[i].id, 'weeklyPrize', { n: WEEKLY_PRIZES[i], place: i + 1 });
+        this.sendMe(winners[i].id);
+      }
+      await this.store.resetWeekly();
+      await this.store.setSetting('week', wk);
+      console.log(`[weekly] ${saved} -> ${wk}, g'oliblar: ${winners.map((w) => w.name).join(', ')}`);
+    } catch (e) { console.error('[weekly]', e.message); }
+  }
+
+  // ---------- admin ----------
+  liveGames() {
+    return [...this.rooms.values()].map((r) => ({
+      code: r.code, mapId: r.mapId, status: r.status, quick: r.quick,
+      players: (r.game ? r.game.players : r.players).map((p) => ({ id: p.id, name: p.name, bot: p.isBot, money: p.money, bankrupt: p.bankrupt, online: !p.isBot && this.clients.has(p.id) })),
+      startedAt: r.startedAt || r.createdAt, endsAt: r.game?.endsAt, phase: r.game?.phase,
+    }));
+  }
+
+  async admin(id, msg) {
+    const reply = (data) => this.send(id, { t: 'admin', op: msg.op, ...data });
+    const target = msg.id != null ? String(msg.id) : null;
+    const notifyUser = (uid, key, vars) => {
+      this.send(uid, { t: 'toast', key, ...vars });
+      this.payments?.notify?.(uid, key, vars);
+    };
+    switch (msg.op) {
+      case 'stats': {
+        const s = await this.store.adminStats();
+        const playing = [...this.rooms.values()].filter((r) => r.status === 'playing').length;
+        return reply({ stats: { ...s, online: this.clients.size, rooms: this.rooms.size, playing, queue: this.queue.length, db: this.store.kind } });
+      }
+      case 'users': {
+        const r = await this.store.listUsers({ q: String(msg.q || '').slice(0, 50), filter: msg.filter, sort: msg.sort, offset: Number(msg.offset) || 0, limit: 30 });
+        r.list = r.list.map((u) => ({ ...u, vip: (u.vip_until || 0) > Date.now(), online: this.clients.has(u.id) }));
+        return reply(r);
+      }
+      case 'user': {
+        const u = await this.store.get(target);
+        if (!u) return this.err(id, 'not_found');
+        const payments = await this.store.listPayments(target, 20);
+        return reply({ user: { ...this.me(u), banned: u.banned, created_at: u.created_at, last_seen: u.last_seen, referred_by: u.referred_by, online: this.clients.has(target), room: this.userRoom.get(target) || null }, payments });
+      }
+      case 'vip': {
+        const u = await this.store.get(target); if (!u) return;
+        const days = Number(msg.days) || 0;
+        const until = days > 0 ? Math.max(Date.now(), u.vip_until || 0) + days * 864e5 : 0;
+        await this.setUser(target, { vip_until: until });
+        if (days > 0) notifyUser(target, 'giftVip', { days });
+        await this.refreshUser(target);
+        return this.admin(id, { op: 'user', id: target });
+      }
+      case 'diamonds': {
+        const n = Math.trunc(Number(msg.n) || 0);
+        if (!n) return;
+        await this.addDiamonds(target, n);
+        if (n > 0) notifyUser(target, 'giftDiamonds', { n });
+        this.sendMe(target);
+        return this.admin(id, { op: 'user', id: target });
+      }
+      case 'rating': {
+        const v = Math.max(0, Math.trunc(Number(msg.value) || 0));
+        await this.setUser(target, { rating: v });
+        this.sendMe(target);
+        return this.admin(id, { op: 'user', id: target });
+      }
+      case 'ban': {
+        await this.setUser(target, { banned: !!msg.on });
+        if (msg.on) {
+          this.leaveRoom(target);
+          const c = this.clients.get(target);
+          if (c) for (const ws of c.sockets) { ws.send(JSON.stringify({ t: 'error', code: 'banned' })); ws.close(4003, 'banned'); }
+        }
+        return this.admin(id, { op: 'user', id: target });
+      }
+      case 'message': {
+        const text = String(msg.text || '').slice(0, 2000);
+        if (!text) return;
+        const ok = await this.payments?.sendText?.(target, text);
+        this.send(target, { t: 'toast', text });
+        return reply({ ok: !!ok });
+      }
+      case 'games': {
+        const history = await this.store.listGames(40, Number(msg.offset) || 0);
+        return reply({ live: this.liveGames(), history });
+      }
+      case 'endGame': {
+        const room = this.rooms.get(String(msg.code));
+        if (room?.status === 'playing') { room.game.finish('admin'); this.afterChange(room); }
+        else if (room) {
+          for (const p of room.players) if (this.userRoom.get(p.id) === room.code) { this.userRoom.delete(p.id); this.send(p.id, { t: 'room', room: null }); }
+          this.rooms.delete(room.code);
+        }
+        return reply({ live: this.liveGames(), history: await this.store.listGames(40, 0) });
+      }
+      case 'broadcast': {
+        const text = String(msg.text || '').slice(0, 3500);
+        if (!text || !this.payments?.broadcast) return this.err(id, 'payments_off');
+        const ids = (await this.store.allUserIds()).filter((x) => /^\d+$/.test(x));
+        reply({ started: true, total: ids.length });
+        const res = await this.payments.broadcast(ids, text);
+        return this.send(id, { t: 'admin', op: 'broadcastDone', ...res });
+      }
+      default: return;
     }
   }
 

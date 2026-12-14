@@ -31,6 +31,8 @@ const ICON = {
   smile: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>',
   flag: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
   clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9AA3BD" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>',
+  gift: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/></svg>',
+  shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
   trophy: '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#F5B942" stroke-width="1.6" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
 };
 
@@ -39,7 +41,12 @@ const S = {
   conn: false, everConnected: false, me: null, maps: [], skins: [], reactions: { free: [], vip: [] }, colors: [], prices: { m1: 69, m3: 199 }, links: {},
   screen: 'home', selMap: ls.get('tw_map') || 'uz', room: null, game: null, queue: false, top: null,
   sheet: null, log: [], disp: null, rollAnim: false, clockOff: 0, pendingCode: null, shopTab: 'skins',
+  wheel: [], badgesAll: [], dailyRewards: [], weeklyPrizes: [], refBonus: 100, badgeReward: 25,
+  topBy: 'rating', myRank: null, modal: null, banner: null, trails: [], floats: [], wheelSpin: null, dailyShown: false,
+  admin: { tab: 'stats', stats: null, users: null, q: '', filter: 'all', sort: 'new', offset: 0, user: null, payments: [], games: null, msg: '', bc: '', bcResult: null },
 };
+const premium = () => !!(S.me?.vip && S.me.board !== 'standard');
+const imgUrl = (mapId, idx, s = 'l') => `/api/img?m=${mapId}&c=${idx}&s=${s}`;
 let ws = null, retry = 0;
 
 const mapById = (id) => S.maps.find((m) => m.id === id) || S.maps[0];
@@ -52,6 +59,7 @@ function connect() {
   const qs = new URLSearchParams(location.search);
   const p = new URLSearchParams();
   if (tg?.initData) p.set('tg', tg.initData);
+  const ref = qs.get('ref'); if (ref) p.set('ref', ref);
   else {
     let dev = qs.get('dev') || ls.get('tw_dev');
     if (!dev) { dev = 'Guest' + Math.floor(Math.random() * 9000 + 1000); }
@@ -72,7 +80,8 @@ function connect() {
 function onMsg(m) {
   switch (m.t) {
     case 'hello':
-      Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice });
+      Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
+        wheel: m.wheel || [], badgesAll: m.badges || [], dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25 });
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
@@ -81,6 +90,8 @@ function onMsg(m) {
       S.me = m.me;
       if (first || S.me.lang !== getLang()) setLang(S.me.lang || tg?.initDataUnsafe?.user?.language_code || navigator.language);
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
+      if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room) { S.dailyShown = true; S.modal = { type: 'daily' }; }
+      if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
       break;
     }
     case 'room':
@@ -90,8 +101,13 @@ function onMsg(m) {
       break;
     case 'game': return onGame(m.state, m.events || []);
     case 'queue': S.queue = m.on; break;
-    case 'top': S.top = m.list; break;
-    case 'error': toast(t('errors.' + m.code), true); if (m.code === 'money') notify('error'); break;
+    case 'top': if (m.by === S.topBy) { S.top = m.list; S.myRank = m.myRank; } break;
+    case 'reward': toast(`+${m.n} 💎`); notify(); if (S.modal?.type === 'daily') S.modal = null; break;
+    case 'badges': S.modal = { type: 'badges', ids: m.ids, n: m.n }; notify(); break;
+    case 'toast': toast(m.key ? t('toastKeys.' + m.key, m) : esc(m.text)); return;
+    case 'spin': return startWheel(m.idx, m.prize);
+    case 'admin': return onAdmin(m);
+    case 'error': toast(t('errors.' + m.code), true); if (m.code === 'money') notify('error'); if (m.code === 'no_spins') S.wheelSpin = null; break;
     case 'invoice':
       if (tg?.openInvoice) tg.openInvoice(m.link, (status) => { if (status === 'paid') { toast(t('paid')); notify(); } });
       else window.open(m.link, '_blank');
@@ -124,65 +140,155 @@ function evText(e, st) {
 const cardText = (id, map) => t('cards.' + id, { c21: esc(cellName(map, 21)), c13: esc(cellName(map, 13)) });
 
 let animQ = Promise.resolve();
+function setBanner(html, kind = '', ms = 2600) {
+  S.banner = { html, kind, until: Date.now() + ms, id: Math.random() };
+  const slot = document.querySelector('.banner-slot');
+  if (slot) drawBanner(slot);
+}
+function drawBanner(slot) {
+  const b = S.banner;
+  if (!b || Date.now() > b.until) { slot.innerHTML = ''; return; }
+  if (slot.dataset.id === String(b.id)) return;
+  slot.dataset.id = String(b.id);
+  slot.innerHTML = `<div class="banner ${b.kind}">${b.html}</div>`;
+}
+
 function onGame(state, events) {
-  const prevTurn = S.game?.turn;
-  const first = !S.game || !S.disp || S.disp.length !== state.players.length;
+  const prev = S.game;
+  const prevTurn = prev?.turn;
+  const first = !prev || !S.disp || S.disp.length !== state.players.length;
   S.game = state;
   S.clockOff = state.serverNow - Date.now();
-  if (first) S.disp = state.players.map((p) => p.pos);
+  if (first) { S.disp = state.players.map((p) => p.pos); S.trails = []; }
   const me = myIdx();
+  const map = mapById(state.mapId);
+  const nm = (i) => esc(i === me ? t('you') : state.players[i]?.name);
+  // pul o'zgarishi -> o'yinchi kartochkasida uchadigan raqam
+  if (prev && prev.players.length === state.players.length) {
+    state.players.forEach((p, i) => { const d = p.money - prev.players[i].money; if (d) S.floats.push({ p: i, d, at: Date.now() }); });
+  }
   for (const e of events) {
     const line = evText(e, state);
     if (line) S.log.unshift(line);
-    if (e.k === 'roll') { S.rollAnim = true; if (e.p === me) haptic('medium'); }
+    if (e.k === 'roll') {
+      S.rollAnim = true; if (e.p === me) haptic('medium');
+      if (e.d[0] === e.d[1]) animQ = animQ.then(() => setBanner(t('doubles'), 'dbl', 1200));
+    }
     if (e.k === 'move') {
       const { p, from, to, steps } = e;
-      animQ = animQ.then(() => animateMove(p, from, to, steps));
+      S.animating = true;
+      animQ = animQ.then(() => animateMove(p, from, to, steps)).then(() => {
+        const c = BOARD[to];
+        if (c.kind === 'prop' || c.kind === 'rail') {
+          const thumb = premium() && c.kind === 'prop' ? `<i class="bthumb" style="background-image:url(${imgUrl(state.mapId, to, 's')})"></i>` : '';
+          setBanner(`${thumb}<span><b style="color:${state.players[p].color}">${nm(p)}</b> → ${esc(cellName(map, to))}</span>`);
+        }
+      });
     }
-    if (e.k === 'card' && e.p === me) toast(cardText(e.card, mapById(state.mapId)));
-    if (e.k === 'pay' && e.r?.t === 'rent' && (e.p === me || e.to === me)) notify(e.p === me ? 'warning' : 'success');
+    if (e.k === 'buy') animQ = animQ.then(() => { setBanner(`<span><b style="color:${state.players[e.p].color}">${nm(e.p)}</b> ${esc(cellName(map, e.c))} ${t('boughtIt')}</span>`, 'buy'); if (premium()) burst(e.c, state.players[e.p].color); });
+    if (e.k === 'pay' && e.r?.t === 'rent') {
+      animQ = animQ.then(() => setBanner(`<span>${t('rentPaid', { p: `<b style="color:${state.players[e.p].color}">${nm(e.p)}</b>`, to: `<b style="color:${state.players[e.to].color}">${nm(e.to)}</b>`, a: fmt(e.a) })}</span>`, 'rent'));
+      if (e.p === me || e.to === me) notify(e.p === me ? 'warning' : 'success');
+    }
+    if (e.k === 'money' && e.r === 'start') animQ = animQ.then(() => setBanner(t('passStart'), 'start', 1400));
+    if (e.k === 'card') {
+      const txt = cardText(e.card, map);
+      animQ = animQ.then(() => setBanner(`<span>🎲 <b style="color:${state.players[e.p].color}">${nm(e.p)}</b>: ${txt}</span>`, 'card', 3000));
+    }
+    if (e.k === 'bankrupt') animQ = animQ.then(() => setBanner(`<span>💥 ${t('ev.bankrupt', { p: nm(e.p) })}</span>`, 'bad', 3000));
   }
   S.log = S.log.slice(0, 4);
   if (state.phase !== 'buy' && S.sheet?.type === 'buy') S.sheet = null;
-  if (isMyTurn() && prevTurn !== state.turn) notify();
+  if (isMyTurn() && prevTurn !== state.turn && !first) { notify(); animQ = animQ.then(() => setBanner(t('yourTurn'), 'turn', 1600)); }
   animQ = animQ.then(() => {
     // yakuniy sinxronlash (turma, kartalar va h.k.)
-    if (S.game === state) { S.disp = state.players.map((p) => p.pos); placeTokens(); }
+    if (S.game === state) {
+      S.disp = state.players.map((p) => p.pos); placeTokens();
+      // figura yurib bo'lgach sotib olish oynasini ochamiz
+      if (S.animating) { S.animating = false; if (state.phase === 'buy') render(); }
+    }
   });
   render();
   if (S.rollAnim) setTimeout(() => { S.rollAnim = false; }, 600);
 }
 
+const TRAIL_MS = 1800;
+function cellXY(pos) { const [r, c] = POS[pos]; return { x: ((c - 0.5) / 7) * 100, y: ((r - 0.5) / 7) * 100 }; }
+function addTrail(pos, color) {
+  const tr = { pos, color, at: Date.now() };
+  S.trails.push(tr);
+  S.trails = S.trails.filter((x) => Date.now() - x.at < TRAIL_MS);
+  const layer = document.querySelector('.tokens');
+  if (layer) layer.appendChild(trailEl(tr));
+}
+function trailEl(tr) {
+  const el = document.createElement('div');
+  const { x, y } = cellXY(tr.pos);
+  el.className = 'trail' + (premium() ? ' prem' : '');
+  el.style.cssText = `left:${x}%;top:${y}%;--c:${tr.color};animation-delay:-${Date.now() - tr.at}ms`;
+  return el;
+}
+function burst(pos, color) {
+  const layer = document.querySelector('.tokens');
+  if (!layer) return;
+  const { x, y } = cellXY(pos);
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement('i');
+    const a = (Math.PI * 2 * i) / 10;
+    s.className = 'spark';
+    s.style.cssText = `left:${x}%;top:${y}%;--c:${color};--dx:${Math.cos(a) * 28}px;--dy:${Math.sin(a) * 28}px`;
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  }
+}
+function landPulse(pos, color) {
+  const layer = document.querySelector('.tokens');
+  if (!layer) return;
+  const { x, y } = cellXY(pos);
+  const el = document.createElement('div');
+  el.className = 'land' + (premium() ? ' prem' : '');
+  el.style.cssText = `left:${x}%;top:${y}%;--c:${color}`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
 async function animateMove(p, from, to, steps) {
-  if (!S.disp) return;
+  if (!S.disp || !S.game) return;
+  const color = S.game.players[p]?.color || '#fff';
   if (steps > 0 && steps <= 24) {
     for (let i = 1; i <= steps; i++) {
+      addTrail(S.disp[p], color);
       S.disp[p] = (from + i) % 24;
       placeTokens(p);
-      await sleep(140);
+      await sleep(150);
     }
   } else {
-    S.disp[p] = to; placeTokens(); await sleep(180);
+    addTrail(S.disp[p], color);
+    S.disp[p] = to; placeTokens(); await sleep(200);
   }
+  landPulse(to, color);
+  if (premium()) burst(to, color);
 }
 
 function placeTokens(hopIdx) {
   const layer = document.querySelector('.tokens');
   if (!layer || !S.game) return;
   const me = myIdx();
+  const turn = S.game.phase !== 'over' ? S.game.turn : -1;
   const groups = {};
   S.game.players.forEach((pl, i) => { if (!pl.bankrupt) (groups[S.disp[i]] ||= []).push(i); });
   S.game.players.forEach((pl, i) => {
-    let el = layer.querySelector(`[data-p="${i}"]`);
+    let el = layer.querySelector(`.token[data-p="${i}"]`);
     if (pl.bankrupt) { el?.remove(); return; }
     if (!el) {
       el = document.createElement('div');
-      el.className = 'token' + (i === me ? ' me' : '');
       el.dataset.p = i;
       el.style.background = pl.color;
+      el.style.setProperty('--c', pl.color);
       el.innerHTML = skinSvg(pl.skin);
       layer.appendChild(el);
     }
+    el.className = 'token' + (i === me ? ' me' : '') + (i === turn ? ' cur' : '') + (premium() ? ' prem' : '');
     const pos = S.disp[i];
     const [r, c] = POS[pos];
     const g = groups[pos];
@@ -192,6 +298,25 @@ function placeTokens(hopIdx) {
     el.style.top = `calc(${((r - 0.5) / 7) * 100}% + ${n > 1 ? (k % 2 ? 4 : -4) : 4}px)`;
     if (hopIdx === i) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
   });
+}
+
+function spawnFloats() {
+  const now = Date.now();
+  for (const f of S.floats) {
+    if (f.done) continue;
+    f.done = true;
+    const chip = document.querySelector(`.g-pl[data-p="${f.p}"]`);
+    if (!chip) continue;
+    const r = chip.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'float ' + (f.d > 0 ? 'up' : 'down');
+    el.textContent = (f.d > 0 ? '+' : '−') + fmt(Math.abs(f.d));
+    el.style.left = `${r.left + r.width / 2}px`;
+    el.style.top = `${r.top + r.height - 6}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1600);
+  }
+  S.floats = S.floats.filter((f) => now - f.at < 3000 && !f.done);
 }
 
 function showBubble(p, e) {
@@ -226,7 +351,8 @@ const flag = (m, size = 44) => `<div class="flag" style="background:${m.color};w
 
 function nav(on) {
   const it = (id, icon, label) => `<button class="${on === id ? 'on' : ''}" data-nav="${id}">${icon}${label}</button>`;
-  return `<nav class="nav">${it('home', ICON.home, t('navPlay'))}${it('shop', ICON.bag, t('navShop'))}${it('top', ICON.cup, t('navTop'))}${it('profile', ICON.user, t('navProfile'))}</nav>`;
+  const dot = S.me && ((S.me.daily && !S.me.daily.claimed) || S.me.spins?.left > 0 || S.me.quests?.some((q) => q.p >= q.target && !q.claimed)) ? '<span class="ndot"></span>' : '';
+  return `<nav class="nav">${it('home', ICON.home, t('navPlay'))}${it('tasks', ICON.gift + dot, t('navTasks'))}${it('shop', ICON.bag, t('navShop'))}${it('top', ICON.cup, t('navTop'))}${it('profile', ICON.user, t('navProfile'))}</nav>`;
 }
 
 // ---------------- ekranlar ----------------
@@ -355,7 +481,8 @@ function cellHtml(idx, g, map) {
     inner = `<span class="cbig" style="color:${c.kind === 'chance' ? 'var(--green)' : 'var(--red)'}">${c.kind === 'chance' ? '?' : '%'}</span><span class="cp">${t('cells.' + c.kind)}</span>`;
   } else {
     const strip = c.kind === 'rail' ? '#9AA3BD' : GROUP_COLORS[c.g];
-    inner = `<span class="cs" style="background:${strip}"></span>`;
+    inner = premium() && c.kind === 'prop' ? `<i class="ph" style="background-image:url(${imgUrl(g.mapId, idx, 's')})"></i>` : '';
+    inner += `<span class="cs" style="background:${strip}"></span>`;
     if (c.kind === 'rail') inner += '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#9AA3BD" stroke-width="2.4" aria-hidden="true" style="margin-top:6px"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M8 21l2-4M16 21l-2-4M5 11h14"/></svg>';
     inner += `<span class="cn">${esc(cellName(map, idx))}</span><span class="cp">${c.price}</span>`;
     if (pr) {
@@ -384,11 +511,13 @@ function centerHtml(g) {
     actions = `<button class="btn gold act" data-act="openBuy">${t('buyFor', { n: BOARD[g.pending.cell].price })}</button>`;
   }
   if (me?.bankrupt) {
-    return `<div class="center"><div style="font-weight:800;font-size:15px;color:#FF7A7E">${t('bankruptL')}</div>
+    return `<div class="center"><div class="banner-slot"></div><div style="font-weight:800;font-size:15px;color:#FF7A7E">${t('bankruptL')}</div>
       <div class="muted" style="font-size:12px">${t('turnOf')} <span style="color:${cur.color}">${esc(cur.name)}</span></div>${dice}
       <button class="btn act" data-act="leave">${t('leave')}</button></div>`;
   }
-  return `<div class="center">
+  const deco = premium() ? `<div class="cdeco"><i class="ring"></i><i class="coin c1"></i><i class="coin c2"></i><i class="coin c3"></i></div>` : '';
+  return `<div class="center ${premium() ? 'prem' : ''}">${deco}
+    <div class="banner-slot"></div>
     <div class="who">${t('turnOf')} <span style="color:${cur.color}">${mine ? t('you') : esc(cur.name)}</span></div>
     ${dice}
     ${actions}
@@ -415,7 +544,7 @@ function gameView() {
       <div class="pill" style="font-size:13px;padding:6px 10px">${ICON.clock}<span id="gclock">--:--</span></div>
     </div>
     <div class="g-players" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${players}</div>
-    <div class="board-wrap"><div class="board">${cells}${centerHtml(g)}<div class="tokens"></div></div></div>
+    <div class="board-wrap ${premium() ? 'prem' : ''}"><div class="board">${cells}${centerHtml(g)}<div class="tokens"></div></div></div>
     <div class="g-log">${S.log.map((l) => `<div>${l}</div>`).join('') || '&nbsp;'}</div>
     <div style="flex:1"></div>
     <div class="g-actions">
@@ -439,8 +568,10 @@ function propCard(idx, g) {
   const level = pr ? (pr.houses ? pr.houses + 1 : (g.players[pr.owner] && BOARD.every((cc, i) => cc.kind !== 'prop' || cc.g !== c.g || g.props[i]?.owner === pr.owner) ? 1 : 0)) : -1;
   const rows = [t('rent'), t('fullGroup'), t('h1'), t('h2'), t('hotel')];
   const textCol = c.g === 0 || c.g >= 4 || c.g === 2 ? '#fff' : '#1A0E02';
-  return `<div class="prop-card"><div class="head" style="background:${GROUP_COLORS[c.g]};color:${textCol}">
-      <small>${esc(map.cities[Math.floor(c.g / 2)]).toUpperCase()}</small><div>${esc(cellName(map, idx))}</div></div>
+  const head = premium()
+    ? `<div class="head photo" style="--gc:${GROUP_COLORS[c.g]}"><i style="background-image:url(${imgUrl(g.mapId, idx, 'l')})"></i><small>${esc(map.cities[Math.floor(c.g / 2)]).toUpperCase()}</small><div>${esc(cellName(map, idx))}</div></div>`
+    : `<div class="head" style="background:${GROUP_COLORS[c.g]};color:${textCol}"><small>${esc(map.cities[Math.floor(c.g / 2)]).toUpperCase()}</small><div>${esc(cellName(map, idx))}</div></div>`;
+  return `<div class="prop-card ${premium() ? 'prem' : ''}">${head}
     <div class="body">${rows.map((r, k) => `<div class="r ${k === level ? 'on' : ''}"><span>${r}</span><b>${base * RENT_MULT[k]}</b></div>`).join('')}
       <div class="foot"><span>${t('houseMortgage', { h: houseCost(idx), m: c.price / 2 })}</span>
       <span>${pr ? `${t('owner')}: ${esc(g.players[pr.owner].name)}${pr.mortgaged ? ' · ' + t('mortgaged') : ''}` : t('noOwner')}</span></div></div></div>`;
@@ -541,17 +672,24 @@ function resultsView() {
       <div class="muted" style="font-size:12px">${p.bankrupt ? t('bankruptL') : t('worth', { n: fmt(r.worth) })}</div></div>
       <span style="font-weight:800;font-size:14px;color:${rr ? (rr.rating >= 0 ? 'var(--green)' : '#FF7A7E') : 'var(--muted)'}">${rr ? (rr.rating > 0 ? '+' : '') + rr.rating : '—'}</span></div>`;
   }).join('');
+  const badges = rw?.badges?.length ? `<div class="pad" style="margin-top:12px"><div class="card row" style="padding:12px 14px;gap:10px;flex-wrap:wrap">
+      <b style="font-size:13px">${t('newBadge')}</b>${rw.badges.map((b) => `<span class="bchip">🏅 ${t('b.' + b)}</span>`).join('')}</div></div>` : '';
+  const teaser = !S.me.vip ? `<div class="pad" style="margin-top:12px"><button class="vip-banner row" style="width:100%;text-align:left;color:inherit" data-act="premiumPreview">
+      ${ICON.crown}<div class="grow" style="font-size:13px;font-weight:700">${t('premiumTeaser')}</div><span style="color:var(--gold);font-weight:800">VIP</span></button></div>` : '';
   return `<div class="screen">
-    <div class="pad col" style="align-items:center;text-align:center;gap:10px;padding-top:36px">
+    ${iWon ? '<div class="confetti">' + Array.from({ length: 24 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.25}s;--c:${['#F5B942', '#2BC48A', '#E5484D', '#4FB3E8', '#A06CF0'][i % 5]}"></i>`).join('') + '</div>' : ''}
+    <div class="pad col" style="align-items:center;text-align:center;gap:10px;padding-top:30px">
       ${ICON.trophy}
       <h1 class="h1" style="font-size:26px">${iWon ? t('win') : t('gameOver')}</h1>
       <div class="muted" style="font-size:14px">${t('winnerLine', { n: esc(winner.name) })}. ${res.reason === 'time' ? t('byTime') : res.reason === 'last' ? t('byLast') : ''}</div>
     </div>
-    <div class="pad col" style="gap:8px;padding-top:22px">${rows}</div>
-    ${rw ? `<div class="pad" style="margin-top:16px"><div class="card stats3">
-      <div><b>+${rw.diamonds}</b><span>${t('diamonds')}</span></div>
-      <div><b>${rw.rating > 0 ? '+' : ''}${rw.rating}</b><span>${t('rating')}</span></div>
-      <div><b>${S.me.rating}</b><span>${t('newRating')}</span></div></div></div>` : ''}
+    <div class="pad col" style="gap:8px;padding-top:18px">${rows}</div>
+    ${rw ? `<div class="pad" style="margin-top:14px"><div class="card" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:12px 6px">
+      <div><b style="display:block;font-size:17px">+${rw.diamonds}</b><span class="muted" style="font-size:10px">${t('diamonds')}</span></div>
+      <div><b style="display:block;font-size:17px">${rw.rating > 0 ? '+' : ''}${rw.rating}</b><span class="muted" style="font-size:10px">${t('rating')}</span></div>
+      <div><b style="display:block;font-size:17px">+${rw.weekly || 0}</b><span class="muted" style="font-size:10px">${t('weeklyTab')}</span></div>
+      <div><b style="display:block;font-size:17px">${S.me.rating}</b><span class="muted" style="font-size:10px">${t('newRating')}</span></div></div></div>` : ''}
+    ${badges}${teaser}
     <div style="flex:1"></div>
     <div class="pad col" style="gap:10px;padding-top:12px">
       <button class="btn gold" data-act="rematch">${t('rematch')}</button>
@@ -577,11 +715,12 @@ function shopView() {
   }).join('');
   return `<div class="screen">
     <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('shop')}</h1>${diamondPill()}</div>
-    <div class="pad" style="margin-top:16px"><div style="padding:18px;border-radius:22px;background:var(--vip);border:1px solid var(--vip-line)">
+    <div class="pad" style="margin-top:16px"><div class="vip-card">
       <div class="row" style="gap:8px">${ICON.crown}<span style="font-family:Unbounded,sans-serif;font-weight:800;font-size:18px">${t('vipTitle')}</span></div>
-      <div class="col" style="margin-top:12px;gap:7px;font-size:13px;color:#DCD4F2"><div>${t('vipF1')}</div><div>${t('vipF2')}</div><div>${t('vipF3')}</div><div>${t('vipF4')}</div></div>
+      <div class="col" style="margin-top:12px;gap:7px;font-size:13px;color:#DCD4F2"><div><b style="color:var(--gold)">${t('vipF5')}</b></div><div>${t('vipF1')}</div><div>${t('vipF2')}</div><div>${t('vipF3')}</div><div>${t('vipF4')}</div><div>— ${t('vipMoreSpins')} · ${t('dailyTitle')} ×2</div></div>
+      <button class="btn ghost" style="margin-top:12px;height:42px;border-color:var(--vip-line);font-size:13px" data-act="premiumPreview">${t('premiumPreview')}</button>
       ${vipLine ? `<div style="margin-top:12px;font-weight:800;color:var(--gold)">${vipLine}</div>` : ''}
-      ${me.admin ? '' : `<div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${me.admin ? '' : `<div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <button class="btn" style="height:64px;flex-direction:column;gap:0;background:#1A1430;border-color:var(--vip-line)" data-vip="m1"><span>${S.prices.m1} ⭐</span><span style="font-size:11px;color:#B9AEDB">${t('month1')}</span></button>
         <button class="btn gold" style="height:64px;flex-direction:column;gap:0" data-vip="m3"><span>${S.prices.m3} ⭐</span><span style="font-size:11px">${t('month3')}</span></button>
       </div>`}
@@ -592,16 +731,23 @@ function shopView() {
   </div>${nav('shop')}`;
 }
 
+const LEAGUE_COL = { bronze: '#C8834A', silver: '#B8C2D6', gold: '#F5B942', platinum: '#7FE0D2', diamond: '#8FB8FF' };
+const leagueChip = (id, small) => `<span class="lchip ${small ? 'sm' : ''}" style="--lc:${LEAGUE_COL[id] || '#999'}">${small ? '' : '◆ '}${t('lg.' + id)}</span>`;
+
 function topView() {
   const list = S.top;
+  const weekly = S.topBy === 'weekly';
+  const [a, b, c] = S.weeklyPrizes;
   return `<div class="screen">
-    <div class="pad" style="padding-top:18px"><h1 class="h1" style="font-size:22px">${t('top')}</h1><div class="muted" style="font-size:13px;margin-top:4px">${t('topSub')}</div></div>
-    <div class="pad col" style="gap:8px;margin-top:14px">
-      ${!list ? '<div class="spinner" style="align-self:center;margin-top:30px"></div>' : list.map((u, i) => `<div class="top-row ${u.id === S.me.id ? 'me' : ''}">
+    <div class="pad" style="padding-top:18px"><h1 class="h1" style="font-size:22px">${t('top')}</h1></div>
+    <div class="pad chips" style="margin-top:12px"><button class="chip ${!weekly ? 'on' : ''}" data-act="topBy" data-by="rating">${t('overall')}</button><button class="chip ${weekly ? 'on' : ''}" data-act="topBy" data-by="weekly">${t('weeklyTab')}</button></div>
+    <div class="pad muted" style="font-size:12px;margin-top:8px">${weekly ? t('weeklyHint', { a, b, c }) + ` · ${t('weeklyTab')}: <b style="color:var(--text)">${S.me.weekly} ${t('pts')}</b>` : S.myRank ? t('yourRank', { n: S.myRank }) + ' · ' + leagueChip(S.me.league, true) : ''}</div>
+    <div class="pad col" style="gap:8px;margin-top:10px">
+      ${!list ? '<div class="spinner" style="align-self:center;margin-top:30px"></div>' : list.length === 0 ? '<div class="muted" style="text-align:center;padding:30px">—</div>' : list.map((u, i) => `<div class="top-row ${u.id === S.me.id ? 'me' : ''}">
         <span class="pos" style="${i < 3 ? 'color:var(--gold)' : ''}">${i + 1}</span>${avatar(u, 36)}
         <div class="grow"><div style="font-weight:800;font-size:14px">${esc(u.name)} ${u.vip ? '<span class="badge-vip">VIP</span>' : ''}</div>
-        <div class="muted" style="font-size:12px">${t('wins')}: ${u.wins} · ${t('games')}: ${u.games}</div></div>
-        <b>${u.rating}</b></div>`).join('')}
+        <div class="muted" style="font-size:12px">${leagueChip(u.league, true)} ${t('wins')}: ${u.wins}</div></div>
+        <b>${weekly ? u.weekly : u.rating}</b></div>`).join('')}
     </div><div style="flex:1;min-height:16px"></div>
   </div>${nav('top')}`;
 }
@@ -610,17 +756,26 @@ function profileView() {
   const me = S.me;
   const rate = me.games ? Math.round((me.wins / me.games) * 100) : 0;
   const langs = [['uz', "O'zbekcha"], ['ru', 'Русский'], ['en', 'English']];
+  const badges = S.badgesAll.map((b) => {
+    const has = me.badges.includes(b);
+    return `<div class="badge ${has ? 'on' : ''}"><div class="bi">${has ? '🏅' : '🔒'}</div><div class="bn">${t('b.' + b)}</div></div>`;
+  }).join('');
   return `<div class="screen">
-    <div class="pad col" style="align-items:center;gap:10px;padding-top:26px;text-align:center">
-      ${avatar(me, 88)}
+    <div class="pad col" style="align-items:center;gap:10px;padding-top:22px;text-align:center">
+      ${avatar(me, 84)}
       <div style="font-family:Unbounded,sans-serif;font-weight:800;font-size:20px">${esc(me.name)}</div>
-      <div class="row" style="gap:8px">${me.vip ? '<span class="badge-vip">VIP</span>' : ''}${diamondPill()}</div>
+      <div class="row" style="gap:8px">${leagueChip(me.league)}${me.vip ? '<span class="badge-vip">VIP</span>' : ''}${diamondPill()}</div>
     </div>
-    <div class="pad" style="margin-top:18px"><div class="card" style="display:grid;grid-template-columns:1fr 1fr;overflow:hidden">
-      <div style="grid-column:1/3;text-align:center;padding:16px;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:13px">${t('rating')}</div><div style="font-weight:800;font-size:44px;line-height:1.1">${me.rating}</div></div>
+    ${me.admin ? `<div class="pad" style="margin-top:14px"><button class="btn" style="border-color:var(--gold);color:var(--gold)" data-act="openAdmin">${ICON.shield}${t('adminPanel')}</button></div>` : ''}
+    <div class="pad" style="margin-top:14px"><div class="card" style="display:grid;grid-template-columns:1fr 1fr;overflow:hidden">
+      <div style="grid-column:1/3;text-align:center;padding:14px;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:13px">${t('rating')}</div><div style="font-weight:800;font-size:40px;line-height:1.1">${me.rating}</div></div>
       ${[[me.games, t('games')], [me.wins, t('wins')], [rate + '%', t('winRate')], [me.best_streak, t('bestStreak')]].map(([v, l], i) =>
-        `<div style="text-align:center;padding:14px;${i % 2 === 0 ? 'border-right:1px solid var(--line);' : ''}${i < 2 ? 'border-bottom:1px solid var(--line)' : ''}"><div style="font-weight:800;font-size:22px">${v}</div><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
+        `<div style="text-align:center;padding:12px;${i % 2 === 0 ? 'border-right:1px solid var(--line);' : ''}${i < 2 ? 'border-bottom:1px solid var(--line)' : ''}"><div style="font-weight:800;font-size:20px">${v}</div><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
     </div></div>
+    <div class="pad row" style="padding-top:18px;padding-bottom:8px;justify-content:space-between"><b>${t('badgesTitle')} · ${me.badges.length}/${S.badgesAll.length}</b><span class="muted" style="font-size:11px">${t('badgeReward', { n: S.badgeReward })}</span></div>
+    <div class="pad badges">${badges}</div>
+    <div class="pad row" style="padding-top:18px;padding-bottom:8px;gap:8px"><b>${t('boardStyle')}</b><span class="badge-vip">VIP</span></div>
+    <div class="pad chips"><button class="chip ${premium() ? 'on' : ''}" data-act="board" data-board="premium">✨ ${t('premiumBoard')}</button><button class="chip ${!premium() ? 'on' : ''}" data-act="board" data-board="standard">${t('standardBoard')}</button></div>
     <div class="pad" style="padding-top:18px;padding-bottom:8px;font-weight:800">${t('language')}</div>
     <div class="pad chips">${langs.map(([k, l]) => `<button class="chip ${getLang() === k ? 'on' : ''}" data-lang="${k}">${l}</button>`).join('')}</div>
     <div class="pad row" style="padding-top:18px;padding-bottom:8px;gap:8px"><b>${t('favColor')}</b><span class="badge-vip">VIP</span></div>
@@ -629,6 +784,218 @@ function profileView() {
       <div class="muted" style="font-size:12px;margin-top:10px">${t('favColorHint')}</div></div></div>
     <div style="flex:1;min-height:16px"></div>
   </div>${nav('profile')}`;
+}
+
+// ---------------- bonuslar: kunlik, g'ildirak, vazifalar, taklif ----------------
+function wheelLabel(w) {
+  if (w.type === 'diamonds') return `💎${w.n}`;
+  if (w.type === 'vip') return `VIP ${w.days}d`;
+  return '🎲 skin';
+}
+function wheelSvg() {
+  const n = S.wheel.length || 8;
+  const cols = ['#2A3352', '#3A2F5C', '#1E4D3E', '#5A3A10', '#2A3352', '#3A2F5C', '#1E4D3E', '#5A1F25'];
+  let paths = '', labels = '';
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2;
+    const x0 = 100 + 96 * Math.cos(a0), y0 = 100 + 96 * Math.sin(a0), x1 = 100 + 96 * Math.cos(a1), y1 = 100 + 96 * Math.sin(a1);
+    const w = S.wheel[i];
+    paths += `<path d="M100 100 L${x0.toFixed(1)} ${y0.toFixed(1)} A96 96 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${w?.type === 'vip' ? '#F5B942' : cols[i % cols.length]}" stroke="#0E1324" stroke-width="2"/>`;
+    const am = ((i + 0.5) / n) * 360;
+    labels += `<text x="100" y="34" transform="rotate(${am} 100 100)" text-anchor="middle" font-size="13" font-weight="800" fill="${w?.type === 'vip' ? '#1A1305' : '#F2F4FA'}" font-family="Manrope, sans-serif">${esc(wheelLabel(w || {}))}</text>`;
+  }
+  const rot = S.wheelSpin?.deg || 0;
+  return `<div class="wheel-wrap"><div class="wheel-ptr"></div>
+    <svg class="wheel" viewBox="0 0 200 200" style="transform:rotate(${rot}deg);${S.wheelSpin?.anim ? 'transition:transform 4s cubic-bezier(.17,.67,.2,1)' : ''}" aria-hidden="true">${paths}${labels}<circle cx="100" cy="100" r="16" fill="#0E1324" stroke="#F5B942" stroke-width="3"/></svg></div>`;
+}
+
+function startWheel(idx, prize) {
+  const n = S.wheel.length || 8;
+  const target = 360 - ((idx + 0.5) / n) * 360;
+  const base = S.wheelSpin?.deg || 0;
+  const deg = base - (base % 360) + 360 * 6 + target;
+  S.wheelSpin = { deg: base, anim: false, busy: true };
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    S.wheelSpin = { deg, anim: true, busy: true };
+    const svg = document.querySelector('.wheel');
+    if (svg) { svg.style.transition = 'transform 4s cubic-bezier(.17,.67,.2,1)'; svg.style.transform = `rotate(${deg}deg)`; }
+  }));
+  setTimeout(() => {
+    S.wheelSpin = { deg: deg % 360, anim: false, busy: false };
+    const txt = prize.type === 'diamonds' ? t('prizeDiamonds', { n: prize.n }) : prize.type === 'vip' ? t('prizeVip', { d: prize.days }) : t('prizeSkin', { s: prize.skin || '' });
+    S.modal = { type: 'prize', text: txt, vip: prize.type === 'vip' };
+    notify();
+    render();
+  }, 4200);
+}
+
+function dailyCalendar() {
+  const d = S.me.daily;
+  return `<div class="daily">${S.dailyRewards.map((r, i) => {
+    const day = i + 1;
+    const state = day < d.day || (day === d.day && d.claimed) ? 'done' : day === d.day ? 'today' : '';
+    return `<div class="dday ${state}"><small>${t('dayN', { n: day })}</small><b>💎${r * d.mult}</b></div>`;
+  }).join('')}</div>`;
+}
+
+function tasksView() {
+  const me = S.me;
+  const sp = me.spins;
+  const quests = me.quests.map((q) => {
+    const done = q.p >= q.target;
+    const pct = Math.round((q.p / q.target) * 100);
+    return `<div class="quest"><div class="grow"><div style="font-weight:800;font-size:14px">${t('q.' + q.id)}</div>
+      <div class="qbar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:11px">${fmt(q.p)} / ${fmt(q.target)}</div></div>
+      ${q.claimed ? `<span class="muted" style="font-size:12px;font-weight:800">${t('claimed')} ✓</span>`
+        : `<button class="btn sm ${done ? 'gold' : ''}" ${done ? '' : 'disabled'} data-act="claimQuest" data-q="${q.id}">💎${q.reward}</button>`}</div>`;
+  }).join('');
+  return `<div class="screen">
+    <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('tasks')}</h1>${diamondPill()}</div>
+    <div class="pad" style="margin-top:14px"><div class="card" style="padding:14px">
+      <div class="row" style="justify-content:space-between"><b>${t('dailyTitle')}</b>${me.vip ? `<span class="badge-vip">${t('vipX2')}</span>` : ''}</div>
+      ${dailyCalendar()}
+      ${me.daily.claimed ? `<div class="muted" style="font-size:12px;text-align:center">${t('claimed')} ✓ · ${t('dailyHint')}</div>`
+        : `<button class="btn gold" style="margin-top:4px" data-act="claimDaily">${t('claim')} 💎${S.dailyRewards[me.daily.day - 1] * me.daily.mult}</button>`}
+    </div></div>
+    <div class="pad" style="margin-top:14px"><div class="card col" style="padding:14px;align-items:center;gap:10px">
+      <div class="row" style="justify-content:space-between;width:100%"><b>${t('wheel')}</b><span class="muted" style="font-size:12px">${sp.left > 0 ? t('spinsLeft', { n: sp.left }) : t('noSpins')}</span></div>
+      ${wheelSvg()}
+      <button class="btn gold" data-act="spin" ${sp.left > 0 && !S.wheelSpin?.busy ? '' : 'disabled'}>${t('spin')}</button>
+      ${me.vip ? '' : `<div class="muted" style="font-size:11px">${t('vipMoreSpins')}</div>`}
+    </div></div>
+    <div class="pad row" style="padding-top:18px;padding-bottom:8px;justify-content:space-between"><b>${t('quests')}</b><span class="muted" style="font-size:11px">${t('questReset')}</span></div>
+    <div class="pad col" style="gap:8px">${quests}</div>
+    <div class="pad" style="margin-top:14px"><div class="card row" style="padding:14px">
+      ${ICON.friends}<div class="grow"><div style="font-weight:800">${t('invite')}</div><div class="muted" style="font-size:12px">${t('inviteSub', { n: S.refBonus })} · ${t('refs', { n: me.refs })}</div></div>
+      <button class="btn sm tg" data-act="invite">${t('inviteBtn')}</button></div></div>
+    <div style="flex:1;min-height:16px"></div>
+  </div>${nav('tasks')}`;
+}
+
+// ---------------- modallar ----------------
+function modalHtml() {
+  const m = S.modal;
+  if (!m) return '';
+  let body = '';
+  if (m.type === 'daily') {
+    body = `<div style="font-size:40px;text-align:center">🎁</div><b style="font-size:18px;text-align:center">${t('dailyTitle')}</b>${dailyCalendar()}
+      <div class="muted" style="font-size:12px;text-align:center">${t('dailyHint')}</div>
+      <button class="btn gold" data-act="claimDaily">${t('claim')} 💎${S.dailyRewards[S.me.daily.day - 1] * S.me.daily.mult}</button>`;
+  } else if (m.type === 'badges') {
+    body = `<div style="font-size:44px;text-align:center">🏅</div><b style="font-size:18px;text-align:center">${t('newBadge')}</b>
+      <div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px">${m.ids.map((b) => `<span class="bchip">${t('b.' + b)}</span>`).join('')}</div>
+      <div style="text-align:center;font-weight:800;color:var(--gold)">+${m.n} 💎</div><button class="btn gold" data-act="closeModal">OK</button>`;
+  } else if (m.type === 'prize') {
+    body = `<div style="font-size:44px;text-align:center">${m.vip ? '👑' : '🎉'}</div><b style="font-size:20px;text-align:center">${m.text}</b><button class="btn gold" data-act="closeModal">OK</button>`;
+  } else if (m.type === 'premiumPreview' || m.type === 'vipLock') {
+    const map = mapById(m.mapId || S.selMap);
+    const cells = [13, 15, 21, 22, 9, 10].map((i) => `<div class="pv-cell" style="--gc:${GROUP_COLORS[BOARD[i].g]}"><i style="background-image:url(${imgUrl(map.id, i, 's')})"></i><span>${esc(cellName(map, i))}</span></div>`).join('');
+    body = `<b style="font-size:18px;text-align:center">${m.type === 'vipLock' ? t('vipMapLocked') : t('premiumTitle')}</b>
+      ${m.type === 'vipLock' ? `<div class="muted" style="text-align:center;font-size:13px">${esc(map.name[getLang()] || map.name.en)} · ${map.cities.map(esc).join(' · ')}</div>` : ''}
+      <div class="pv-grid">${cells}</div>
+      <div class="muted" style="font-size:12px;text-align:center">${t('vipF5').replace(/^— /, '')}</div>
+      ${S.me.vip ? `<button class="btn" data-act="closeModal">OK</button>` : `<button class="btn gold" data-act="goVip">VIP · ${t('from', { n: S.prices.m1 })}</button><button class="btn ghost" data-act="closeModal">${t('close')}</button>`}`;
+  }
+  return `<div class="overlay center-modal" data-overlay="modal"><div class="sheet">${body}</div></div>`;
+}
+
+// ---------------- admin panel (faqat o'zbekcha) ----------------
+function onAdmin(m) {
+  const A = S.admin;
+  if (m.op === 'stats') A.stats = m.stats;
+  else if (m.op === 'users') A.users = m;
+  else if (m.op === 'user') { A.user = m.user; A.payments = m.payments || []; }
+  else if (m.op === 'games' || m.op === 'endGame') A.games = m;
+  else if (m.op === 'broadcast') A.bcResult = `Yuborilmoqda… (${m.total} ta)`;
+  else if (m.op === 'broadcastDone') A.bcResult = `Tayyor: ${m.ok} ta yetkazildi, ${m.fail} ta xato (jami ${m.total})`;
+  else if (m.op === 'message') { toast(m.ok ? 'Xabar yuborildi' : 'Bot orqali yuborib bo\'lmadi (user botni bloklagan bo\'lishi mumkin)', !m.ok); A.msg = ''; }
+  if (S.screen === 'admin') render();
+}
+const adm = (op, extra = {}) => send({ t: 'admin', op, ...extra });
+const ago = (ts) => {
+  if (!ts) return '—';
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'hozir';
+  if (s < 3600) return `${Math.floor(s / 60)} daq oldin`;
+  if (s < 86400) return `${Math.floor(s / 3600)} soat oldin`;
+  return `${Math.floor(s / 86400)} kun oldin`;
+};
+
+function adminView() {
+  const A = S.admin;
+  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['bc', 'Xabar']];
+  let body = '';
+  if (A.tab === 'stats') {
+    const s = A.stats;
+    const box = (v, l, c = '') => `<div class="astat"><b style="${c}">${v ?? '—'}</b><span>${l}</span></div>`;
+    body = !s ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="astats">
+      ${box(s.users, 'Jami userlar')}${box(s.online, 'Hozir onlayn', 'color:var(--green)')}${box(s.newToday, 'Bugun yangi')}${box(s.new7d, '7 kunda yangi')}
+      ${box(s.activeToday, 'Bugun faol')}${box(s.vip, 'VIP userlar', 'color:var(--gold)')}${box(s.playing, "Hozir o'yinda")}${box(s.queue, 'Navbatda')}
+      ${box(s.gamesToday, "Bugungi o'yinlar")}${box(s.gamesTotal, "Jami o'yinlar")}${box(s.starsTotal + ' ⭐', 'Jami Stars', 'color:var(--gold)')}${box(s.stars30d + ' ⭐', '30 kunda Stars')}
+      ${box(s.payments, "To'lovlar soni")}${box(s.banned, 'Bloklangan')}${box(s.rooms, 'Ochiq xonalar')}${box(s.db, 'Baza')}</div>
+      <button class="btn" style="margin-top:12px" data-act="adm" data-op="stats">Yangilash</button>`;
+  } else if (A.tab === 'users' && A.user) {
+    const u = A.user;
+    body = `<button class="btn sm ghost" data-act="admBack">← Ro'yxatga</button>
+      <div class="card" style="padding:14px;margin-top:10px">
+        <div class="row">${avatar(u, 52)}<div class="grow"><div style="font-weight:800;font-size:16px">${esc(u.name)} ${u.vip ? '<span class="badge-vip">VIP</span>' : ''} ${u.banned ? '<span class="badge-vip" style="background:#E5484D;color:#fff">BAN</span>' : ''}</div>
+          <div class="muted" style="font-size:12px">${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${esc(u.id)}</div>
+          <div class="muted" style="font-size:12px">${u.online ? '<span style="color:var(--green)">● onlayn</span>' : 'oxirgi: ' + ago(u.last_seen)}${u.room ? ' · xona ' + esc(u.room) : ''}</div></div></div>
+        <div class="astats" style="margin-top:12px">
+          <div class="astat"><b>${u.rating}</b><span>Reyting</span></div><div class="astat"><b>${fmt(u.diamonds)}</b><span>Olmos</span></div>
+          <div class="astat"><b>${u.games}</b><span>O'yinlar</span></div><div class="astat"><b>${u.wins}</b><span>G'alaba</span></div>
+          <div class="astat"><b>${u.badges.length}</b><span>Nishon</span></div><div class="astat"><b>${u.refs}</b><span>Taklif</span></div></div>
+        <div class="muted" style="font-size:12px;margin-top:10px">Ro'yxatdan: ${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'} · VIP: ${u.admin ? 'admin' : u.vip ? new Date(u.vip_until).toLocaleDateString() + ' gacha' : "yo'q"}${u.referred_by ? ' · taklif: ' + esc(u.referred_by) : ''}</div>
+      </div>
+      <div class="asec">VIP berish</div>
+      <div class="arow"><button class="btn sm" data-act="adm" data-op="vip" data-days="1">+1 kun</button><button class="btn sm" data-act="adm" data-op="vip" data-days="7">+7 kun</button><button class="btn sm gold" data-act="adm" data-op="vip" data-days="30">+30 kun</button><button class="btn sm" data-act="adm" data-op="vip" data-days="365">+1 yil</button><button class="btn sm ghost" data-act="adm" data-op="vip" data-days="0">Olib tashlash</button></div>
+      <div class="asec">Olmos sovg'a qilish</div>
+      <div class="arow"><button class="btn sm" data-act="adm" data-op="diamonds" data-n="50">+50</button><button class="btn sm" data-act="adm" data-op="diamonds" data-n="100">+100</button><button class="btn sm" data-act="adm" data-op="diamonds" data-n="500">+500</button><button class="btn sm" data-act="adm" data-op="diamonds" data-n="1000">+1000</button><button class="btn sm ghost" data-act="adm" data-op="diamonds" data-n="-100">−100</button></div>
+      <div class="asec">Reytingni o'zgartirish</div>
+      <div class="arow"><input class="ain" id="admRating" type="number" value="${u.rating}"><button class="btn sm" data-act="admRating">Saqlash</button></div>
+      <div class="asec">Bot orqali xabar yuborish</div>
+      <textarea class="ain" id="admMsg" rows="3" placeholder="Xabar matni…">${esc(A.msg)}</textarea>
+      <button class="btn sm tg" style="margin-top:8px" data-act="admMsg">Yuborish</button>
+      <div class="asec">Bloklash</div>
+      ${u.banned ? '<button class="btn green" data-act="adm" data-op="ban" data-on="0">Blokdan chiqarish</button>' : `<button class="btn" style="border-color:#E5484D;color:#FF7A7E" data-act="admBan">Bloklash (ban)</button>`}
+      <div class="asec">To'lovlar</div>
+      ${A.payments.length ? A.payments.map((p) => `<div class="arow2"><span>${new Date(p.at || p.created_at).toLocaleString()}</span><span>${esc(p.plan)}</span><b>${p.amount} ⭐</b></div>`).join('') : '<div class="muted" style="font-size:12px">To\'lov yo\'q</div>'}`;
+  } else if (A.tab === 'users') {
+    const r = A.users;
+    const chip = (k, v, label) => `<button class="chip ${A[k] === v ? 'on' : ''}" data-act="admSet" data-k="${k}" data-v="${v}">${label}</button>`;
+    body = `<div class="arow"><input class="ain" id="admQ" placeholder="Ism, @username yoki ID" value="${esc(A.q)}"><button class="btn sm gold" data-act="admSearch">Qidirish</button></div>
+      <div class="chips" style="margin-top:8px">${chip('filter', 'all', 'Hammasi')}${chip('filter', 'vip', 'VIP')}${chip('filter', 'banned', 'Ban')}</div>
+      <div class="chips" style="margin-top:6px">${chip('sort', 'new', 'Yangi')}${chip('sort', 'seen', 'Faol')}${chip('sort', 'rating', 'Reyting')}${chip('sort', 'games', "O'yinlar")}${chip('sort', 'diamonds', 'Olmos')}</div>
+      ${!r ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="muted" style="font-size:12px;margin:10px 0 6px">Topildi: ${r.total}</div>
+      <div class="col" style="gap:6px">${r.list.map((u) => `<button class="top-row" style="width:100%;text-align:left;color:inherit" data-act="admUser" data-id="${esc(u.id)}">
+        ${avatar(u, 36)}<div class="grow"><div style="font-weight:800;font-size:14px">${u.online ? '<span style="color:var(--green)">●</span> ' : ''}${esc(u.name)} ${u.vip ? '<span class="badge-vip">VIP</span>' : ''}${u.banned ? ' <span class="badge-vip" style="background:#E5484D;color:#fff">BAN</span>' : ''}</div>
+        <div class="muted" style="font-size:11px">${u.username ? '@' + esc(u.username) + ' · ' : ''}${u.games} o'yin · 💎${fmt(u.diamonds)} · ${ago(u.last_seen)}</div></div><b>${u.rating}</b></button>`).join('')}</div>
+      <div class="arow" style="margin-top:10px;justify-content:center">${A.offset > 0 ? '<button class="btn sm" data-act="admPage" data-d="-30">← Oldingi</button>' : ''}${A.offset + 30 < r.total ? '<button class="btn sm" data-act="admPage" data-d="30">Keyingi →</button>' : ''}</div>`}`;
+  } else if (A.tab === 'games') {
+    const G = A.games;
+    body = !G ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="asec" style="margin-top:0">Hozirgi xonalar (${G.live.length})</div>
+      ${G.live.length ? G.live.map((r) => `<div class="card" style="padding:10px 12px;margin-bottom:8px">
+        <div class="row"><b class="grow">${esc(r.code)} · ${esc(mapById(r.mapId)?.name?.uz || r.mapId)} · ${r.status === 'playing' ? "<span style='color:var(--green)'>o'ynalmoqda</span>" : esc(r.status)}${r.quick ? ' · tezkor' : ''}</b>
+        <button class="btn sm" style="border-color:#E5484D;color:#FF7A7E" data-act="admEnd" data-code="${esc(r.code)}">To'xtatish</button></div>
+        <div class="muted" style="font-size:12px;margin-top:4px">${r.players.map((p) => `${p.online ? '●' : p.bot ? '🤖' : '○'} ${esc(p.name)}${p.money != null ? ' ' + (p.bankrupt ? '(bankrot)' : fmt(p.money)) : ''}`).join(' · ')}</div>
+        <div class="muted" style="font-size:11px">${ago(r.startedAt)} boshlangan</div></div>`).join('') : '<div class="muted" style="font-size:12px">Hozir xona yo\'q</div>'}
+      <div class="asec">Tarix (oxirgi 40 ta)</div>
+      ${G.history.map((h) => `<div class="arow2" style="align-items:flex-start"><span style="flex:none">${new Date(h.ended_at).toLocaleString()}</span>
+        <span class="grow" style="text-align:left;padding:0 8px">${esc(h.map_id)} · ${h.players.map((p) => `${p.place}. ${esc(p.name)}`).join(', ')}</span><span>${Math.round((h.ended_at - h.started_at) / 60000)} daq</span></div>`).join('') || '<div class="muted" style="font-size:12px">Hali o\'yin yo\'q</div>'}
+      <button class="btn" style="margin-top:12px" data-act="adm" data-op="games">Yangilash</button>`;
+  } else if (A.tab === 'bc') {
+    body = `<div class="muted" style="font-size:13px">Bot orqali barcha userlarga xabar yuboriladi (botni bloklaganlarga yetmaydi). Sekundiga ~20 ta yuboriladi.</div>
+      <textarea class="ain" id="admBc" rows="6" style="margin-top:10px" placeholder="Masalan: 🎉 Yangi xaritalar qo'shildi! Kirib o'ynab ko'ring">${esc(A.bc)}</textarea>
+      <button class="btn gold" style="margin-top:10px" data-act="admBc">Hammaga yuborish</button>
+      ${A.bcResult ? `<div class="card" style="padding:12px;margin-top:10px;font-size:13px">${esc(A.bcResult)}</div>` : ''}`;
+  }
+  return `<div class="screen">
+    <div class="top-bar"><button class="icon-btn" data-nav="profile" aria-label="back">${ICON.back}</button><h1 class="h1 grow">Admin panel</h1></div>
+    <div class="pad chips" style="margin-top:8px">${tabs.map(([k, l]) => `<button class="chip ${A.tab === k ? 'on' : ''}" data-act="admTab" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div class="pad" style="margin-top:12px">${body}</div>
+    <div style="flex:1;min-height:20px"></div>
+  </div>`;
 }
 
 // ---------------- render ----------------
@@ -640,24 +1007,33 @@ function render() {
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
-    if (inGame && S.game.phase === 'buy' && isMyTurn() && S.sheet?.type !== 'assets') S.sheet = { type: 'buy' };
+    if (inGame && S.game.phase === 'buy' && isMyTurn() && !S.animating && S.sheet?.type !== 'assets') S.sheet = { type: 'buy' };
     if (S.sheet && inGame) {
-      if (S.sheet.type === 'buy' && S.game.pending) html += buySheet();
+      if (S.sheet.type === 'buy' && S.game.pending && !S.animating) html += buySheet();
       else if (S.sheet.type === 'assets') html += assetsSheet();
       else if (S.sheet.type === 'cell') html += cellSheet(S.sheet.idx);
       else if (S.sheet.type === 'react') html += reactSheet();
     } else if (S.sheet?.type === 'code') html += codeSheet();
     if (S.queue && !S.room) html += queueOverlay();
+    if (S.modal && !(inGame && S.modal.type === 'daily')) html += modalHtml();
   }
   if (!S.conn && S.everConnected) html += `<div class="conn">${t('reconnect')}</div>`;
   const scrollY = window.scrollY;
   $app.innerHTML = html;
   window.scrollY !== scrollY && window.scrollTo(0, scrollY);
-  if (S.game && document.querySelector('.tokens')) placeTokens();
+  if (S.game && document.querySelector('.tokens')) {
+    const layer = document.querySelector('.tokens');
+    S.trails = S.trails.filter((x) => Date.now() - x.at < TRAIL_MS);
+    for (const tr of S.trails) layer.appendChild(trailEl(tr));
+    placeTokens();
+    const slot = document.querySelector('.banner-slot');
+    if (slot) { slot.dataset.id = ''; if (S.banner && Date.now() < S.banner.until) slot.innerHTML = `<div class="banner ${S.banner.kind} still">${S.banner.html}</div>`, slot.dataset.id = String(S.banner.id); }
+    spawnFloats();
+  }
   updateClocks();
   if (S.sheet?.type === 'code') document.getElementById('codeIn')?.focus();
   // Telegram orqaga tugmasi
@@ -703,18 +1079,22 @@ $app.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el) return;
   const d = el.dataset;
-  if (d.overlay && ev.target === el) { if (d.overlay === 'close') { S.sheet = null; render(); } return; }
+  if (d.overlay && ev.target === el) {
+    if (d.overlay === 'close') { S.sheet = null; render(); }
+    if (d.overlay === 'modal') { S.modal = null; render(); }
+    return;
+  }
   if (d.g) {
     haptic();
     send({ t: 'act', a: d.g, cell: d.cell != null ? Number(d.cell) : undefined });
     if (d.g === 'buy' || d.g === 'skip') S.sheet = null;
     return;
   }
-  if (d.nav) { S.screen = d.nav; S.sheet = null; if (d.nav === 'top') { S.top = null; send({ t: 'top' }); } return render(); }
+  if (d.nav) { S.screen = d.nav; S.sheet = null; if (d.nav === 'top') { S.top = null; send({ t: 'top', by: S.topBy }); } return render(); }
   if (d.go) { S.screen = d.go; return render(); }
   if (d.map) {
     const m = mapById(d.map);
-    if (m.vip && !S.me.vip) { toast(t('vipNeed'), true); return; }
+    if (m.vip && !S.me.vip) { S.modal = { type: 'vipLock', mapId: m.id }; return render(); }
     S.selMap = d.map; ls.set('tw_map', d.map);
     if (S.room && S.room.hostId === S.me.id) { send({ t: 'setMap', mapId: d.map }); S.screen = 'home'; }
     return render();
@@ -753,6 +1133,59 @@ $app.addEventListener('click', (ev) => {
     case 'react': S.sheet = { type: 'react' }; return render();
     case 'closeSheet': S.sheet = null; return render();
     case 'resign': return ask(t('resignQ'), () => send({ t: 'act', a: 'resign' }));
+    // bonuslar
+    case 'claimDaily': haptic(); return send({ t: 'claimDaily' });
+    case 'spin': if (S.wheelSpin?.busy) return; haptic('medium'); S.wheelSpin = { ...(S.wheelSpin || { deg: 0 }), busy: true }; render(); return send({ t: 'spin' });
+    case 'claimQuest': haptic(); return send({ t: 'claimQuest', id: d.q });
+    case 'invite': {
+      const bot = S.links.bot || 'TycoonWorldBot';
+      const link = S.links.app ? `https://t.me/${bot}/${S.links.app}?startapp=ref_${S.me.id}` : `https://t.me/${bot}?start=ref_${S.me.id}`;
+      return openShare(link, t('inviteText'));
+    }
+    case 'topBy': S.topBy = d.by; S.top = null; send({ t: 'top', by: d.by }); return render();
+    case 'board':
+      if (!S.me.vip && d.board === 'premium') { S.modal = { type: 'premiumPreview' }; return render(); }
+      return send({ t: 'setBoard', board: d.board });
+    case 'premiumPreview': S.modal = { type: 'premiumPreview' }; return render();
+    case 'goVip':
+      S.modal = null;
+      if (S.room?.status === 'over') { send({ t: 'leave' }); S.room = null; S.game = null; }
+      if (!S.room) S.screen = 'shop';
+      return render();
+    case 'closeModal': S.modal = null; return render();
+    // admin
+    case 'openAdmin': S.screen = 'admin'; adm('stats'); return render();
+    case 'admTab': {
+      const A = S.admin; A.tab = d.tab;
+      if (d.tab === 'stats') adm('stats');
+      if (d.tab === 'users') { A.user = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); }
+      if (d.tab === 'games') adm('games');
+      return render();
+    }
+    case 'adm': {
+      const A = S.admin;
+      const extra = {};
+      if (d.days != null) extra.days = Number(d.days);
+      if (d.n != null) extra.n = Number(d.n);
+      if (d.on != null) extra.on = d.on === '1';
+      if (A.user && d.op !== 'stats' && d.op !== 'games') extra.id = A.user.id;
+      return adm(d.op, extra);
+    }
+    case 'admSearch': { const A = S.admin; A.q = document.getElementById('admQ')?.value || ''; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
+    case 'admSet': { const A = S.admin; A[d.k] = d.v; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
+    case 'admPage': { const A = S.admin; A.offset = Math.max(0, A.offset + Number(d.d)); adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); return; }
+    case 'admUser': S.admin.user = null; S.admin.payments = []; adm('user', { id: d.id }); return;
+    case 'admBack': S.admin.user = null; adm('users', { q: S.admin.q, filter: S.admin.filter, sort: S.admin.sort, offset: S.admin.offset }); return render();
+    case 'admRating': return adm('rating', { id: S.admin.user.id, value: Number(document.getElementById('admRating')?.value) });
+    case 'admMsg': { const text = (document.getElementById('admMsg')?.value || '').trim(); if (!text) return; S.admin.msg = text; return adm('message', { id: S.admin.user.id, text }); }
+    case 'admBan': return ask("Rostdan bloklaysizmi?", () => adm('ban', { id: S.admin.user.id, on: true }));
+    case 'admEnd': return ask(`${d.code} xonasini to'xtatasizmi?`, () => adm('endGame', { code: d.code }));
+    case 'admBc': {
+      const text = (document.getElementById('admBc')?.value || '').trim();
+      if (!text) return;
+      S.admin.bc = text;
+      return ask('Barcha userlarga yuborilsinmi?', () => { S.admin.bcResult = 'Yuborilmoqda…'; adm('broadcast', { text }); render(); });
+    }
     default:
   }
 });
@@ -763,6 +1196,12 @@ function renderMapForRoom() {
   $app.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); render(); }, { capture: true }));
 }
 
+$app.addEventListener('input', (e) => {
+  if (e.target.id === 'admQ') S.admin.q = e.target.value;
+  if (e.target.id === 'admMsg') S.admin.msg = e.target.value;
+  if (e.target.id === 'admBc') S.admin.bc = e.target.value;
+});
+$app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'admQ') $app.querySelector('[data-act="admSearch"]')?.click(); });
 $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'codeIn') $app.querySelector('[data-act="joinCode"]')?.click(); });
 
 // ---------------- ishga tushirish ----------------

@@ -12,6 +12,9 @@ const TEXT = {
     m1: 'VIP Magnat — 1 oy', m3: 'VIP Magnat — 3 oy',
     desc: "Skinlar, 6 kishilik xona, Dunyo xaritasi, reaksiyalar, har kuni +30 olmos",
     paid: (d) => `👑 VIP faollashtirildi! Amal qilish muddati: ${d}`,
+    giftVip: (v) => `🎁 Sizga ${v.days} kunlik VIP sovg'a qilindi!`,
+    giftDiamonds: (v) => `🎁 Sizga ${v.n} 💎 olmos sovg'a qilindi!`,
+    weeklyPrize: (v) => `🏆 Haftalik reytingda ${v.place}-o'rin! Mukofot: ${v.n} 💎`,
   },
   ru: {
     start: '🎲 Добро пожаловать в <b>Tycoon World</b>!\n\nПокупай города, собирай аренду, разори друзей. Жми кнопку ниже 👇',
@@ -19,6 +22,9 @@ const TEXT = {
     m1: 'VIP Магнат — 1 месяц', m3: 'VIP Магнат — 3 месяца',
     desc: 'Скины, комнаты на 6 игроков, карта «Столицы мира», реакции, +30 алмазов ежедневно',
     paid: (d) => `👑 VIP активирован! Действует до: ${d}`,
+    giftVip: (v) => `🎁 Вам подарили VIP на ${v.days} дн.!`,
+    giftDiamonds: (v) => `🎁 Вам подарили ${v.n} 💎 алмазов!`,
+    weeklyPrize: (v) => `🏆 ${v.place} место в недельном рейтинге! Награда: ${v.n} 💎`,
   },
   en: {
     start: '🎲 Welcome to <b>Tycoon World</b>!\n\nBuy cities, collect rent, bankrupt your friends. Tap the button below 👇',
@@ -26,6 +32,9 @@ const TEXT = {
     m1: 'VIP Tycoon — 1 month', m3: 'VIP Tycoon — 3 months',
     desc: 'Skins, 6-player rooms, World map, reactions, +30 diamonds daily',
     paid: (d) => `👑 VIP activated! Valid until: ${d}`,
+    giftVip: (v) => `🎁 You got ${v.days} days of VIP as a gift!`,
+    giftDiamonds: (v) => `🎁 You got ${v.n} 💎 diamonds as a gift!`,
+    weeklyPrize: (v) => `🏆 #${v.place} in the weekly leaderboard! Prize: ${v.n} 💎`,
   },
 };
 const tr = (lang) => TEXT[lang] || (lang === 'ru' || lang === 'uk' || lang === 'be' || lang === 'kk' ? TEXT.ru : lang === 'uz' ? TEXT.uz : TEXT.en);
@@ -98,15 +107,50 @@ export class TelegramBot {
     if (m.successful_payment) return this.onPaid(m);
     if (typeof m.text === 'string' && m.text.startsWith('/start')) {
       const t = tr(m.from?.language_code);
-      // /start K7Q2 — do'st yuborgan xona kodi
-      const code = (m.text.split(' ')[1] || '').toUpperCase();
+      // /start K7Q2 — do'st yuborgan xona kodi; /start ref_123 — taklif havolasi
+      const arg = m.text.split(' ')[1] || '';
+      const code = arg.toUpperCase();
       const valid = /^[A-Z0-9]{4}$/.test(code);
-      const url = this.webAppUrl ? this.webAppUrl + (valid ? `/?code=${code}` : '') : null;
+      const ref = /^ref_\d+$/.test(arg) ? arg : null;
+      const url = this.webAppUrl ? this.webAppUrl + (valid ? `/?code=${code}` : ref ? `/?ref=${ref}` : '') : null;
       return this.api('sendMessage', {
         chat_id: m.chat.id, text: t.start + (valid ? `\n\n🔑 <b>${code}</b>` : ''), parse_mode: 'HTML',
         reply_markup: url ? { inline_keyboard: [[{ text: t.play, web_app: { url } }]] } : undefined,
       });
     }
+  }
+
+  // Foydalanuvchiga bot orqali xabar (sovg'a, mukofot)
+  async notify(userId, key, vars) {
+    if (!/^\d+$/.test(String(userId))) return false;
+    const u = await this.store.get(userId);
+    const f = tr(u?.lang)[key];
+    if (!f) return false;
+    return this.sendText(userId, f(vars || {}));
+  }
+
+  async sendText(userId, text) {
+    if (!/^\d+$/.test(String(userId))) return false;
+    try {
+      await this.api('sendMessage', {
+        chat_id: Number(userId), text,
+        reply_markup: this.webAppUrl ? { inline_keyboard: [[{ text: '🎮 Tycoon World', web_app: { url: this.webAppUrl } }]] } : undefined,
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Hammaga xabar: Telegram limiti ~30 xabar/soniya, biz 20 tadan yuboramiz
+  async broadcast(ids, text) {
+    let ok = 0, fail = 0;
+    for (let i = 0; i < ids.length; i++) {
+      (await this.sendText(ids[i], text)) ? ok++ : fail++;
+      if (i % 20 === 19) await new Promise((r) => setTimeout(r, 1000));
+    }
+    console.log(`[broadcast] ok=${ok} fail=${fail}`);
+    return { ok, fail, total: ids.length };
   }
 
   async invoiceLink(userId, plan) {

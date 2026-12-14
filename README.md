@@ -3,7 +3,10 @@
 Telegram Mini App ichidagi biznes o'yin (Monopoliya lite): kubik tashla, shaharlarni sotib ol, ijara yig', raqiblarni bankrot qil.
 
 - 24 katakli doska, 2–4 o'yinchi (VIP xona — 6 tagacha), botlar
-- Xaritalar: 🇺🇿 O'zbekiston · 🇷🇺 Rossiya · 🇰🇿 Qozog'iston · 🇹🇷 Turkiya · 🌍 Dunyo (VIP)
+- 13 xarita, 39 shahar. Tekin: 🇺🇿 O'zbekiston (2 ta), 🇷🇺 Rossiya, 🇰🇿 Qozog'iston. VIP: 🇹🇷 🇦🇪 🇺🇸 🇬🇧 🇫🇷 🇮🇹 🇯🇵 🇰🇷 🌍
+- Standart stol (hamma uchun) va **Premium stol** (VIP): joylarning fotosuratlari (Wikipedia'dan avtomatik), yorug' izlar, uchqunlar, animatsiyalar
+- Kunlik bonus (7 kun), omad g'ildiragi, kunlik vazifalar, 15 nishon, ligalar, haftalik reyting (top-3 ga olmos), do'st taklif qilish (+100 💎)
+- Admin panel (Profil → Admin panel): statistika, userlar (VIP/olmos/reyting/ban/xabar), jonli o'yinlar va tarix, hammaga xabar
 - 3 til: o'zbek / rus / ingliz (Telegram tilidan avtomatik)
 - VIP — Telegram Stars: 1 oy obuna (69 ⭐) va 3 oy (199 ⭐)
 - Server hamma narsani hisoblaydi (kubik ham) — chit qilib bo'lmaydi
@@ -20,6 +23,8 @@ server/
   telegram.js  — bot: /start, Mini App tugmasi, Stars to'lovlari
   auth.js      — Telegram initData tekshiruvi
   db.js        — Postgres (yoki DATABASE_URL bo'lmasa — xotira)
+  progress.js  — kunlik bonus, vazifalar, g'ildirak, nishonlar, ligalar, haftalik reyting
+  images.js    — joylarning rasmlari (/api/img, Wikipedia + kesh)
 public/        — klient (build kerak emas, oddiy JS)
 test/          — sim.js (2000 ta bot o'yini), smoke.js (WebSocket test)
 ```

@@ -8,6 +8,7 @@ import { createStore } from './db.js';
 import { verifyInitData } from './auth.js';
 import { Hub } from './hub.js';
 import { TelegramBot } from './telegram.js';
+import { ImageService } from './images.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -42,8 +43,11 @@ if (BOT_TOKEN) {
   console.log('[bot] BOT_TOKEN yo\'q — bot o\'chiq, DEV rejim (brauzerda ?dev=Ism bilan kirish mumkin)');
 }
 
+const images = new ImageService(store);
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/img') return images.handle(req, res, url).catch(() => { res.writeHead(500); res.end(); });
   if (url.pathname === '/health') {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, ...hub.stats(), db: store.kind, uptime: Math.round(process.uptime()) }));
@@ -69,6 +73,9 @@ wss.on('connection', async (ws, req) => {
     user = { id: 'dev_' + name.toLowerCase().replace(/[^a-z0-9]/g, ''), name, username: name.toLowerCase(), photo_url: null, lang: url.searchParams.get('lang') || null };
   }
   if (!user) { ws.send(JSON.stringify({ t: 'error', code: 'auth' })); return ws.close(4001, 'auth'); }
+  // Taklif havolasi: startapp=ref_123 (initData ichida) yoki ?ref=ref_123
+  const ref = [user.start, url.searchParams.get('ref')].find((x) => /^ref_[A-Za-z0-9_]+$/.test(x || '')) || null;
+  user.ref = ref;
 
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
@@ -82,7 +89,7 @@ wss.on('connection', async (ws, req) => {
   });
   ws.on('close', () => hub.disconnect(ws));
   try {
-    await hub.connect(ws, user);
+    if (!(await hub.connect(ws, user))) return;
     ready = true;
     for (const m of early) await hub.handle(ws.userId, m);
   } catch (e) {

@@ -161,6 +161,84 @@ const D = {
   },
 };
 
+const EXTRA = {
+  uz: {
+    navTasks: 'Bonuslar', tasks: 'Bonuslar', dailyTitle: 'Kunlik bonus', dayN: '{n}-kun', claim: 'Olish', claimed: 'Olindi', vipX2: 'VIP ×2',
+    dailyHint: "Har kuni kiring — mukofot oshib boradi. 1 kun o'tkazib yuborsangiz, 1-kundan boshlanadi.",
+    wheel: "Omad g'ildiragi", spin: 'AYLANTIRISH', spinsLeft: 'Bugun: {n} ta urinish', noSpins: 'Ertaga yana keling', vipMoreSpins: "VIP — kuniga 2 marta",
+    prizeDiamonds: '+{n} olmos!', prizeVip: '{d} kunlik VIP!', prizeSkin: 'Yangi figura: {s}!',
+    quests: 'Kunlik vazifalar', questReset: "Har kuni yangilanadi",
+    q: { play2: "2 ta o'yin o'yna", play3: "3 ta o'yin o'yna", win1: "1 marta g'alaba qozon", buy5: '5 ta joy sotib ol', build3: '3 ta uy qur', rent500: "500 ijara yig'", friends1: "Do'stlar xonasida o'yna", top2: "Top-2 ga kir" },
+    invite: "Do'stni taklif qil", inviteSub: 'Ikkalangizga +{n} olmos', inviteText: "Tycoon World'da shaharlarni sotib olamiz! Qo'shil, +100 olmos sovg'a 🎁", refs: 'Taklif qilganlar: {n}', inviteBtn: 'Taklif qilish',
+    badgesTitle: 'Nishonlar', newBadge: 'Yangi nishon!', badgeReward: 'Har nishon uchun +{n} olmos',
+    b: {
+      first_game: "Birinchi o'yin", first_win: "Birinchi g'alaba", games10: "10 ta o'yin", games100: "100 ta o'yin", wins10: "10 g'alaba", wins50: "50 g'alaba",
+      streak3: "3 ketma-ket g'alaba", monopoly: "To'liq guruh", hotel: 'Mehmonxona egasi', rails4: 'Transport qiroli', tycoon: 'Magnat (5 000)',
+      bankrupter: 'Bankrot qiluvchi', rent1000: "1 000 ijara", friends: "Do'stlar bilan", vip: 'VIP',
+    },
+    lg: { bronze: 'Bronza', silver: 'Kumush', gold: 'Oltin', platinum: 'Platina', diamond: 'Olmos' },
+    league: 'Liga', overall: 'Umumiy', weeklyTab: 'Haftalik', weeklyHint: "Hafta oxirida top-3: {a} · {b} · {c} olmos", yourRank: "Sizning o'rningiz: {n}", pts: 'ochko',
+    boardStyle: 'Stol dizayni', premiumBoard: 'Premium', standardBoard: 'Standart',
+    vipF5: '— Premium stol: joylarning rasmlari, yorug\' izlar, animatsiyalar', premiumPreview: "Premium stolni ko'rish", premiumTitle: 'Premium stol',
+    premiumTeaser: "Premium stolda o'ynab ko'ring: rasmlar, izlar va animatsiyalar", vipMapLocked: 'Bu xarita VIP uchun',
+    doubles: 'DUBL!', passStart: 'START +200', rentPaid: '{p} → {to}: −{a}', landedOn: '{p} → {c}', boughtIt: 'sotib oldi!', yourTurn: 'Sizning navbatingiz!',
+    toastKeys: { refJoined: "Do'stingiz qo'shildi! +{n} olmos", giftVip: "Sizga {days} kunlik VIP sovg'a qilindi! 🎁", giftDiamonds: "Sizga {n} olmos sovg'a qilindi! 🎁", weeklyPrize: "Haftalik reyting: {place}-o'rin! +{n} olmos 🏆" },
+    adminPanel: 'Admin panel',
+  },
+  ru: {
+    navTasks: 'Бонусы', tasks: 'Бонусы', dailyTitle: 'Ежедневный бонус', dayN: 'День {n}', claim: 'Забрать', claimed: 'Получено', vipX2: 'VIP ×2',
+    dailyHint: 'Заходите каждый день — награда растёт. Пропустите день — начнёте с 1-го.',
+    wheel: 'Колесо удачи', spin: 'КРУТИТЬ', spinsLeft: 'Сегодня: {n} попыт.', noSpins: 'Приходите завтра', vipMoreSpins: 'VIP — 2 раза в день',
+    prizeDiamonds: '+{n} алмазов!', prizeVip: 'VIP на {d} дн.!', prizeSkin: 'Новая фишка: {s}!',
+    quests: 'Задания дня', questReset: 'Обновляются каждый день',
+    q: { play2: 'Сыграйте 2 игры', play3: 'Сыграйте 3 игры', win1: 'Победите 1 раз', buy5: 'Купите 5 мест', build3: 'Постройте 3 дома', rent500: 'Соберите 500 аренды', friends1: 'Сыграйте с друзьями', top2: 'Займите топ-2' },
+    invite: 'Пригласи друга', inviteSub: 'Вам обоим +{n} алмазов', inviteText: 'Скупаем города в Tycoon World! Присоединяйся, +100 алмазов в подарок 🎁', refs: 'Приглашено: {n}', inviteBtn: 'Пригласить',
+    badgesTitle: 'Значки', newBadge: 'Новый значок!', badgeReward: '+{n} алмазов за каждый значок',
+    b: {
+      first_game: 'Первая игра', first_win: 'Первая победа', games10: '10 игр', games100: '100 игр', wins10: '10 побед', wins50: '50 побед',
+      streak3: '3 победы подряд', monopoly: 'Вся группа', hotel: 'Владелец отеля', rails4: 'Король транспорта', tycoon: 'Магнат (5 000)',
+      bankrupter: 'Разоритель', rent1000: '1 000 аренды', friends: 'С друзьями', vip: 'VIP',
+    },
+    lg: { bronze: 'Бронза', silver: 'Серебро', gold: 'Золото', platinum: 'Платина', diamond: 'Алмаз' },
+    league: 'Лига', overall: 'Общий', weeklyTab: 'Неделя', weeklyHint: 'В конце недели топ-3: {a} · {b} · {c} алмазов', yourRank: 'Ваше место: {n}', pts: 'очк.',
+    boardStyle: 'Дизайн стола', premiumBoard: 'Премиум', standardBoard: 'Стандарт',
+    vipF5: '— Премиум-стол: фото мест, светящиеся следы, анимации', premiumPreview: 'Посмотреть премиум-стол', premiumTitle: 'Премиум-стол',
+    premiumTeaser: 'Попробуйте премиум-стол: фото, следы и анимации', vipMapLocked: 'Эта карта для VIP',
+    doubles: 'ДУБЛЬ!', passStart: 'СТАРТ +200', rentPaid: '{p} → {to}: −{a}', landedOn: '{p} → {c}', boughtIt: 'купил!', yourTurn: 'Ваш ход!',
+    toastKeys: { refJoined: 'Ваш друг присоединился! +{n} алмазов', giftVip: 'Вам подарили VIP на {days} дн.! 🎁', giftDiamonds: 'Вам подарили {n} алмазов! 🎁', weeklyPrize: 'Недельный рейтинг: {place} место! +{n} алмазов 🏆' },
+    adminPanel: 'Админ-панель',
+  },
+  en: {
+    navTasks: 'Bonuses', tasks: 'Bonuses', dailyTitle: 'Daily bonus', dayN: 'Day {n}', claim: 'Claim', claimed: 'Claimed', vipX2: 'VIP ×2',
+    dailyHint: 'Come back every day — rewards grow. Miss a day and you restart at day 1.',
+    wheel: 'Lucky wheel', spin: 'SPIN', spinsLeft: 'Today: {n} spin(s)', noSpins: 'Come back tomorrow', vipMoreSpins: 'VIP — 2 spins a day',
+    prizeDiamonds: '+{n} diamonds!', prizeVip: '{d}-day VIP!', prizeSkin: 'New piece: {s}!',
+    quests: 'Daily quests', questReset: 'Refreshed every day',
+    q: { play2: 'Play 2 games', play3: 'Play 3 games', win1: 'Win 1 game', buy5: 'Buy 5 places', build3: 'Build 3 houses', rent500: 'Collect 500 rent', friends1: 'Play with friends', top2: 'Finish top-2' },
+    invite: 'Invite a friend', inviteSub: '+{n} diamonds for both of you', inviteText: "Let's buy cities in Tycoon World! Join and get 100 diamonds 🎁", refs: 'Invited: {n}', inviteBtn: 'Invite',
+    badgesTitle: 'Badges', newBadge: 'New badge!', badgeReward: '+{n} diamonds per badge',
+    b: {
+      first_game: 'First game', first_win: 'First win', games10: '10 games', games100: '100 games', wins10: '10 wins', wins50: '50 wins',
+      streak3: '3 wins in a row', monopoly: 'Full group', hotel: 'Hotel owner', rails4: 'Transport king', tycoon: 'Tycoon (5,000)',
+      bankrupter: 'Bankrupter', rent1000: '1,000 rent', friends: 'With friends', vip: 'VIP',
+    },
+    lg: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum', diamond: 'Diamond' },
+    league: 'League', overall: 'Overall', weeklyTab: 'Weekly', weeklyHint: 'Weekly top-3 get {a} · {b} · {c} diamonds', yourRank: 'Your rank: {n}', pts: 'pts',
+    boardStyle: 'Board style', premiumBoard: 'Premium', standardBoard: 'Standard',
+    vipF5: '— Premium board: landmark photos, glowing trails, animations', premiumPreview: 'Preview premium board', premiumTitle: 'Premium board',
+    premiumTeaser: 'Try the premium board: photos, trails and animations', vipMapLocked: 'This map is VIP only',
+    doubles: 'DOUBLES!', passStart: 'START +200', rentPaid: '{p} → {to}: −{a}', landedOn: '{p} → {c}', boughtIt: 'bought it!', yourTurn: 'Your turn!',
+    toastKeys: { refJoined: 'Your friend joined! +{n} diamonds', giftVip: 'You got {days} days of VIP! 🎁', giftDiamonds: 'You got {n} diamonds! 🎁', weeklyPrize: 'Weekly rank #{place}! +{n} diamonds 🏆' },
+    adminPanel: 'Admin panel',
+  },
+};
+const ERR_EXTRA = {
+  uz: { banned: 'Hisobingiz bloklangan', no_spins: 'Bugungi urinishlar tugadi', forbidden: "Ruxsat yo'q", admin_error: 'Admin xatosi', not_found: 'Topilmadi' },
+  ru: { banned: 'Ваш аккаунт заблокирован', no_spins: 'Попытки на сегодня закончились', forbidden: 'Нет доступа', admin_error: 'Ошибка', not_found: 'Не найдено' },
+  en: { banned: 'Your account is blocked', no_spins: 'No spins left today', forbidden: 'Forbidden', admin_error: 'Admin error', not_found: 'Not found' },
+};
+for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA[l]); Object.assign(D[l].errors, ERR_EXTRA[l]); }
+
 let lang = 'uz';
 export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
 export function getLang() { return lang; }

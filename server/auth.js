@@ -25,6 +25,7 @@ export function verifyInitData(initData, botToken) {
       username: user.username || null,
       photo_url: user.photo_url || null,
       lang: user.language_code || null,
+      start: params.get('start_param') || null,
     };
   } catch {
     return null;

@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import WebSocket from 'ws';
 
 const PORT = 3999;
-const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT: String(PORT), DEV_MODE: '1', BOT_TOKEN: '', DATABASE_URL: process.env.TEST_DB || '' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT: String(PORT), DEV_MODE: '1', ADMIN_USERNAMES: 'boss', BOT_TOKEN: '', DATABASE_URL: process.env.TEST_DB || '' }, stdio: ['ignore', 'pipe', 'pipe'] });
 srv.stderr.on('data', (d) => process.stderr.write('[srv] ' + d));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -76,6 +76,40 @@ try {
   c3.send({ t: 'quick', mapId: 'uz' });
   await sleep(13500);
   assert(c3.last.game?.state?.players.length === 3, 'quick + bots');
+  // v2: kunlik bonus, g'ildirak, vazifalar, admin
+  const d0 = a.last.me.me.diamonds;
+  assert(a.last.me.me.daily && !a.last.me.me.daily.claimed, 'daily state');
+  a.send({ t: 'claimDaily' }); await sleep(200);
+  assert(a.last.reward?.kind === 'daily' && a.last.me.me.daily.claimed, 'daily claim');
+  a.send({ t: 'claimDaily' }); await sleep(150);
+  a.send({ t: 'spin' }); await sleep(200);
+  assert(a.last.spin && typeof a.last.spin.idx === 'number', 'spin');
+  a.send({ t: 'spin' }); await sleep(200);
+  assert(a.msgs.some((m) => m.t === 'error' && m.code === 'no_spins'), 'spin limit');
+  assert(Array.isArray(a.last.me.me.quests) && a.last.me.me.quests.length === 3, 'quests');
+  assert(a.last.me.me.badges.includes('first_game'), 'badge first_game');
+  // admin emas -> forbidden
+  b.send({ t: 'admin', op: 'stats' }); await sleep(150);
+  assert(b.msgs.some((m) => m.t === 'error' && m.code === 'forbidden'), 'admin forbidden');
+  const adm = await client('Boss'); await sleep(300); // ADMIN_USERNAMES=boss
+  adm.send({ t: 'admin', op: 'stats' }); await sleep(200);
+  assert(adm.last.admin?.stats?.users >= 3, 'admin stats ' + JSON.stringify(adm.last.admin));
+  adm.send({ t: 'admin', op: 'users', q: 'val' }); await sleep(200);
+  assert(adm.last.admin.list.length === 1 && adm.last.admin.list[0].id === 'dev_vali', 'admin search');
+  adm.send({ t: 'admin', op: 'diamonds', id: 'dev_vali', n: 500 }); await sleep(250);
+  assert(adm.last.admin.op === 'user' && b.msgs.some((m) => m.t === 'toast' && m.key === 'giftDiamonds'), 'gift diamonds');
+  adm.send({ t: 'admin', op: 'vip', id: 'dev_vali', days: 7 }); await sleep(250);
+  assert(b.last.me.me.vip === true, 'gift vip');
+  adm.send({ t: 'admin', op: 'games' }); await sleep(200);
+  assert(adm.last.admin.history.length >= 1 && adm.last.admin.live.length >= 1, 'admin games');
+  adm.send({ t: 'admin', op: 'endGame', code: c3.last.room.room.code }); await sleep(500);
+  assert(c3.last.room.room.status === 'over', 'admin endGame');
+  adm.send({ t: 'admin', op: 'ban', id: 'dev_solo', on: true }); await sleep(300);
+  assert(c3.msgs.some((m) => m.t === 'error' && m.code === 'banned'), 'ban');
+  b.send({ t: 'top', by: 'weekly' }); await sleep(200);
+  assert(b.last.top.by === 'weekly' && b.last.top.list.length >= 1, 'weekly top');
+  const img = await fetch(`http://localhost:${PORT}/api/img?m=uz&c=15&s=s`, { redirect: 'manual' });
+  assert([302, 404].includes(img.status), 'img endpoint ' + img.status);
   const health = await (await fetch(`http://localhost:${PORT}/health`)).json();
   assert(health.ok, 'health');
   const html = await (await fetch(`http://localhost:${PORT}/`)).text();

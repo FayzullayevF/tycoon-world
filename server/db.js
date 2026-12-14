@@ -1,49 +1,110 @@
-// Ma'lumotlar bazasi: DATABASE_URL bo'lsa Postgres (Neon/Supabase), bo'lmasa xotirada (faqat test uchun)
+// Ma'lumotlar bazasi: DATABASE_URL bo'lsa Postgres (Neon), bo'lmasa xotirada (faqat test uchun)
 import pg from 'pg';
 
+const JSON_COLS = ['skins', 'meta', 'stats', 'badges'];
 const COLS = ['name', 'username', 'photo_url', 'lang', 'rating', 'games', 'wins', 'streak', 'best_streak',
-  'diamonds', 'vip_until', 'skin', 'skins', 'color', 'last_daily'];
+  'diamonds', 'vip_until', 'skin', 'skins', 'color', 'last_daily', 'banned', 'last_seen', 'weekly', 'week',
+  'referred_by', 'meta', 'stats', 'badges'];
 
 function defaults(id) {
   return {
     id: String(id), name: 'Player', username: null, photo_url: null, lang: null, rating: 1000, games: 0, wins: 0,
     streak: 0, best_streak: 0, diamonds: 50, vip_until: 0, skin: 'classic', skins: ['classic'], color: null, last_daily: null,
+    banned: false, last_seen: 0, weekly: 0, week: null, referred_by: null, meta: {}, stats: {}, badges: [], created_at: new Date(),
   };
 }
 
+const clone = (u) => (u === undefined ? undefined : JSON.parse(JSON.stringify(u)));
+const todayStart = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.getTime(); };
+
 class MemoryStore {
-  constructor() { this.users = new Map(); this.payments = new Set(); this.kind = 'memory'; }
+  constructor() {
+    this.users = new Map(); this.payments = []; this.games = []; this.settings = new Map(); this.images = new Map();
+    this.kind = 'memory';
+  }
   async init() {}
   async getOrCreate(id, patch) {
     let u = this.users.get(String(id));
-    if (!u) { u = defaults(id); this.users.set(u.id, u); }
-    Object.assign(u, patch);
-    return { ...u, skins: [...u.skins] };
+    let created = false;
+    if (!u) { u = defaults(id); this.users.set(u.id, u); created = true; Object.assign(u, patch); }
+    else Object.assign(u, { name: patch.name, username: patch.username, photo_url: patch.photo_url, lang: u.lang || patch.lang });
+    return { ...clone(u), _created: created };
   }
-  async get(id) { const u = this.users.get(String(id)); return u ? { ...u, skins: [...u.skins] } : null; }
+  async get(id) { return clone(this.users.get(String(id)) ?? null); }
   async update(id, fields) {
     const u = this.users.get(String(id));
-    if (u) Object.assign(u, fields);
-    return u ? { ...u } : null;
+    if (!u) return null;
+    for (const k of Object.keys(fields)) if (COLS.includes(k) && fields[k] !== undefined) u[k] = clone(fields[k]);
+    return clone(u);
   }
-  async top(limit = 50) {
-    return [...this.users.values()].sort((a, b) => b.rating - a.rating).slice(0, limit)
-      .map((u) => ({ id: u.id, name: u.name, rating: u.rating, wins: u.wins, games: u.games, vip_until: u.vip_until }));
+  async inc(id, fields) {
+    const u = this.users.get(String(id));
+    if (!u) return null;
+    for (const [k, v] of Object.entries(fields)) u[k] = (u[k] || 0) + v;
+    return clone(u);
   }
-  async addPayment(chargeId) {
-    if (this.payments.has(chargeId)) return false;
-    this.payments.add(chargeId); return true;
+  pub(u) { return { id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, rating: u.rating, wins: u.wins, games: u.games, vip_until: u.vip_until, weekly: u.weekly, diamonds: u.diamonds, banned: u.banned, last_seen: u.last_seen, created_at: u.created_at }; }
+  async top(limit = 50, by = 'rating', week = null) {
+    let list = [...this.users.values()].filter((u) => !u.banned);
+    if (by === 'weekly') list = list.filter((u) => u.week === week && u.weekly > 0);
+    return list.sort((a, b) => b[by] - a[by]).slice(0, limit).map((u) => this.pub(u));
   }
+  async rankOf(id) {
+    const u = this.users.get(String(id));
+    if (!u) return null;
+    return 1 + [...this.users.values()].filter((x) => !x.banned && x.rating > u.rating).length;
+  }
+  async listUsers({ q = '', filter = 'all', offset = 0, limit = 30, sort = 'new' } = {}) {
+    const now = Date.now();
+    let list = [...this.users.values()];
+    if (q) { const s = q.toLowerCase(); list = list.filter((u) => u.id.includes(s) || (u.name || '').toLowerCase().includes(s) || (u.username || '').toLowerCase().includes(s)); }
+    if (filter === 'vip') list = list.filter((u) => u.vip_until > now);
+    if (filter === 'banned') list = list.filter((u) => u.banned);
+    const key = { new: (u) => +new Date(u.created_at), rating: (u) => u.rating, games: (u) => u.games, seen: (u) => u.last_seen, diamonds: (u) => u.diamonds }[sort] || ((u) => +new Date(u.created_at));
+    list.sort((a, b) => key(b) - key(a));
+    return { total: list.length, list: list.slice(offset, offset + limit).map((u) => this.pub(u)) };
+  }
+  async adminStats() {
+    const now = Date.now(), t0 = todayStart();
+    const us = [...this.users.values()];
+    const pay = this.payments;
+    return {
+      users: us.length, newToday: us.filter((u) => +new Date(u.created_at) >= t0).length, new7d: us.filter((u) => +new Date(u.created_at) >= now - 7 * 864e5).length,
+      activeToday: us.filter((u) => u.last_seen >= t0).length, vip: us.filter((u) => u.vip_until > now).length, banned: us.filter((u) => u.banned).length,
+      gamesToday: this.games.filter((g) => g.ended_at >= t0).length, gamesTotal: this.games.length,
+      starsTotal: pay.reduce((s, p) => s + p.amount, 0), stars30d: pay.filter((p) => p.at >= now - 30 * 864e5).reduce((s, p) => s + p.amount, 0), payments: pay.length,
+    };
+  }
+  async addPayment(chargeId, userId, plan, amount) {
+    if (this.payments.some((p) => p.charge_id === chargeId)) return false;
+    this.payments.push({ charge_id: chargeId, user_id: String(userId), plan, amount, at: Date.now() }); return true;
+  }
+  async listPayments(userId, limit = 30) {
+    return this.payments.filter((p) => !userId || p.user_id === String(userId)).slice(-limit).reverse();
+  }
+  async addGame(g) { this.games.push({ id: this.games.length + 1, ...clone(g) }); }
+  async listGames(limit = 30, offset = 0) { return this.games.slice().reverse().slice(offset, offset + limit); }
+  async allUserIds() { return [...this.users.values()].filter((u) => !u.banned).map((u) => u.id); }
+  async resetWeekly() { for (const u of this.users.values()) { u.weekly = 0; } }
+  async getSetting(k) { return this.settings.get(k) ?? null; }
+  async setSetting(k, v) { this.settings.set(k, v); }
+  async getImage(k) { return this.images.get(k) || null; }
+  async setImage(k, v) { this.images.set(k, v); }
 }
 
 class PgStore {
   constructor(url) {
     const local = /localhost|127\.0\.0\.1/.test(url);
-    this.pool = new pg.Pool({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false }, max: 5 });
+    // sslmode ni URL'dan olib tashlaymiz — SSL'ni o'zimiz sozlaymiz (pg ogohlantirishi chiqmasin)
+    let conn = url;
+    try { const u = new URL(url); u.searchParams.delete('sslmode'); u.searchParams.delete('channel_binding'); conn = u.toString(); } catch { /* */ }
+    this.pool = new pg.Pool({ connectionString: conn, ssl: local ? false : { rejectUnauthorized: false }, max: 5 });
+    this.pool.on('error', (e) => console.error('[db] pool', e.message));
     this.kind = 'postgres';
   }
+  q(sql, args) { return this.pool.query(sql, args); }
   async init() {
-    await this.pool.query(`
+    await this.q(`
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL DEFAULT 'Player',
@@ -63,7 +124,16 @@ class PgStore {
         last_daily TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS banned BOOLEAN NOT NULL DEFAULT false;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS weekly INT NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS week TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS stats JSONB NOT NULL DEFAULT '{}';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS badges JSONB NOT NULL DEFAULT '[]';
       CREATE INDEX IF NOT EXISTS users_rating_idx ON users (rating DESC);
+      CREATE INDEX IF NOT EXISTS users_weekly_idx ON users (weekly DESC);
       CREATE TABLE IF NOT EXISTS payments (
         charge_id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
@@ -71,41 +141,111 @@ class PgStore {
         amount INT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
+      CREATE TABLE IF NOT EXISTS games (
+        id SERIAL PRIMARY KEY,
+        code TEXT, map_id TEXT, private BOOLEAN, reason TEXT,
+        players JSONB NOT NULL DEFAULT '[]',
+        started_at BIGINT, ended_at BIGINT
+      );
+      CREATE INDEX IF NOT EXISTS games_ended_idx ON games (ended_at DESC);
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB);
+      CREATE TABLE IF NOT EXISTS images (key TEXT PRIMARY KEY, url TEXT NOT NULL);
     `);
   }
-  row(r) { return r ? { ...r, vip_until: Number(r.vip_until), skins: r.skins || ['classic'] } : null; }
+  row(r) {
+    if (!r) return null;
+    const u = { ...r, vip_until: Number(r.vip_until), last_seen: Number(r.last_seen || 0) };
+    u.skins = r.skins || ['classic']; u.meta = r.meta || {}; u.stats = r.stats || {}; u.badges = r.badges || [];
+    return u;
+  }
   async getOrCreate(id, patch) {
-    const d = { ...defaults(id), ...patch };
-    const { rows } = await this.pool.query(
+    const { rows } = await this.q(
       `INSERT INTO users (id, name, username, photo_url, lang) VALUES ($1,$2,$3,$4,$5)
        ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, username=EXCLUDED.username, photo_url=EXCLUDED.photo_url,
          lang=COALESCE(users.lang, EXCLUDED.lang)
-       RETURNING *`, [String(id), d.name, d.username, d.photo_url, d.lang]);
+       RETURNING *, (xmax = 0) AS _created`, [String(id), patch.name || 'Player', patch.username, patch.photo_url, patch.lang]);
     return this.row(rows[0]);
   }
   async get(id) {
-    const { rows } = await this.pool.query('SELECT * FROM users WHERE id=$1', [String(id)]);
+    const { rows } = await this.q('SELECT * FROM users WHERE id=$1', [String(id)]);
     return this.row(rows[0]);
   }
   async update(id, fields) {
     const keys = Object.keys(fields).filter((k) => COLS.includes(k));
     if (!keys.length) return this.get(id);
     const sets = keys.map((k, i) => `${k}=$${i + 2}`).join(', ');
-    const vals = keys.map((k) => (k === 'skins' ? JSON.stringify(fields[k]) : fields[k]));
-    const { rows } = await this.pool.query(`UPDATE users SET ${sets} WHERE id=$1 RETURNING *`, [String(id), ...vals]);
+    const vals = keys.map((k) => (JSON_COLS.includes(k) ? JSON.stringify(fields[k]) : fields[k]));
+    const { rows } = await this.q(`UPDATE users SET ${sets} WHERE id=$1 RETURNING *`, [String(id), ...vals]);
     return this.row(rows[0]);
   }
-  async top(limit = 50) {
-    const { rows } = await this.pool.query(
-      'SELECT id, name, rating, wins, games, vip_until FROM users ORDER BY rating DESC LIMIT $1', [limit]);
-    return rows.map((r) => ({ ...r, vip_until: Number(r.vip_until) }));
+  async inc(id, fields) {
+    const keys = Object.keys(fields).filter((k) => COLS.includes(k));
+    const sets = keys.map((k, i) => `${k}=${k}+$${i + 2}`).join(', ');
+    const { rows } = await this.q(`UPDATE users SET ${sets} WHERE id=$1 RETURNING *`, [String(id), ...keys.map((k) => fields[k])]);
+    return this.row(rows[0]);
+  }
+  pubCols() { return 'id, name, username, photo_url, rating, wins, games, vip_until, weekly, diamonds, banned, last_seen, created_at'; }
+  pub(r) { return { ...r, vip_until: Number(r.vip_until), last_seen: Number(r.last_seen || 0) }; }
+  async top(limit = 50, by = 'rating', week = null) {
+    const { rows } = by === 'weekly'
+      ? await this.q(`SELECT ${this.pubCols()} FROM users WHERE NOT banned AND week=$2 AND weekly>0 ORDER BY weekly DESC LIMIT $1`, [limit, week])
+      : await this.q(`SELECT ${this.pubCols()} FROM users WHERE NOT banned ORDER BY rating DESC LIMIT $1`, [limit]);
+    return rows.map((r) => this.pub(r));
+  }
+  async rankOf(id) {
+    const { rows } = await this.q('SELECT 1 + COUNT(*)::int AS r FROM users WHERE NOT banned AND rating > (SELECT rating FROM users WHERE id=$1)', [String(id)]);
+    return rows[0]?.r ?? null;
+  }
+  async listUsers({ q = '', filter = 'all', offset = 0, limit = 30, sort = 'new' } = {}) {
+    const where = []; const args = [];
+    if (q) { args.push(`%${q.toLowerCase()}%`); where.push(`(id LIKE $${args.length} OR lower(name) LIKE $${args.length} OR lower(coalesce(username,'')) LIKE $${args.length})`); }
+    if (filter === 'vip') { args.push(Date.now()); where.push(`vip_until > $${args.length}`); }
+    if (filter === 'banned') where.push('banned');
+    const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const order = { new: 'created_at DESC', rating: 'rating DESC', games: 'games DESC', seen: 'last_seen DESC', diamonds: 'diamonds DESC' }[sort] || 'created_at DESC';
+    const total = (await this.q(`SELECT COUNT(*)::int AS n FROM users ${w}`, args)).rows[0].n;
+    const { rows } = await this.q(`SELECT ${this.pubCols()} FROM users ${w} ORDER BY ${order} LIMIT ${Number(limit) | 0} OFFSET ${Number(offset) | 0}`, args);
+    return { total, list: rows.map((r) => this.pub(r)) };
+  }
+  async adminStats() {
+    const now = Date.now(), t0 = todayStart();
+    const { rows: [u] } = await this.q(`SELECT COUNT(*)::int AS users,
+      COUNT(*) FILTER (WHERE created_at >= to_timestamp($1/1000.0))::int AS "newToday",
+      COUNT(*) FILTER (WHERE created_at >= to_timestamp($2/1000.0))::int AS "new7d",
+      COUNT(*) FILTER (WHERE last_seen >= $1)::int AS "activeToday",
+      COUNT(*) FILTER (WHERE vip_until > $3)::int AS vip,
+      COUNT(*) FILTER (WHERE banned)::int AS banned FROM users`, [t0, now - 7 * 864e5, now]);
+    const { rows: [g] } = await this.q('SELECT COUNT(*)::int AS "gamesTotal", COUNT(*) FILTER (WHERE ended_at >= $1)::int AS "gamesToday" FROM games', [t0]);
+    const { rows: [p] } = await this.q(`SELECT COALESCE(SUM(amount),0)::int AS "starsTotal", COUNT(*)::int AS payments,
+      COALESCE(SUM(amount) FILTER (WHERE created_at >= now() - interval '30 days'),0)::int AS "stars30d" FROM payments`);
+    return { ...u, ...g, ...p };
   }
   async addPayment(chargeId, userId, plan, amount) {
-    const { rowCount } = await this.pool.query(
+    const { rowCount } = await this.q(
       'INSERT INTO payments (charge_id, user_id, plan, amount) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING',
       [chargeId, String(userId), plan, amount]);
     return rowCount > 0;
   }
+  async listPayments(userId, limit = 30) {
+    const { rows } = userId
+      ? await this.q('SELECT * FROM payments WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2', [String(userId), limit])
+      : await this.q('SELECT * FROM payments ORDER BY created_at DESC LIMIT $1', [limit]);
+    return rows.map((r) => ({ ...r, at: +new Date(r.created_at) }));
+  }
+  async addGame(g) {
+    await this.q('INSERT INTO games (code, map_id, private, reason, players, started_at, ended_at) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [g.code, g.map_id, g.private, g.reason, JSON.stringify(g.players), g.started_at, g.ended_at]);
+  }
+  async listGames(limit = 30, offset = 0) {
+    const { rows } = await this.q('SELECT * FROM games ORDER BY id DESC LIMIT $1 OFFSET $2', [limit, offset]);
+    return rows.map((r) => ({ ...r, started_at: Number(r.started_at), ended_at: Number(r.ended_at) }));
+  }
+  async allUserIds() { return (await this.q('SELECT id FROM users WHERE NOT banned')).rows.map((r) => r.id); }
+  async resetWeekly() { await this.q('UPDATE users SET weekly=0 WHERE weekly<>0'); }
+  async getSetting(k) { return (await this.q('SELECT value FROM settings WHERE key=$1', [k])).rows[0]?.value ?? null; }
+  async setSetting(k, v) { await this.q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, JSON.stringify(v)]); }
+  async getImage(k) { return (await this.q('SELECT url FROM images WHERE key=$1', [k])).rows[0]?.url || null; }
+  async setImage(k, v) { await this.q('INSERT INTO images (key, url) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET url=EXCLUDED.url', [k, v]); }
 }
 
 export async function createStore() {
