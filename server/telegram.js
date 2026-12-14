@@ -56,7 +56,9 @@ const ABOUT = {
 const tr = (lang) => TEXT[lang] || (lang === 'ru' || lang === 'uk' || lang === 'be' || lang === 'kk' ? TEXT.ru : lang === 'uz' ? TEXT.uz : TEXT.en);
 
 export class TelegramBot {
-  constructor({ token, webAppUrl, store, onVip }) {
+  constructor({ token, webAppUrl, store, onVip, isAdmin = () => false }) {
+    this.isAdmin = isAdmin; // (telegramUser) => boolean
+    this.adminCmdSet = new Set();
     this.token = token;
     this.webAppUrl = webAppUrl;
     this.store = store;
@@ -129,6 +131,22 @@ export class TelegramBot {
     const m = u.message;
     if (!m) return;
     if (m.successful_payment) return this.onPaid(m);
+    const admin = m.from && this.isAdmin({ id: String(m.from.id), username: m.from.username });
+    // Adminning chatida /admin buyrug'ini menyuga qo'shamiz (faqat unga ko'rinadi)
+    if (admin && !this.adminCmdSet.has(m.chat.id)) {
+      this.adminCmdSet.add(m.chat.id);
+      this.api('setMyCommands', {
+        commands: [{ command: 'start', description: "🎲 O'ynash" }, { command: 'admin', description: '🛡 Admin panel' }],
+        scope: { type: 'chat', chat_id: m.chat.id },
+      }).catch((e) => console.error('[bot] admin cmds', e.message));
+    }
+    if (typeof m.text === 'string' && /^\/admin(@\w+)?$/.test(m.text.trim())) {
+      if (!admin || !this.webAppUrl) return; // boshqalarga javob bermaymiz
+      return this.api('sendMessage', {
+        chat_id: m.chat.id, text: '🛡 <b>Admin panel</b>\nStatistika, userlar, o\'yinlar, rasmlar va xabar yuborish.', parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: [[{ text: '🛡 Admin panelni ochish', web_app: { url: `${this.webAppUrl}/?screen=admin` } }]] },
+      });
+    }
     if (typeof m.text === 'string' && m.text.startsWith('/start')) {
       const t = tr(m.from?.language_code);
       // /start K7Q2 — do'st yuborgan xona kodi; /start ref_123 — taklif havolasi

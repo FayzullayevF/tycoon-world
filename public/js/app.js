@@ -106,6 +106,9 @@ function onMsg(m) {
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
       if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room) { S.dailyShown = true; S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
+      if (first && S.me.admin && new URLSearchParams(location.search).get('screen') === 'admin') {
+        S.screen = 'admin'; S.modal = null; send({ t: 'admin', op: 'stats' });
+      }
       applyPrefs();
       break;
     }
