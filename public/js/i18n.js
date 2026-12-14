@@ -285,9 +285,17 @@ const EXTRA3 = {
 };
 for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA3[l]); D[l].errors.not_owned = EXTRA3[l].notOwned; }
 
+const EXTRA4 = {
+  uz: { chat: 'Chat', chatPh: 'Xabar yozing…', chatEmpty: "Hali xabar yo'q. Birinchi bo'lib yozing! 👋", chatQuick: ['Salom! 👋', 'Omad! 🍀', 'Zo\'r yurish! 🔥', 'Voy 😂', 'Tezroq! ⏳', 'GG 🤝'] },
+  ru: { chat: 'Чат', chatPh: 'Напишите сообщение…', chatEmpty: 'Сообщений пока нет. Напишите первым! 👋', chatQuick: ['Привет! 👋', 'Удачи! 🍀', 'Отличный ход! 🔥', 'Ого 😂', 'Быстрее! ⏳', 'GG 🤝'] },
+  en: { chat: 'Chat', chatPh: 'Type a message…', chatEmpty: 'No messages yet. Say hi first! 👋', chatQuick: ['Hi! 👋', 'Good luck! 🍀', 'Nice move! 🔥', 'Wow 😂', 'Hurry up! ⏳', 'GG 🤝'] },
+};
+for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA4[l]); D[l].errors.chat_slow = { uz: 'Biroz sekinroq 🙂', ru: 'Чуть помедленнее 🙂', en: 'Slow down a bit 🙂' }[l]; }
+
 let lang = 'uz';
 export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
 export function getLang() { return lang; }
+export function tRaw(key) { return key.split('.').reduce((o, k) => (o ? o[k] : undefined), D[lang]) ?? key.split('.').reduce((o, k) => (o ? o[k] : undefined), D.uz); }
 export function t(key, vars) {
   let s = key.split('.').reduce((o, k) => (o ? o[k] : undefined), D[lang]);
   if (s == null) s = key.split('.').reduce((o, k) => (o ? o[k] : undefined), D.uz) ?? key;

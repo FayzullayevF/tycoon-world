@@ -90,6 +90,7 @@ export class Hub {
     if (room) {
       if (room.game) { const p = room.game.players.find((x) => x.id === user.id); if (p) p.connected = true; }
       this.sendRoom(room);
+      this.sendChatHistory(room, user.id);
     } else this.userRoom.delete(user.id);
     return true;
   }
@@ -174,6 +175,7 @@ export class Hub {
       case 'rematch': return this.rematch(id);
       case 'act': return this.act(id, msg.a, msg.cell);
       case 'react': return this.react(id, msg.e);
+      case 'chat': return this.chat(id, msg.text);
       case 'top': {
         const by = msg.by === 'weekly' ? 'weekly' : 'rating';
         const list = (await this.store.top(50, by, weekKey())).map((r) => ({ ...r, vip: (r.vip_until || 0) > Date.now(), league: leagueOf(r.rating) }));
@@ -369,6 +371,7 @@ export class Hub {
     room.players.push(this.seat(u));
     this.userRoom.set(id, code);
     this.sendRoom(room);
+    this.sendChatHistory(room, id);
   }
 
   leaveRoom(id) {
@@ -550,6 +553,39 @@ export class Hub {
     room.reactAt[id] = now;
     const p = room.game.idxOf(id);
     for (const pl of room.game.players) if (!pl.isBot) this.send(pl.id, { t: 'react', p, e });
+  }
+
+  // ---------- xona chati ----------
+  chatMembers(room) {
+    const ids = new Set(room.players.filter((p) => !p.isBot).map((p) => p.id));
+    if (room.game) room.game.players.forEach((p) => !p.isBot && ids.add(p.id));
+    return [...ids].filter((x) => this.userRoom.get(x) === room.code);
+  }
+
+  chat(id, text) {
+    const room = this.rooms.get(this.userRoom.get(id));
+    const u = this.clients.get(id)?.user;
+    if (!room || !u) return;
+    const clean = String(text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!clean) return;
+    const now = Date.now();
+    room.chatAt ||= {};
+    if ((room.chatAt[id] || 0) > now - 1000) return this.err(id, 'chat_slow');
+    room.chatAt[id] = now;
+    const gp = room.game?.players.find((p) => p.id === id);
+    const idx = room.players.findIndex((p) => p.id === id);
+    const msg = {
+      id, name: u.name, vip: this.isVip(u), text: clean, at: now,
+      color: gp?.color || PLAYER_COLORS[Math.max(0, idx) % PLAYER_COLORS.length],
+    };
+    room.chat ||= [];
+    room.chat.push(msg);
+    if (room.chat.length > 60) room.chat.shift();
+    for (const m of this.chatMembers(room)) this.send(m, { t: 'chat', msg });
+  }
+
+  sendChatHistory(room, id) {
+    this.send(id, { t: 'chatHistory', code: room.code, list: room.chat || [] });
   }
 
   trackEvents(room, events) {

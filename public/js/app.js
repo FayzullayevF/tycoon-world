@@ -1,5 +1,5 @@
 // Tycoon World — klient. Server hamma narsani hisoblaydi, bu yerda faqat chizish va tugmalar.
-import { t, setLang, getLang } from './i18n.js';
+import { t, tRaw, setLang, getLang } from './i18n.js';
 import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, dieHtml, skinSvg, tokenSvg } from './board.js';
 import { FACTS } from './facts.js';
 
@@ -43,6 +43,7 @@ const S = {
   screen: 'home', selMap: ls.get('tw_map') || 'uz', room: null, game: null, queue: false, top: null,
   sheet: null, log: [], disp: null, rollAnim: false, clockOff: 0, pendingCode: null, shopTab: 'skins',
   catalog: null, uiThemes: [], imgV: 1, lastRoller: null, factIdx: 0,
+  chat: { code: null, list: [], open: false, unread: 0 },
   wheel: [], badgesAll: [], dailyRewards: [], weeklyPrizes: [], refBonus: 100, badgeReward: 25,
   topBy: 'rating', myRank: null, modal: null, banner: null, trails: [], floats: [], wheelSpin: null, dailyShown: false,
   admin: { tab: 'stats', stats: null, users: null, q: '', filter: 'all', sort: 'new', offset: 0, user: null, payments: [], games: null, msg: '', bc: '', bcResult: null },
@@ -114,6 +115,7 @@ function onMsg(m) {
     }
     case 'bought': toast(t('boughtOk')); notify(); break;
     case 'room':
+      if ((m.room?.code || null) !== S.chat.code) { S.chat = { code: m.room?.code || null, list: [], open: false, unread: 0 }; chatClose(); }
       S.room = m.room;
       if (!m.room) { S.game = null; S.disp = null; S.log = []; S.sheet = null; }
       if (m.room && m.room.status === 'lobby') { S.game = null; S.disp = null; S.log = []; }
@@ -132,6 +134,8 @@ function onMsg(m) {
       else window.open(m.link, '_blank');
       return;
     case 'react': return showBubble(m.p, m.e);
+    case 'chatHistory': if (m.code === S.room?.code) { S.chat.code = m.code; S.chat.list = m.list || []; renderChatList(); updateChatFab(); } return;
+    case 'chat': return onChat(m.msg);
     default: return;
   }
   render();
@@ -339,14 +343,114 @@ function spawnFloats() {
   S.floats = S.floats.filter((f) => now - f.at < 3000 && !f.done);
 }
 
-function showBubble(p, e) {
+function showBubble(p, e, isText = false) {
   const el = document.querySelector(`.g-pl[data-p="${p}"]`);
   if (!el) return;
+  el.querySelector('.bubble.txt')?.remove();
   const b = document.createElement('div');
-  b.className = 'bubble'; b.textContent = e;
+  b.className = 'bubble' + (isText ? ' txt' : ''); b.textContent = e;
   el.appendChild(b);
-  setTimeout(() => b.remove(), 2000);
+  setTimeout(() => b.remove(), isText ? 3500 : 2000);
 }
+
+// ---------------- chat ----------------
+const chatTime = (ts) => { const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+let chatEl = null;
+function chatPanel() {
+  if (chatEl) return chatEl;
+  chatEl = document.createElement('div');
+  chatEl.id = 'chatPanel';
+  chatEl.className = 'chatp';
+  chatEl.hidden = true;
+  chatEl.innerHTML = `<div class="chath"><b class="grow">💬 <span class="cttl"></span></b><button class="icon-btn" data-chat="close" aria-label="close">${ICON.close}</button></div>
+    <div class="chatlist"></div><div class="chatquick"></div>
+    <form class="chatin"><input maxlength="200" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z"/></svg></button></form>`;
+  document.body.appendChild(chatEl);
+  chatEl.addEventListener('click', (e) => {
+    if (e.target.closest('[data-chat="close"]')) return chatClose();
+    const q = e.target.closest('[data-q]');
+    if (q) { haptic(); send({ t: 'chat', text: q.dataset.q }); }
+  });
+  chatEl.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = chatEl.querySelector('input');
+    const text = inp.value.trim();
+    if (!text) return;
+    send({ t: 'chat', text });
+    inp.value = '';
+    haptic();
+  });
+  return chatEl;
+}
+function chatOpen() {
+  const el = chatPanel();
+  el.querySelector('.cttl').textContent = t('chat');
+  el.querySelector('input').placeholder = t('chatPh');
+  el.querySelector('.chatquick').innerHTML = (tRaw('chatQuick') || []).map((q) => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  el.style.zoom = $app.style.zoom || '';
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('on'));
+  S.chat.open = true; S.chat.unread = 0;
+  renderChatList();
+  updateChatFab();
+}
+function chatClose() {
+  if (!chatEl) return;
+  chatEl.classList.remove('on');
+  chatEl.hidden = true;
+  chatEl.querySelector('input')?.blur();
+  S.chat.open = false;
+  updateChatFab();
+}
+function chatRow(m, prev) {
+  const mine = m.id === S.me?.id;
+  const cont = prev && prev.id === m.id && m.at - prev.at < 120000;
+  const name = `${m.vip ? '👑 ' : ''}${esc(m.name)}${mine ? ` <span class="cyou">(${t('you')})</span>` : ''}`;
+  return `<div class="cm ${mine ? 'me' : ''} ${cont ? 'cont' : ''}" style="--mc:${m.color}">
+    ${cont ? '<span class="cav ghost"></span>' : `<span class="cav">${esc((m.name || '?').trim()[0] || '?').toUpperCase()}</span>`}
+    <div class="cb">${cont ? '' : `<div class="cnm">${name}</div>`}<div class="ct">${esc(m.text)}<time>${chatTime(m.at)}</time></div></div></div>`;
+}
+function renderChatList() {
+  if (!chatEl || chatEl.hidden) return;
+  const box = chatEl.querySelector('.chatlist');
+  const list = S.chat.list;
+  box.innerHTML = list.length ? list.map((m, i) => chatRow(m, list[i - 1])).join('') : `<div class="cempty">${t('chatEmpty')}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+function onChat(msg) {
+  S.chat.list.push(msg);
+  if (S.chat.list.length > 60) S.chat.list.shift();
+  const mine = msg.id === S.me?.id;
+  if (S.chat.open) {
+    const box = chatEl.querySelector('.chatlist');
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.querySelector('.cempty')?.remove();
+    box.insertAdjacentHTML('beforeend', chatRow(msg, S.chat.list[S.chat.list.length - 2]));
+    if (nearBottom || mine) box.scrollTop = box.scrollHeight;
+  } else if (!mine) {
+    S.chat.unread++;
+    notify('success');
+  }
+  if (S.game) {
+    const pi = S.game.players.findIndex((p) => p.id === msg.id);
+    if (pi >= 0 && !S.chat.open) showBubble(pi, msg.text.length > 40 ? msg.text.slice(0, 38) + '…' : msg.text, true);
+  }
+  updateChatFab();
+}
+function chatPreview() {
+  const m = S.chat.list[S.chat.list.length - 1];
+  return m ? `<b style="color:${m.color}">${m.vip ? '👑 ' : ''}${esc(m.id === S.me?.id ? t('you') : m.name)}:</b> ${esc(m.text)}` : `<span class="muted">${t('chatPh')}</span>`;
+}
+function updateChatFab() {
+  document.querySelectorAll('.chat-fab').forEach((b) => {
+    b.classList.toggle('open', S.chat.open);
+    const n = b.querySelector('.cbadge');
+    if (n) { n.textContent = S.chat.unread > 9 ? '9+' : String(S.chat.unread); n.hidden = !S.chat.unread; }
+  });
+  document.querySelectorAll('.chat-last').forEach((el) => { el.innerHTML = chatPreview(); });
+}
+const chatRowHtml = () => `<div class="chat-row"><button class="chat-last" data-act="chatOpen">${chatPreview()}</button>
+  <button class="chat-fab" data-act="chatOpen" aria-label="${t('chat')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg><span class="cbadge" ${S.chat.unread ? '' : 'hidden'}>${S.chat.unread > 9 ? '9+' : S.chat.unread}</span></button></div>`;
 
 let toastTimer;
 function toast(text, err = false) {
@@ -471,6 +575,7 @@ function roomView() {
         <button class="btn" style="height:44px;font-size:14px;background:var(--bg)" data-act="copy">${t('copy')}</button>
         <button class="btn tg" style="height:44px;font-size:14px" data-act="share">${t('shareTg')}</button>
       </div></div></div>
+    <div class="pad" style="margin-top:10px">${chatRowHtml()}</div>
     <div class="pad row" style="justify-content:space-between;padding-top:16px;padding-bottom:8px"><b style="font-size:15px">${t('players')}</b><span class="muted" style="font-size:13px">${r.players.length} / ${r.max}</span></div>
     <div class="pad col" style="gap:8px">${seats.join('')}</div>
     <div class="pad" style="padding-top:14px;padding-bottom:8px;font-weight:800;font-size:15px">${t('settings')}</div>
@@ -591,6 +696,7 @@ function gameView() {
     </div>
     <div class="g-players" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${players}</div>
     <div class="board-wrap th-${boardTheme()} ${premium() ? 'prem' : ''}"><div class="board">${cells}${centerHtml(g)}<div class="tokens"></div></div></div>
+    ${chatRowHtml()}
     <div class="g-log">${S.log.map((l) => `<div>${l}</div>`).join('') || '&nbsp;'}</div>
     <div style="flex:1"></div>
     <div class="g-actions">
@@ -1131,6 +1237,7 @@ function render() {
     if (S.modal && !(inGame && S.modal.type === 'daily')) html += modalHtml();
   }
   if (!S.conn && S.everConnected) html += `<div class="conn">${t('reconnect')}</div>`;
+  if (S.chat.open && (!S.room || (S.room.status === 'over' && S.game?.phase === 'over'))) chatClose();
   const scrollY = window.scrollY;
   $app.innerHTML = html;
   window.scrollY !== scrollY && window.scrollTo(0, scrollY);
@@ -1273,6 +1380,7 @@ $app.addEventListener('click', (ev) => {
       if (!S.room) S.screen = 'shop';
       return render();
     case 'closeModal': S.modal = null; return render();
+    case 'chatOpen': haptic(); return S.chat.open ? chatClose() : chatOpen();
     // admin
     case 'openAdmin': S.screen = 'admin'; adm('stats'); return render();
     case 'admTab': {

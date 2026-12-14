@@ -382,3 +382,39 @@ html[data-vip="1"] .badge-vip{box-shadow:0 0 8px rgba(245,185,66,.5)}
 .imgsrc{position:absolute;top:4px;left:4px;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:#0008}
 .imgsrc.admin{background:var(--green);color:#04221A}.imgsrc.none{background:#E5484D}
 .token.me{width:24px;height:29px;margin:-25px 0 0 -12px;border:0}
+
+/* ================= chat ================= */
+.chat-row{display:flex;align-items:center;gap:8px;padding:8px 12px 0}
+.pad .chat-row{padding:0}
+.chat-last{flex:1;min-width:0;height:36px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:12px;text-align:left;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-fab{position:relative;flex:none;width:44px;height:36px;border-radius:12px;background:var(--blue);color:#04131C;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(42,171,238,.35)}
+.chat-fab.open{background:var(--gold);color:var(--gold-ink)}
+.cbadge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg);animation:pop .2s}
+.cbadge[hidden]{display:none}
+.chatp{position:fixed;z-index:45;top:50vh;top:50dvh;bottom:40px;left:max(10px,calc(50% - 230px));right:max(10px,calc(50% - 230px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03);overflow:hidden;transform:translateY(24px);opacity:0;transition:transform .22s cubic-bezier(.2,1.2,.4,1),opacity .18s}
+.chatp.on{transform:none;opacity:1}
+.chatp[hidden]{display:none}
+.chath{display:flex;align-items:center;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.chatlist{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
+.cempty{margin:auto;color:var(--muted);font-size:13px;text-align:center;padding:10px}
+.cm{display:flex;gap:8px;align-items:flex-end;max-width:88%}
+.cm.cont{margin-top:-3px}
+.cm.me{align-self:flex-end;flex-direction:row-reverse}
+.cav{flex:none;width:28px;height:28px;border-radius:50%;background:var(--mc);color:#0E1324;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px color-mix(in srgb,var(--mc) 35%,transparent)}
+.cav.ghost{background:none;box-shadow:none}
+.cb{min-width:0;display:flex;flex-direction:column}
+.cm.me .cb{align-items:flex-end}
+.cnm{font-size:12px;font-weight:800;color:var(--mc);margin:0 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cyou{color:var(--muted);font-weight:700}
+.ct{background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--mc);border-radius:4px 14px 14px 14px;padding:7px 10px 5px;font-size:14px;line-height:1.35;word-wrap:break-word;overflow-wrap:anywhere}
+.cm.me .ct{background:color-mix(in srgb,var(--mc) 22%,var(--card2));border-left:1px solid var(--line);border-right:3px solid var(--mc);border-radius:14px 4px 14px 14px}
+.ct time{display:inline-block;margin-left:8px;font-size:10px;color:var(--muted);vertical-align:bottom;float:right;margin-top:4px}
+.chatquick{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 0;scrollbar-width:none}
+.chatquick::-webkit-scrollbar{display:none}
+.chatquick button{flex:none;height:30px;padding:0 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:12px;font-weight:700}
+.chatin{display:flex;gap:8px;padding:8px 10px 10px}
+.chatin input{flex:1;min-width:0;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:0 14px;font-size:15px;user-select:text;-webkit-user-select:text}
+.chatin input:focus{outline:none;border-color:var(--blue)}
+.chatin button{width:46px;height:42px;border-radius:14px;background:var(--blue);color:#04131C;display:flex;align-items:center;justify-content:center}
+.g-pl .bubble.txt{font-size:11px;font-weight:700;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:#F2F4FA;color:#0E1324;padding:5px 9px;border-radius:12px;top:auto;bottom:-30px;box-shadow:0 4px 12px rgba(0,0,0,.4);animation:chatB 3.5s forwards;z-index:8}
+@keyframes chatB{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}8%{opacity:1;transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
