@@ -328,6 +328,11 @@ export class Game {
       if (!this.trade || this.trade.from !== pi) return { err: 'no_trade' };
       this.endTrade('cancel'); return { ok: true };
     }
+    // o'z joylarini boshqarish (yangilash, garov) — istalgan payt, auksiondan tashqari
+    if (pi !== this.turn && ['build', 'sellHouse', 'mortgage', 'unmortgage'].includes(a)) {
+      if (this.phase === 'auction') return { err: 'phase' };
+      return this[a](pi, arg);
+    }
     if (pi !== this.turn) return { err: 'not_your_turn' };
     p.timeouts = 0;
     if (!p.isBot) p.auto = false;

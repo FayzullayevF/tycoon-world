@@ -688,7 +688,13 @@ function roomView() {
     <div class="pad" style="padding-top:14px;padding-bottom:8px;font-weight:800;font-size:15px">${t('settings')}</div>
     <div class="pad"><div class="card">
       <div class="kv"><span class="muted">${t('startMoney')}</span><b>1 500</b></div>
-      <div class="kv"><span class="muted">${t('gameTime')}</span><b>20 ${t('min')}</b></div>
+      <div class="kv" style="flex-direction:column;gap:10px;align-items:stretch"><div class="row" style="justify-content:space-between"><span class="muted">${t('gameTime')}</span><b>${r.minutes || 20} ${t('min')}</b></div>
+        ${r.quick ? '' : `<div class="mins">${[5, 10, 15, 20, 25, 30].map((m) => {
+          const votes = Object.entries(r.votes || {}).filter(([, v]) => v === m).length;
+          const mine = !host && r.votes?.[S.me.id] === m;
+          return `<button class="minb ${(r.minutes || 20) === m ? 'on' : ''} ${mine ? 'voted' : ''}" data-act="setMinutes" data-m="${m}">${m}${votes ? `<i>${'👍'.repeat(Math.min(votes, 3))}</i>` : ''}</button>`;
+        }).join('')}</div>
+        <div class="muted" style="font-size:11px">${host ? t('minHost') : t('minVote')}${(r.minutes || 20) <= 10 ? ' · ' + t('minShort') : ''}</div>`}</div>
       <div class="kv"><span class="muted">${t('turnTime')}</span><b>30 ${t('sec')}</b></div>
     </div></div>
     <div style="flex:1"></div>
@@ -878,7 +884,7 @@ function rentOf(g, idx, housesOverride) {
 function propControls(idx) {
   const g = S.game, mi = myIdx(), me = g.players[mi], map = mapById(g.mapId);
   const c = BOARD[idx], pr = g.props[idx];
-  const turnOk = isMyTurn() && ['roll', 'buy', 'end'].includes(g.phase);
+  const turnOk = ['roll', 'buy', 'end'].includes(g.phase) && !me.bankrupt;
   const group = c.kind === 'prop' ? BOARD.map((cc, i) => (cc.kind === 'prop' && cc.g === c.g ? i : -1)).filter((i) => i >= 0) : [];
   const ownsAll = c.kind === 'prop' && group.every((i) => g.props[i]?.owner === mi);
   const groupHouses = group.some((i) => g.props[i]?.houses > 0);
@@ -925,9 +931,13 @@ function assetsSheet() {
 function cellSheet(idx) {
   const c = BOARD[idx];
   if (c.kind !== 'prop' && c.kind !== 'rail') return '';
-  const mineHere = S.game.props[idx]?.owner === myIdx();
+  const pr = S.game.props[idx];
+  const mineHere = pr?.owner === myIdx();
+  const other = pr && !mineHere && !pr.houses && !S.game.players[myIdx()]?.bankrupt;
   return `<div class="overlay center-modal" data-overlay="close"><div class="sheet">${propCard(idx, S.game)}
     ${mineHere ? propControls(idx) : ''}
+    ${other ? `<button class="btn gold" data-act="offerBuy" data-c="${idx}">🤝 ${t('offerBuy', { p: esc(S.game.players[pr.owner].name) })}</button>` : ''}
+    ${pr && !mineHere && pr.houses ? `<div class="pnote">${t('noTradeHouses')}</div>` : ''}
     <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
 }
 
@@ -1625,7 +1635,16 @@ function render() {
   if (!S.conn && S.everConnected) html += `<div class="conn">${t('reconnect')}</div>`;
   if (S.chat.open && (!S.room || (S.room.status === 'over' && S.game?.phase === 'over'))) chatClose();
   const scrollY = window.scrollY;
+  // Ochiq oyna har yangilanishda qaytadan "sakramasin": oldingi render'dagi oynalar animatsiyasiz qoladi
+  const ovKey = (el) => (el.dataset.overlay || '') + '|' + (el.querySelector('.sheet')?.className || '') + '|' + (el.querySelector('b')?.textContent || '');
+  const prevOv = new Set([...$app.querySelectorAll('.overlay')].map(ovKey));
+  const sheetScroll = [...$app.querySelectorAll('.overlay .sheet, .overlay .tcells, .hlist')].map((el) => el.scrollTop);
   $app.innerHTML = html;
+  const newOv = [...$app.querySelectorAll('.overlay')];
+  newOv.forEach((el) => { if (prevOv.has(ovKey(el))) el.classList.add('still'); });
+  if (newOv.length && newOv.every((el) => el.classList.contains('still'))) {
+    [...$app.querySelectorAll('.overlay .sheet, .overlay .tcells, .hlist')].forEach((el, i) => { if (sheetScroll[i]) el.scrollTop = sheetScroll[i]; });
+  }
   window.scrollY !== scrollY && window.scrollTo(0, scrollY);
   if (S.game && document.querySelector('.tokens')) {
     const layer = document.querySelector('.tokens');
@@ -1768,6 +1787,13 @@ $app.addEventListener('click', (ev) => {
     case 'openBuy': S.sheet = { type: 'buy' }; return render();
     case 'react': S.sheet = { type: 'react' }; return render();
     case 'closeSheet': S.sheet = null; return render();
+    case 'setMinutes': haptic(); return send({ t: 'setMinutes', m: Number(d.m) });
+    case 'offerBuy': {
+      const g = S.game, c = Number(d.c), owner = g.props[c]?.owner;
+      if (owner == null) return;
+      S.tb = { to: owner, give: { money: Math.min(g.players[myIdx()].money, Math.ceil(BOARD[c].price * 1.2 / 50) * 50), cells: [] }, want: { money: 0, cells: [c] }, counter: false };
+      S.sheet = { type: 'trade' }; return render();
+    }
     case 'tradeOpen': {
       const g = S.game; if (!g) return;
       if (g.trade?.to === myIdx()) { S.tradeHide = null; S.sheet = null; return render(); }

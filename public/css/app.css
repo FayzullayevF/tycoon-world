@@ -528,3 +528,11 @@ html[data-vip-user="1"] .badge-vip{box-shadow:0 0 8px rgba(245,185,66,.5)}
 .adlink .btn{width:auto;height:34px;padding:0 12px}
 .adst{margin-top:8px}
 .adst .astat span{font-size:10px}
+
+/* v7: yangilanishda oyna qayta animatsiya qilmasin (lip-lip) */
+.overlay.still,.overlay.still .sheet{animation:none!important}
+.mins{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.minb{position:relative;height:40px;border-radius:12px;background:var(--card2);border:1.5px solid var(--line);color:var(--text);font-weight:800;font-size:15px}
+.minb.on{background:var(--gold);border-color:var(--gold);color:#1A0E02}
+.minb.voted{border-color:var(--gold)}
+.minb i{position:absolute;top:-9px;right:-4px;font-style:normal;font-size:10px}

@@ -20,6 +20,7 @@ const REF_BONUS = 100;
 
 const RATING = { 2: [20, -15], 3: [25, 5, -15], 4: [25, 10, -10, -20] };
 const DIAMONDS = [20, 10, 5, 5, 5, 5];
+const GAME_MINUTES = [5, 10, 15, 20, 25, 30];
 
 export class Hub {
   constructor({ store, payments, adminUsernames = [], adminIds = [], prices = { m1: 69, m3: 199 }, links = () => ({}) }) {
@@ -188,6 +189,7 @@ export class Hub {
       case 'addBot': return this.addBot(id);
       case 'kick': return this.kick(id, msg.id);
       case 'setMap': return this.setMap(id, msg.mapId);
+      case 'setMinutes': return this.setMinutes(id, msg.m);
       case 'start': return this.startRoom(id);
       case 'rematch': return this.rematch(id);
       case 'act': return this.act(id, msg.a, msg.cell, msg.arg);
@@ -400,7 +402,7 @@ export class Hub {
     if (!this.canUseMap(u, mapId)) mapId = 'uz';
     this.leaveRoom(id);
     const room = { code: this.newCode(), hostId: id, mapId, players: [this.seat(u)], status: 'lobby', game: null,
-      quick: !!opts.quick, max: this.isVip(u) ? 6 : 4, botAt: 0, reactAt: {}, createdAt: Date.now() };
+      quick: !!opts.quick, max: this.isVip(u) ? 6 : 4, botAt: 0, reactAt: {}, createdAt: Date.now(), minutes: 20, votes: {} };
     this.rooms.set(room.code, room);
     this.userRoom.set(id, room.code);
     this.sendRoom(room);
@@ -415,7 +417,7 @@ export class Hub {
     const vip = this.isVip(u);
     const mapId = 'uz';
     const room = { code: this.newCode(), hostId: u.id, mapId, players: [], status: 'lobby', game: null,
-      quick: false, max: vip ? 6 : 4, botAt: 0, reactAt: {}, createdAt: Date.now(),
+      quick: false, max: vip ? 6 : 4, botAt: 0, reactAt: {}, createdAt: Date.now(), minutes: 20, votes: {},
       group: { chatId: chat.id, title: chat.title || '', lang: tgUser.lang, msgId: null, by: u.name, vip } };
     this.rooms.set(room.code, room);
     return room;
@@ -500,6 +502,16 @@ export class Hub {
     this.sendRoom(room);
   }
 
+  // O'yin vaqti: xona egasi tanlaydi, boshqalar o'z variantiga ovoz beradi
+  setMinutes(id, m) {
+    const room = this.rooms.get(this.userRoom.get(id));
+    m = Number(m);
+    if (!room || room.status !== 'lobby' || room.quick || !GAME_MINUTES.includes(m)) return;
+    if (room.hostId === id) room.minutes = m;
+    else room.votes[id] = m;
+    this.sendRoom(room);
+  }
+
   joinQueue(id, mapId) {
     const u = this.clients.get(id)?.user;
     if (!u) return;
@@ -556,6 +568,7 @@ export class Hub {
     }
     room.game = new Game({
       mapId: room.mapId,
+      durationMs: (room.minutes || 20) * 60_000,
       players: room.players.map((p) => ({ id: p.id, name: p.name, color: PLAYER_COLORS[colorOf.get(p.id)], skin: p.skin, dice: p.dice, vip: p.vip, isBot: p.isBot })),
     });
     this.applyBoosters(room).catch((e) => console.error('[boost]', e.message));
@@ -735,8 +748,10 @@ export class Hub {
       if (p.isBot) continue;
       // Admin to'xtatgan o'yin reytingga ta'sir qilmaydi
       const dr = g.result.reason === 'admin' ? 0 : table[Math.min(r.place - 1, table.length - 1)];
-      const dd = DIAMONDS[r.place - 1] ?? 5;
-      const wp = (WEEKLY_POINTS[r.place - 1] ?? 2) * (humans > 1 ? 2 : 1); // odamlar bilan o'ynasa ikki baravar
+      // qisqa o'yinlarda olmos va haftalik ochko kamroq (5 daq — yarmi, 10 daq — 75%)
+      const short = (room.minutes || 20) <= 5 ? 0.5 : (room.minutes || 20) <= 10 ? 0.75 : 1;
+      const dd = Math.max(1, Math.round((DIAMONDS[r.place - 1] ?? 5) * short));
+      const wp = Math.max(1, Math.round((WEEKLY_POINTS[r.place - 1] ?? 2) * (humans > 1 ? 2 : 1) * short)); // odamlar bilan o'ynasa ikki baravar
       rewards[p.id] = { rating: dr, diamonds: dd, weekly: wp };
       try {
         const u = await this.store.get(p.id);
@@ -777,6 +792,7 @@ export class Hub {
   roomPublic(room) {
     return {
       code: room.code, hostId: room.hostId, mapId: room.mapId, status: room.status, quick: room.quick, max: room.max,
+      minutes: room.minutes || 20, votes: Object.fromEntries(Object.entries(room.votes || {}).filter(([k]) => room.players.some((p) => p.id === k))),
       players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, vip: p.vip, rating: p.rating, skin: p.skin, photo_url: p.photo_url })),
     };
   }
