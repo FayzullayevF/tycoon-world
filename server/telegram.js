@@ -2,10 +2,16 @@ import { MAPS } from './maps.js';
 // Telegram bot: /start xabari, Mini App tugmasi, Stars to'lovlari (long polling — webhook sozlash shart emas)
 
 // Stars bilan sotiladigan narsalar: barcha o'yinlar uchun umumiy olmos to'plamlari va o'yinlarning maxsus to'plamlari
+const GEM_T = {
+  uz: (n) => `${n} olmos`, ru: (n) => `${n} алмазов`, en: (n) => `${n} diamonds`,
+};
+const gemTitle = (n) => ({ uz: GEM_T.uz(n), ru: GEM_T.ru(n), en: GEM_T.en(n) });
+// Stars bilan sotiladigan narsalar: barcha o'yinlar uchun umumiy olmos to'plamlari va o'yinlarning maxsus to'plamlari.
+// Hammasining narxi (va olmos to'plamlarida olmos soni ham) admin panelidan jonli o'zgartiriladi.
 export const STAR_PACKS = [
-  { id: 'g150', stars: 25, diamonds: 150, title: { uz: '150 olmos', ru: '150 алмазов', en: '150 diamonds' } },
-  { id: 'g700', stars: 99, diamonds: 700, title: { uz: '700 olmos (+17%)', ru: '700 алмазов (+17%)', en: '700 diamonds (+17%)' } },
-  { id: 'g2000', stars: 249, diamonds: 2000, title: { uz: '2000 olmos (+33%)', ru: '2000 алмазов (+33%)', en: '2000 diamonds (+33%)' } },
+  { id: 'd1', stars: 15, diamonds: 150, gem: true },
+  { id: 'd2', stars: 25, diamonds: 300, gem: true },
+  { id: 'd3', stars: 35, diamonds: 500, gem: true },
   { id: 'durak_royal', game: 'durak', stars: 39, diamonds: 300, durak: { back: 'royal', table: 'royal' },
     title: { uz: "👑 Qirollik to'plami (Durak)", ru: '👑 Королевский набор (Дурак)', en: '👑 Royal pack (Durak)' },
     desc: { uz: "Qirollik kartalari + qirollik stoli + 300 olmos", ru: 'Королевские карты + королевский стол + 300 алмазов', en: 'Royal card backs + royal table + 300 diamonds' } },
@@ -13,19 +19,51 @@ export const STAR_PACKS = [
     title: { uz: "⚓ Admiral to'plami", ru: '⚓ Набор адмирала', en: '⚓ Admiral pack' },
     desc: { uz: "Admiral kemalari + 5 bomba, 5 radar, 5 torpeda (Dengiz Jangi+)", ru: 'Корабли адмирала + 5 бомб, 5 радаров, 5 торпед (Морской бой+)', en: 'Admiral ships + 5 bombs, 5 radars, 5 torpedoes (Sea Battle+)' } },
 ];
+for (const p of STAR_PACKS) if (p.gem) p.title = gemTitle(p.diamonds);
+// O'zi xohlagan miqdor: minimum `min` olmos, har 100 olmos = `per100` ⭐ (yuqoriga yaxlitlanadi)
+export const CUSTOM_GEMS = { min: 100, per100: 10, max: 100000 };
+export const customStars = (n) => Math.max(1, Math.ceil((n * CUSTOM_GEMS.per100) / 100));
+// Eski to'lov havolalari (oldingi narxlar) hali ham ishlashi uchun — do'konda ko'rinmaydi
+const LEGACY = {
+  g150: { diamonds: 150, title: gemTitle(150) }, g700: { diamonds: 700, title: gemTitle(700) }, g2000: { diamonds: 2000, title: gemTitle(2000) },
+};
+export function publicPacks() {
+  return STAR_PACKS.map(({ id, game, stars, diamonds, gem, title }) => ({ id, game, stars, diamonds, gem, title }));
+}
+export function priceState() {
+  return { m1: PLANS.m1.stars, m3: PLANS.m3.stars, packs: Object.fromEntries(STAR_PACKS.map((p) => [p.id, p.stars])),
+    gems: Object.fromEntries(STAR_PACKS.filter((p) => p.gem).map((p) => [p.id, p.diamonds])), custom: { min: CUSTOM_GEMS.min, per100: CUSTOM_GEMS.per100 } };
+}
 // Admin panelidan narxlarni jonli o'zgartirish (server qayta ishga tushmaydi)
 export function setStarPrices(pr = {}) {
   const ok = (n) => Number.isInteger(n) && n >= 1 && n <= 100000;
   if (ok(pr.m1)) PLANS.m1.stars = pr.m1;
   if (ok(pr.m3)) PLANS.m3.stars = pr.m3;
-  for (const p of STAR_PACKS) if (ok(pr.packs?.[p.id])) p.stars = pr.packs[p.id];
-  return { m1: PLANS.m1.stars, m3: PLANS.m3.stars, packs: Object.fromEntries(STAR_PACKS.map((p) => [p.id, p.stars])) };
+  for (const p of STAR_PACKS) {
+    if (ok(pr.packs?.[p.id])) p.stars = pr.packs[p.id];
+    if (p.gem && ok(pr.gems?.[p.id])) { p.diamonds = pr.gems[p.id]; p.title = gemTitle(p.diamonds); }
+  }
+  if (ok(pr.custom?.min)) CUSTOM_GEMS.min = Math.min(pr.custom.min, CUSTOM_GEMS.max);
+  if (ok(pr.custom?.per100)) CUSTOM_GEMS.per100 = pr.custom.per100;
+  return priceState();
 }
 const PLANS = {
   m1: { stars: Number(process.env.VIP_PRICE_1M || 69), days: 30, subscription: true },
   m3: { stars: Number(process.env.VIP_PRICE_3M || 199), days: 90, subscription: false },
-  ...Object.fromEntries(STAR_PACKS.map((p) => [p.id, p])),
 };
+// plan nomidan narsani topish: VIP, to'plam, "gc<n>" (o'zi kiritgan olmos) yoki eski to'plam
+function planOf(plan, forPay = false) {
+  if (PLANS[plan]) return PLANS[plan];
+  const pk = STAR_PACKS.find((p) => p.id === plan);
+  if (pk) return pk;
+  const m = /^gc(\d{1,6})$/.exec(plan || '');
+  if (m) {
+    const n = Number(m[1]);
+    if (forPay ? n >= 1 && n <= CUSTOM_GEMS.max : n >= CUSTOM_GEMS.min && n <= CUSTOM_GEMS.max) return { diamonds: n, stars: customStars(n), title: gemTitle(n) };
+    return null;
+  }
+  return forPay ? LEGACY[plan] || null : null;
+}
 
 const TEXT = {
   uz: {
@@ -392,7 +430,7 @@ export class TelegramBot {
   }
 
   async invoiceLink(userId, plan) {
-    const p = PLANS[plan];
+    const p = planOf(plan);
     if (!p) throw new Error('plan');
     const u = await this.store.get(userId);
     const t = tr(u?.lang);
@@ -410,7 +448,7 @@ export class TelegramBot {
   async onPaid(m) {
     const sp = m.successful_payment;
     const [, plan, userId] = String(sp.invoice_payload).split(':');
-    const p = PLANS[plan];
+    const p = planOf(plan, true);
     if (!p || !userId) return;
     const fresh = await this.store.addPayment(sp.telegram_payment_charge_id, userId, plan, sp.total_amount);
     if (!fresh) return; // takroriy xabar

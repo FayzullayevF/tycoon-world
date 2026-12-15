@@ -137,9 +137,9 @@ try {
   b.send({ t: 'top', by: 'weekly' }); await sleep(200);
   assert(b.last.top.by === 'weekly' && b.last.top.list.length >= 1, 'weekly top');
   // narxlarni admin o'zgartiradi — hamma userlarga darhol yetib boradi
-  adm.send({ t: 'admin', op: 'setPrices', m1: 10, m3: 25, packs: { g150: 30 } }); await sleep(300);
-  assert(adm.last.admin.prices?.m1 === 10 && b.last.prices?.prices?.m1 === 10 && b.last.prices.packs.find((p) => p.id === 'g150').stars === 30, 'narxlar jonli yangilandi');
-  adm.send({ t: 'admin', op: 'setPrices', m1: 69, m3: 199, packs: { g150: 25 } }); await sleep(200);
+  adm.send({ t: 'admin', op: 'setPrices', m1: 10, m3: 25, packs: { d1: 30 }, gems: { d1: 160 }, custom: { min: 120, per100: 9 } }); await sleep(300);
+  assert(adm.last.admin.prices?.m1 === 10 && b.last.prices?.prices?.m1 === 10 && b.last.prices.packs.find((p) => p.id === 'd1').stars === 30 && b.last.prices.packs.find((p) => p.id === 'd1').diamonds === 160 && b.last.prices.prices.custom.min === 120, 'narxlar jonli yangilandi');
+  adm.send({ t: 'admin', op: 'setPrices', m1: 69, m3: 199, packs: { d1: 15 }, gems: { d1: 150 }, custom: { min: 100, per100: 10 } }); await sleep(200);
   // reklama havolasi
   adm.send({ t: 'admin', op: 'adCreate', name: 'Kanal 1', cost: 100 }); await sleep(250);
   const ad = adm.last.admin.ads?.[0];

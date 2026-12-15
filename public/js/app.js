@@ -1259,31 +1259,45 @@ function shopItems(kind) {
   }).join('')}</div>`;
 }
 
+// Olmos to'plamlari + o'zi kiritadigan miqdor (barcha do'konlarda bir xil)
+function gemsHtml() {
+  const cu = S.prices?.custom || { min: 100, per100: 10 };
+  const base = (n) => (n * cu.per100) / 100;
+  const packs = (S.packs || []).filter((p) => p.gem);
+  const n = S.gemN ?? cu.min;
+  const stars = Math.max(1, Math.ceil((Math.max(n, 0) * cu.per100) / 100));
+  return `<div class="pnote">💎 ${t('gemsNote')}</div>
+    <div class="gemgrid">${packs.map((p) => {
+      const bonus = Math.round((base(p.diamonds) / p.stars - 1) * 100);
+      return `<button class="gempack" data-vip="${p.id}">${bonus > 0 ? `<span class="gbonus">+${bonus}%</span>` : ''}<span class="gico">💎</span><b>${fmt(p.diamonds)}</b><span class="gstar">⭐ ${p.stars}</span></button>`;
+    }).join('')}</div>
+    <div class="gemcustom"><b>✍️ ${t('gemsCustom')}</b>
+      <div class="row" style="gap:8px;margin-top:8px"><input class="ain grow" id="gemN" type="number" inputmode="numeric" min="${cu.min}" step="10" placeholder="${esc(t('gemsPh'))}" value="${n}">
+        <button class="btn gold" style="width:auto;padding:0 16px" data-act="buyGems">⭐ <span id="gemStars">${stars}</span></button></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">${t('gemsMin', { n: cu.min, s: cu.per100 })}</div></div>`;
+}
+
 function shopView() {
   const me = S.me;
-  const tabs = [['vip', '👑 ' + t('tabVip')], ['skin', t('tabSkins')], ['dice', t('tabDice')], ['theme', t('tabThemes')], ['booster', t('tabBoost')], ['gems', '💎 ' + t('gemsTab')]];
+  const old = { skin: 1, dice: 1, theme: 1, booster: 1 };
+  if (old[S.shopTab]) { S.shopSub = S.shopTab; S.shopTab = 'tycoon'; }
+  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')]];
   const tab = tabs.some(([k]) => k === S.shopTab) ? S.shopTab : 'vip';
   let body = '';
   if (tab === 'vip') {
     const vipLine = me.admin ? t('vipForever') : me.vip ? t('vipActive', { d: new Date(me.vip_until).toLocaleDateString() }) : '';
-    body = `<div class="vip-card">
-      <div class="row" style="gap:8px">${ICON.crown}<span style="font-family:Unbounded,sans-serif;font-weight:800;font-size:18px">${t('vipTitle')}</span></div>
-      <div class="col" style="margin-top:12px;gap:7px;font-size:13px;color:#DCD4F2"><div><b style="color:var(--gold)">${t('vipF5')}</b></div><div>${t('vipF1')} · ${t('ownedAll')}</div><div>${t('vipF2')}</div><div>${t('vipF3')}</div><div>${t('vipF4')}</div><div>— ${t('vipMoreSpins')} · ${t('dailyTitle')} ×2</div></div>
-      <button class="btn ghost" style="margin-top:12px;height:42px;border-color:var(--vip-line);font-size:13px" data-act="premiumPreview">${t('premiumPreview')}</button>
-      ${vipLine ? `<div style="margin-top:12px;font-weight:800;color:var(--gold)">${vipLine}</div>` : ''}
-      ${me.admin ? '' : `<div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button class="btn" style="height:64px;flex-direction:column;gap:0;background:#1A1430;border-color:var(--vip-line)" data-vip="m1"><span>${S.prices.m1} ⭐</span><span style="font-size:11px;color:#B9AEDB">${t('month1')}</span></button>
-        <button class="btn gold" style="height:64px;flex-direction:column;gap:0" data-vip="m3"><span>${S.prices.m3} ⭐</span><span style="font-size:11px">${t('month3')}</span></button>
-      </div>`}
-    </div>
+    body = `${vipLine ? `<div class="pnote" style="color:var(--gold);font-weight:800">${vipLine}</div>` : ''}${vipAllHtml(null, true)}
     ${me.admin ? '' : `<div class="row" style="margin:18px 0 10px"><b class="grow">${t('vipForDiamonds')}</b></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${(S.catalog?.vipday || []).map((v) => `<button class="card col" style="padding:14px;gap:6px;align-items:center;color:inherit" data-act="buyItem" data-kind="vipday" data-id="${v.id}" ${me.diamonds < v.price ? 'disabled' : ''}>
       <span style="font-size:26px">👑</span><b>${t('vipDays', { d: v.days })}</b><span class="pill" style="font-size:13px">💎 ${v.price}</span></button>`).join('')}</div>`}`;
   } else if (tab === 'gems') {
-    body = `<div class="pnote">💎 ${t('gemsNote')}</div>
-      <div class="col" style="gap:10px;margin-top:10px">${(S.packs || []).filter((p) => p.diamonds && !p.game).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${esc(p.title[getLang()] || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('')}</div>`;
-  } else if (tab === 'booster') {
-    body = `<div class="col" style="gap:10px">${(S.catalog?.booster || []).map((b) => {
+    body = gemsHtml();
+  } else if (tab === 'tycoon') {
+    const subs = [['skin', t('tabSkins')], ['dice', t('tabDice')], ['theme', t('tabThemes')], ['booster', t('tabBoost')]];
+    const sub = subs.some(([k]) => k === S.shopSub) ? S.shopSub : 'skin';
+    let inner;
+    if (sub === 'booster') {
+      inner = `<div class="col" style="gap:10px">${(S.catalog?.booster || []).map((b) => {
       const n = me.inv?.[b.id] || 0;
       const on = me.equip?.[b.id];
       return `<div class="card" style="padding:14px"><div class="row">${itemPreview('booster', b.id)}<div class="grow"><b>${t('boostN.' + b.id)}</b>
@@ -1291,10 +1305,14 @@ function shopView() {
         <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm grow ${on ? 'green' : ''}" data-act="equip" data-id="${b.id}" data-on="${on ? 0 : 1}">${on ? t('equipOn') : t('equipOff')}</button>
         <button class="btn sm buybtn" data-act="buyItem" data-kind="booster" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>+1 · 💎 ${b.price}</button></div></div>`;
     }).join('')}</div>`;
-  } else body = shopItems(tab);
+    } else inner = shopItems(sub);
+    body = `<div class="chips sub">${subs.map(([k, l]) => `<button class="chip ${sub === k ? 'on' : ''}" data-act="shopSub" data-tab="${k}">${l}</button>`).join('')}</div><div style="margin-top:12px">${inner}</div>`;
+  } else if (tab === 'durak') body = Dk.shopBody();
+  else body = Sea.shopBody();
   return `<div class="screen">
     <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('shop')}</h1>${diamondPill()}</div>
-    <div class="pad chips" style="margin-top:12px">${tabs.map(([k, l]) => `<button class="chip ${tab === k ? 'on' : ''}" data-act="shopTab" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div class="pad muted" style="font-size:12px;margin-top:2px">${t('shopAll')}</div>
+    <div class="pad chips" style="margin-top:10px">${tabs.map(([k, l]) => `<button class="chip ${tab === k ? 'on' : ''}" data-act="shopTab" data-tab="${k}">${l}</button>`).join('')}</div>
     <div class="pad" style="margin-top:14px">${body}</div>
     <div style="flex:1;min-height:16px"></div>
   </div>${nav('shop')}`;
@@ -1571,7 +1589,7 @@ function modalHtml() {
 }
 
 // Umumiy VIP oynasi: avval foydalanuvchi ochmoqchi bo'lgan o'yin, keyin qolgan o'yinlar va umumiy imtiyozlar
-function vipAllHtml(game) {
+function vipAllHtml(game, inline = false) {
   const map = mapById('uz');
   const tPrev = `<div class="vprev">${[16, 13, 22].map((i) => `<i style="background-image:url(${imgUrl(map.id, i, 's')})"><span>${esc(cellName(map, i))}</span></i>`).join('')}</div>`;
   const dPrev = `<div class="vprev cards">${Dk.vipCardsPreview()}</div>`;
@@ -1582,15 +1600,15 @@ function vipAllHtml(game) {
     durak: ['🃏', Dk.dkT('name'), dPrev, 'vipD'],
     sea: ['⚓', Sea.seaT('sea'), sPrev, 'vipS'],
   };
-  const order = [game, ...['tycoon', 'durak', 'sea'].filter((g) => g !== game)];
+  const order = game ? [game, ...['tycoon', 'durak', 'sea'].filter((g) => g !== game)] : ['tycoon', 'durak', 'sea'];
   const card = (g, here) => { const [ic, nm, prev, k] = sec[g]; return `<div class="vsec ${here ? 'here' : ''}">${here ? `<span class="vhere">${t('vipHere')}</span>` : ''}<b>${ic} ${esc(nm)}</b>${prev}${list(k)}</div>`; };
-  return `<div class="vipall">
+  return `<div class="vipall${inline ? ' inline' : ''}">
     <div class="vtitle">${t('vipAllT')}</div><div class="muted" style="font-size:13px;text-align:center">${t('vipAllS')}</div>
-    <div class="vsecs">${order.map((g, i) => card(g, i === 0)).join('')}
+    <div class="vsecs">${order.map((g, i) => card(g, !!game && i === 0)).join('')}
       <div class="vsec"><b>✨ ${t('vipGeneral')}</b>${list('vipG')}</div></div>
-    ${S.me.vip ? `<div class="pnote" style="text-align:center">${t('vipActiveAll')}</div><button class="btn" data-act="closeModal">OK</button>`
+    ${S.me.vip ? `<div class="pnote" style="text-align:center">${t('vipActiveAll')}</div>${inline ? '' : '<button class="btn" data-act="closeModal">OK</button>'}`
       : `<div class="vbuy"><button class="btn gold" data-vip="m1">${t('vipBuy1', { n: S.prices.m1 })}</button><button class="btn vip3" data-vip="m3">${t('vipBuy3', { n: S.prices.m3 })}</button></div>
-         <button class="btn ghost" data-act="closeModal">${t('close')}</button>`}
+         ${inline ? '' : `<button class="btn ghost" data-act="closeModal">${t('close')}</button>`}`}
   </div>`;
 }
 
@@ -1701,8 +1719,15 @@ function adminView() {
       <div class="asec">👑 VIP</div>
       <div class="prow"><span class="grow">VIP · 1 oy (obuna)</span>${inp('pr_m1', P.m1)}<b>⭐</b></div>
       <div class="prow"><span class="grow">VIP · 3 oy</span>${inp('pr_m3', P.m3)}<b>⭐</b></div>
-      <div class="asec">💎 To'plamlar</div>
-      ${packs.map((p) => `<div class="prow"><span class="grow">${esc(p.title)}</span>${inp('pr_' + p.id, p.stars)}<b>⭐</b></div>`).join('')}
+      <div class="asec">💎 Olmos to'plamlari</div>
+      <div class="muted" style="font-size:12px">Har biri uchun: nechta olmos → necha ⭐</div>
+      ${packs.filter((p) => p.gem).map((p, i) => `<div class="prow"><span class="grow">${i + 1}-to'plam</span>${inp('gm_' + p.id, P.gems?.[p.id] ?? p.diamonds)}<b>💎 →</b>${inp('pr_' + p.id, p.stars)}<b>⭐</b></div>`).join('')}
+      <div class="asec">✍️ User o'zi kiritadigan olmos</div>
+      <div class="prow"><span class="grow">Minimum olmos</span>${inp('cu_min', P.custom?.min ?? 100)}<b>💎</b></div>
+      <div class="prow"><span class="grow">Har 100 olmos narxi</span>${inp('cu_per100', P.custom?.per100 ?? 10)}<b>⭐</b></div>
+      <div class="muted" style="font-size:12px">Masalan: 250 olmos = ${Math.ceil(250 * (P.custom?.per100 ?? 10) / 100)} ⭐ (yuqoriga yaxlitlanadi)</div>
+      <div class="asec">🎁 O'yin to'plamlari</div>
+      ${packs.filter((p) => !p.gem).map((p) => `<div class="prow"><span class="grow">${esc(p.title?.uz || p.id)}</span>${inp('pr_' + p.id, p.stars)}<b>⭐</b></div>`).join('')}
       <button class="btn gold" style="margin-top:14px" data-act="admSavePrices">Saqlash</button>
       <div class="muted" style="font-size:11px;margin-top:8px">Eslatma: 1 oylik VIP — Telegram obunasi. Narx o'zgarsa, yangi obuna bo'lganlarga yangi narx qo'llanadi; avval obuna bo'lganlar eski narxda davom etadi (Telegram qoidasi).</div>`;
   } else if (A.tab === 'ads') {
@@ -2002,6 +2027,14 @@ $app.addEventListener('click', (ev) => {
     case 'premiumPreview': S.modal = { type: 'vipAll', game: 'tycoon' }; return render();
     case 'vipAll': S.modal = { type: 'vipAll', game: d.game || 'tycoon' }; S.sheet = null; return render();
     case 'shopTab': S.shopTab = d.tab; return render();
+    case 'shopSub': S.shopSub = d.tab; return render();
+    case 'buyGems': {
+      const cu = S.prices?.custom || { min: 100 };
+      const n = Math.floor(Number(document.getElementById('gemN')?.value));
+      if (!(n >= cu.min) || n > 100000) return toast(t('gemsLow', { n: cu.min }), true);
+      S.gemN = n; haptic('medium');
+      return send({ t: 'buyVip', plan: 'gc' + n });
+    }
     case 'shopGo': S.shopTab = d.tab; S.screen = 'shop'; return render();
     case 'goVipTab': S.shopTab = 'vip'; S.screen = 'shop'; window.scrollTo(0, 0); return render();
     case 'buyItem': haptic(); return send({ t: 'buyItem', kind: d.kind, id: d.id });
@@ -2057,8 +2090,11 @@ $app.addEventListener('click', (ev) => {
     }
     case 'admSavePrices': {
       const v = (id) => Number(document.getElementById(id)?.value);
-      const packs = Object.fromEntries((S.admin.packs || []).map((p) => [p.id, v('pr_' + p.id)]));
-      return ask('Yangi narxlar saqlansinmi? Darhol hamma userlarda o\'zgaradi.', () => adm('setPrices', { m1: v('pr_m1'), m3: v('pr_m3'), packs }));
+      const all = S.admin.packs || [];
+      const packs = Object.fromEntries(all.map((p) => [p.id, v('pr_' + p.id)]));
+      const gems = Object.fromEntries(all.filter((p) => p.gem).map((p) => [p.id, v('gm_' + p.id)]));
+      const custom = { min: v('cu_min'), per100: v('cu_per100') };
+      return ask('Yangi narxlar saqlansinmi? Darhol hamma userlarda o\'zgaradi.', () => adm('setPrices', { m1: v('pr_m1'), m3: v('pr_m3'), packs, gems, custom }));
     }
     case 'adCreate': {
       const name = (document.getElementById('adName')?.value || '').trim(); if (!name) return;
@@ -2128,13 +2164,20 @@ $app.addEventListener('input', (e) => {
   if (e.target.id === 'admQ') S.admin.q = e.target.value;
   if (e.target.id === 'admMsg') S.admin.msg = e.target.value;
   if (e.target.id === 'admBc') S.admin.bc = e.target.value;
+  if (e.target.id === 'gemN') {
+    const cu = S.prices?.custom || { per100: 10 };
+    const n = Math.max(0, Math.floor(Number(e.target.value) || 0));
+    S.gemN = n;
+    const el = document.getElementById('gemStars');
+    if (el) el.textContent = Math.max(1, Math.ceil((n * cu.per100) / 100));
+  }
 });
 $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'admQ') $app.querySelector('[data-act="admSearch"]')?.click(); });
 $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'codeIn') $app.querySelector('[data-act="joinCode"]')?.click(); });
 
 // ---------------- ishga tushirish ----------------
 (function init() {
-  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook };
+  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml };
   Dk.init(ctx);
   Sea.init(ctx);
   if (tg) {

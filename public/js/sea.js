@@ -512,7 +512,7 @@ function skinPreview(id) {
   return `<span class="fs sk-${id} big"><i class="head h"></i><i class="mid h"></i><i class="mid h"></i><i class="tail h"></i></span>`;
 }
 
-function shopView() {
+export function shopBody() {
   const s = st(), me = C.S.me, cat = C.S.seaCat || { skins: [], items: [] };
   const pr = me.sea || { skins: [], inv: {}, skin: 'classic' };
   const tabs = [['skins', T('skins')], ['powers', T('powers')], ['stars', T('stars')]];
@@ -539,13 +539,16 @@ function shopView() {
     const packs = C.S.packs || [];
     const adm = packs.find((p) => p.id === 'sea_admiral');
     body = (adm ? `<div class="sitem admiral">${skinPreview('admiral')}<div class="grow"><b>${T('admiral')}</b><div class="muted" style="font-size:12px">${T('admiralD')}</div></div><button class="btn sm gold" style="width:auto" data-vip="sea_admiral">⭐ ${adm.stars}</button></div>` : '')
-      + `<div class="pnote">💎 ${T('packsNote')}</div>`
-      + packs.filter((p) => p.diamonds && !p.game).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${C.esc(p.title[C.getLang()] || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('');
+      + `<div style="margin-top:6px">${C.gemsHtml()}</div>`;
   }
+  return `<div class="chips">${tabs.map(([k, l]) => `<button class="chip ${s.shopTab === k ? 'on' : ''}" data-sea="shopTab" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div class="col" style="gap:10px;margin-top:12px">${body}</div>`;
+}
+
+function shopView() {
   return `<div class="screen">
     <div class="top-bar"><button class="icon-btn" data-sea="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">🛒 ${T('shop')}</h1>${C.diamondPill()}</div>
-    <div class="pad chips" style="margin-top:6px">${tabs.map(([k, l]) => `<button class="chip ${s.shopTab === k ? 'on' : ''}" data-sea="shopTab" data-tab="${k}">${l}</button>`).join('')}</div>
-    <div class="pad col" style="gap:10px;margin-top:12px">${body}</div>
+    <div class="pad" style="margin-top:6px">${shopBody()}</div>
     <div style="flex:1;min-height:20px"></div></div>`;
 }
 

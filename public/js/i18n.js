@@ -541,6 +541,12 @@ const EXTRA10 = {
     vipBuy1: '1 month · {n} ⭐', vipBuy3: '3 months · {n} ⭐', vipActiveAll: 'VIP is active — everything is unlocked ✨', myRankBar: 'You: #{n} · {r} pts', notRanked: "You're not ranked yet — play a game!", myWeekly: 'This week: {r} pts' },
 };
 for (const l of Object.keys(D)) Object.assign(D[l], EXTRA10[l]);
+const EXTRA11 = {
+  uz: { gemsN: "{n} olmos", gemsCustom: "O'zingiz kiriting", gemsMin: "Kamida {n} olmos · har 100 olmos = {s} ⭐", gemsBuy: "Sotib olish", gemsPh: "Olmos soni", gemsLow: "Kamida {n} olmos kiriting", shopAll: "Bitta do'kon — barcha o'yinlar uchun", shopPacks: "⭐ To'plamlar", shopSub: "Tycoon World buyumlari" },
+  ru: { gemsN: "{n} алмазов", gemsCustom: "Своё количество", gemsMin: "Минимум {n} алмазов · каждые 100 алмазов = {s} ⭐", gemsBuy: "Купить", gemsPh: "Сколько алмазов", gemsLow: "Введите минимум {n} алмазов", shopAll: "Один магазин — для всех игр", shopPacks: "⭐ Наборы", shopSub: "Предметы Tycoon World" },
+  en: { gemsN: "{n} diamonds", gemsCustom: "Enter your own amount", gemsMin: "Minimum {n} diamonds · every 100 diamonds = {s} ⭐", gemsBuy: "Buy", gemsPh: "Number of diamonds", gemsLow: "Enter at least {n} diamonds", shopAll: "One shop for every game", shopPacks: "⭐ Packs", shopSub: "Tycoon World items" },
+};
+for (const l of Object.keys(D)) Object.assign(D[l], EXTRA11[l]);
 
 // Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)
 export const LANGS = [

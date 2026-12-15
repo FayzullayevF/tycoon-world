@@ -972,3 +972,21 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .myrankbar b{font-size:14px}
 .mrpos{font-weight:900;color:var(--gold);font-size:18px}
 .vsecs{padding-top:10px}
+/* v14: umumiy do'kon, olmos to'plamlari */
+.chips.sub{flex-wrap:wrap}
+.chips.sub .chip{height:32px;font-size:12px}
+.gemgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.gempack{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 6px 12px;border-radius:18px;color:inherit;
+  background:linear-gradient(160deg,#25305a,#161c38);border:1px solid #3a4a86;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.gempack:active{transform:scale(.97)}
+.gempack .gico{font-size:30px;filter:drop-shadow(0 0 10px rgba(110,190,255,.55))}
+.gempack b{font-family:Unbounded,sans-serif;font-size:17px}
+.gempack .gstar{margin-top:4px;padding:5px 12px;border-radius:999px;background:linear-gradient(180deg,#FFD66B,#F2A93B);color:#2A1800;font-weight:900;font-size:13px}
+.gempack .gbonus{position:absolute;top:-8px;right:-4px;background:#22C55E;color:#04210f;font-weight:900;font-size:11px;padding:2px 7px;border-radius:999px}
+.gemcustom{margin-top:14px;padding:14px;border-radius:18px;background:var(--card);border:1px dashed #4a5a9a}
+.gemcustom .ain{height:46px;font-size:16px;font-weight:800}
+.gemcustom .btn{height:46px;white-space:nowrap}
+.faceitem .fpv{width:92px}
+.faceitem .fsample .dc{--cw:40px}
+.prow .ain.pin{width:76px}
+.vipall.inline{max-height:none}.vipall.inline .vsecs{overflow:visible}

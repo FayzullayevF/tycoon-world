@@ -17,7 +17,7 @@ function scenesOf(u, vip) {
   return out;
 }
 import { SEA_SKINS, SEA_ITEMS } from './sea.js';
-import { STAR_PACKS, setStarPrices } from './telegram.js';
+import { publicPacks, setStarPrices, priceState } from './telegram.js';
 import { MAPS, BOARD, publicMaps } from './maps.js';
 import {
   tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
@@ -46,6 +46,7 @@ export class Hub {
     this.store = store;
     this.payments = payments; // Telegram bot (to'lov, xabar)
     this.prices = prices;
+    this.applyPrices({}, false);
     // admin saqlagan narxlar (bazadan) — env narxlaridan ustun
     store.getSetting('prices').then((v) => { if (v) this.applyPrices(v, false); }).catch(() => {});
     this.links = links;
@@ -69,8 +70,8 @@ export class Hub {
   // ---------- foydalanuvchi ----------
   applyPrices(v, broadcast = true) {
     const cur = setStarPrices(v);
-    this.prices = { m1: cur.m1, m3: cur.m3 };
-    if (broadcast) for (const id of this.clients.keys()) this.send(id, { t: 'prices', prices: this.prices, packs: STAR_PACKS });
+    this.prices = { m1: cur.m1, m3: cur.m3, custom: cur.custom };
+    if (broadcast) for (const id of this.clients.keys()) this.send(id, { t: 'prices', prices: this.prices, packs: publicPacks() });
     return cur;
   }
 
@@ -117,7 +118,7 @@ export class Hub {
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
-      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, scenes: SCENES, packs: STAR_PACKS,
+      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, scenes: SCENES, packs: publicPacks(),
     });
     if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
     this.sendMe(user.id);
@@ -945,13 +946,14 @@ export class Hub {
       this.payments?.notify?.(uid, key, vars);
     };
     switch (msg.op) {
-      case 'prices': return reply({ prices: setStarPrices({}), packs: STAR_PACKS.map((p) => ({ id: p.id, title: p.title.uz, stars: p.stars })) });
+      case 'prices': return reply({ prices: priceState(), packs: publicPacks() });
       case 'setPrices': {
         const num = (x) => Math.round(Number(x));
-        const v = { m1: num(msg.m1), m3: num(msg.m3), packs: Object.fromEntries(Object.entries(msg.packs || {}).map(([k, x]) => [k, num(x)])) };
+        const obj = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, x]) => [k, num(x)]));
+        const v = { m1: num(msg.m1), m3: num(msg.m3), packs: obj(msg.packs), gems: obj(msg.gems), custom: obj(msg.custom) };
         const cur = this.applyPrices(v);
         await this.store.setSetting('prices', cur);
-        return reply({ prices: cur, packs: STAR_PACKS.map((p) => ({ id: p.id, title: p.title.uz, stars: p.stars })), saved: true });
+        return reply({ prices: cur, packs: publicPacks(), saved: true });
       }
       case 'ads': {
         const ads = await this.loadAds();

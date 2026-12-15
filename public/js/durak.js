@@ -264,7 +264,7 @@ export function init(ctx) {
   C = ctx;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('tw_dkset') || '{}'); } catch { /* */ }
-  C.S.durak = { view: 'home', room: null, game: null, queue: false, rewards: null, level: 'normal', shopTab: 'backs', sel: null, pin: null, again: [], codeOpen: false, menu: false,
+  C.S.durak = { view: 'home', room: null, game: null, queue: false, rewards: null, level: 'normal', shopTab: 'faces', sel: null, pin: null, again: [], codeOpen: false, menu: false,
     set: { stake: 0, deck: 36, n: 2, mode: 'podkidnoy', priv: false, ...saved }, tables: null, watching: false };
   setInterval(tickClock, 250);
 }
@@ -586,10 +586,10 @@ function rulesView(inGame) {
     <div style="flex:1;min-height:20px"></div></div>`;
 }
 
-function shopView() {
+export function shopBody() {
   const s = st(), me = C.S.me, cat = C.S.dkCat || { backs: [], tables: [] };
   const pr = me.durak || { backs: [], tables: [], back: 'classic', table: 'green' };
-  const tabs = [['backs', T('backs')], ['tables', T('tables')], ['stars', T('stars')]];
+  const tabs = [['faces', T('face')], ['backs', T('backs')], ['tables', T('tables')], ['stars', T('stars')]];
   const item = (kind, it) => {
     const ownedList = kind === 'back' ? pr.backs : pr.tables;
     const owned = (!it.price && !it.vip && !it.stars) || (it.vip && me.vip) || (ownedList || []).includes(it.id);
@@ -603,19 +603,31 @@ function shopView() {
     return `<div class="sitem">${prev}<div class="grow"><b>${T((kind === 'back' ? 'backN.' : 'tableN.') + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price ? '💎 ' + it.price : it.vip ? T('vipOnly') : '⭐'}</div></div>${btn}</div>`;
   };
   let body;
-  if (s.shopTab === 'backs') body = cat.backs.map((it) => item('back', it)).join('');
+  if (s.shopTab === 'faces') {
+    const cur = pr.face || 'classic';
+    body = FACES.map(([f, tier]) => {
+      const lock = tier === 'vip' && !me.vip;
+      const btn = cur === f ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
+        : lock ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="durak">👑 ${T('vipOnly')}</button>`
+          : `<button class="btn sm" style="width:auto" data-act="setFace" data-id="${f}">${T('use')}</button>`;
+      return `<div class="sitem faceitem"><div class="pv fpv">${faceSample(f)}</div><div class="grow"><b>${T('faceN.' + f)}</b>${tier === 'vip' ? ' <span class="badge-vip">VIP</span>' : ''}</div>${btn}</div>`;
+    }).join('');
+  } else if (s.shopTab === 'backs') body = cat.backs.map((it) => item('back', it)).join('');
   else if (s.shopTab === 'tables') body = cat.tables.map((it) => item('table', it)).join('');
   else {
     const packs = C.S.packs || [];
     const roy = packs.find((p) => p.id === 'durak_royal');
     body = (roy ? `<div class="sitem admiral"><div class="pv">${backHtml('royal')}</div><div class="grow"><b>${T('royal')}</b><div class="muted" style="font-size:12px">${T('royalD')}</div></div><button class="btn sm gold" style="width:auto" data-vip="durak_royal">⭐ ${roy.stars}</button></div>` : '')
-      + `<div class="pnote">💎 ${T('packsNote')}</div>`
-      + packs.filter((p) => p.diamonds && !p.game).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${C.esc(p.title[C.getLang()] || p.title.ru || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('');
+      + `<div style="margin-top:6px">${C.gemsHtml()}</div>`;
   }
+  return `<div class="chips">${tabs.map(([k, l]) => `<button class="chip ${s.shopTab === k ? 'on' : ''}" data-dk="shopTab" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div class="col" style="gap:10px;margin-top:12px">${body}</div>`;
+}
+
+function shopView() {
   return `<div class="screen">
     <div class="top-bar"><button class="icon-btn" data-dk="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">🛒 ${T('shop')}</h1>${C.diamondPill()}</div>
-    <div class="pad chips" style="margin-top:6px">${tabs.map(([k, l]) => `<button class="chip ${s.shopTab === k ? 'on' : ''}" data-dk="shopTab" data-tab="${k}">${l}</button>`).join('')}</div>
-    <div class="pad col" style="gap:10px;margin-top:12px">${body}</div>
+    <div class="pad" style="margin-top:6px">${shopBody()}</div>
     <div style="flex:1;min-height:20px"></div></div>`;
 }
 
