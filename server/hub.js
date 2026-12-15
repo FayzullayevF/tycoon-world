@@ -1,5 +1,8 @@
 // Xonalar, tezkor o'yin navbati, botlar, mukofotlar, vazifalar, admin — WebSocket orqali boshqariladi
 import { Game } from './engine.js';
+import { SeaHub, seaProfile } from './seahub.js';
+import { SEA_SKINS, SEA_ITEMS } from './sea.js';
+import { STAR_PACKS } from './telegram.js';
 import { MAPS, BOARD, publicMaps } from './maps.js';
 import {
   tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
@@ -34,6 +37,7 @@ export class Hub {
     this.userRoom = new Map();  // userId -> code
     this.queue = [];            // { id, mapId, at }
     this.images = null; // index.js beradi
+    this.sea = new SeaHub(this); // Dengiz Jangi+
     this.imgV = 1;
     store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
     this.timer = setInterval(() => this.loop(), 500);
@@ -63,6 +67,7 @@ export class Hub {
       spins: spinState(meta, vip),
       quests: questsFor(meta, u.id).list,
       refs: (u.stats || {}).refs || 0,
+      sea: seaProfile(u, vip),
     };
   }
 
@@ -84,6 +89,7 @@ export class Hub {
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
+      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, packs: STAR_PACKS,
     });
     if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
     this.sendMe(user.id);
@@ -94,6 +100,7 @@ export class Hub {
       this.sendRoom(room);
       this.sendChatHistory(room, user.id);
     } else this.userRoom.delete(user.id);
+    this.sea.onConnect(user.id);
     return true;
   }
 
@@ -135,6 +142,7 @@ export class Hub {
     this.clients.delete(ws.userId);
     this.store.update(ws.userId, { last_seen: Date.now() }).catch(() => {});
     this.queue = this.queue.filter((q) => q.id !== ws.userId);
+    this.sea.onDisconnect(ws.userId);
     const room = this.rooms.get(this.userRoom.get(ws.userId));
     if (!room) return;
     if (room.status === 'playing') {
@@ -180,11 +188,13 @@ export class Hub {
     const c = this.clients.get(id);
     if (!c || !msg || typeof msg.t !== 'string') return;
     const u = c.user;
+    if (msg.t.startsWith('sea')) return this.sea.handle(id, msg);
     switch (msg.t) {
-      case 'quick': return this.joinQueue(id, msg.mapId);
+      case 'quick': this.sea.exit(id); return this.joinQueue(id, msg.mapId);
+      case 'create': this.sea.exit(id); return this.createRoom(id, msg.mapId);
       case 'cancelQuick': this.queue = this.queue.filter((q) => q.id !== id); return this.send(id, { t: 'queue', on: false });
-      case 'create': return this.createRoom(id, msg.mapId);
-      case 'join': return this.joinRoom(id, String(msg.code || '').toUpperCase().trim());
+
+      case 'join': this.sea.exit(id); return this.joinRoom(id, String(msg.code || '').toUpperCase().trim());
       case 'leave': this.leaveRoom(id); return this.send(id, { t: 'room', room: null });
       case 'addBot': return this.addBot(id);
       case 'kick': return this.kick(id, msg.id);
@@ -198,7 +208,7 @@ export class Hub {
       case 'prepareShare': {
         if (!this.payments?.prepareShare || !/^\d+$/.test(id)) return this.send(id, { t: 'shareFail' });
         try {
-          const kind = ['room', 'invite', 'win'].includes(msg.kind) ? msg.kind : 'invite';
+          const kind = ['room', 'invite', 'win', 'sea'].includes(msg.kind) ? msg.kind : 'invite';
           const code = String(msg.code || '').toUpperCase().slice(0, 4);
           const prepId = await this.payments.prepareShare(id, kind, code, u);
           return this.send(id, { t: 'shareReady', id: prepId });
@@ -812,6 +822,7 @@ export class Hub {
   loop() {
     try {
       this.processQueue();
+      this.sea.loop();
       const now = Date.now();
       for (const room of this.rooms.values()) {
         if (room.status !== 'playing') continue;
@@ -903,7 +914,7 @@ export class Hub {
       case 'stats': {
         const s = await this.store.adminStats();
         const playing = [...this.rooms.values()].filter((r) => r.status === 'playing').length;
-        return reply({ stats: { ...s, online: this.clients.size, rooms: this.rooms.size, playing, queue: this.queue.length, db: this.store.kind } });
+        return reply({ stats: { ...s, online: this.clients.size, rooms: this.rooms.size, playing, queue: this.queue.length, db: this.store.kind, seaPlaying: this.sea.liveCount() } });
       }
       case 'users': {
         const r = await this.store.listUsers({ q: String(msg.q || '').slice(0, 50), filter: msg.filter, sort: msg.sort, offset: Number(msg.offset) || 0, limit: 30 });

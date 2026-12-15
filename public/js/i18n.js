@@ -491,6 +491,17 @@ for (const l of Object.keys(D)) {
   D[l].guide = g;
 }
 
+// v8: o'yinlar markazi, Dengiz Jangi+
+const EXTRA8 = {
+  uz: { gemsTab: 'Olmos', gemsNote: "Olmoslar barcha o'yinlarda ishlaydi: Tycoon World, Dengiz Jangi+ va boshqalar",
+    errors: { sea_fleet: "Kemalar noto'g'ri joylashgan", sea_shot: 'Bu katakka allaqachon otilgan', sea_power: "Bu kuch qolmagan", sea_stars: "Faqat Stars to'plami bilan", payments_off: "To'lov hozircha ishlamayapti" } },
+  ru: { gemsTab: 'Алмазы', gemsNote: 'Алмазы работают во всех играх: Tycoon World, Морской бой+ и других',
+    errors: { sea_fleet: 'Корабли расставлены неверно', sea_shot: 'Сюда уже стреляли', sea_power: 'Эта сила закончилась', sea_stars: 'Только в наборе за Stars' } },
+  en: { gemsTab: 'Diamonds', gemsNote: 'Diamonds work in every game: Tycoon World, Sea Battle+ and more',
+    errors: { sea_fleet: 'Invalid ship placement', sea_shot: 'Already fired there', sea_power: 'No such power left', sea_stars: 'Only in the Stars pack' } },
+};
+for (const l of Object.keys(D)) { const { errors, ...rest } = EXTRA8[l]; Object.assign(D[l], rest); D[l].errors = { ...D[l].errors, ...errors }; }
+
 let lang = 'uz';
 export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
 export function getLang() { return lang; }

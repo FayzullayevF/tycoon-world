@@ -1,9 +1,19 @@
 import { MAPS } from './maps.js';
 // Telegram bot: /start xabari, Mini App tugmasi, Stars to'lovlari (long polling — webhook sozlash shart emas)
 
+// Stars bilan sotiladigan narsalar: barcha o'yinlar uchun umumiy olmos to'plamlari va o'yinlarning maxsus to'plamlari
+export const STAR_PACKS = [
+  { id: 'g150', stars: 25, diamonds: 150, title: { uz: '150 olmos', ru: '150 алмазов', en: '150 diamonds' } },
+  { id: 'g700', stars: 99, diamonds: 700, title: { uz: '700 olmos (+17%)', ru: '700 алмазов (+17%)', en: '700 diamonds (+17%)' } },
+  { id: 'g2000', stars: 249, diamonds: 2000, title: { uz: '2000 olmos (+33%)', ru: '2000 алмазов (+33%)', en: '2000 diamonds (+33%)' } },
+  { id: 'sea_admiral', game: 'sea', stars: 49, sea: { skin: 'admiral', inv: { bomb: 5, radar: 5, torpedo: 5 } },
+    title: { uz: "⚓ Admiral to'plami", ru: '⚓ Набор адмирала', en: '⚓ Admiral pack' },
+    desc: { uz: "Admiral kemalari + 5 bomba, 5 radar, 5 torpeda (Dengiz Jangi+)", ru: 'Корабли адмирала + 5 бомб, 5 радаров, 5 торпед (Морской бой+)', en: 'Admiral ships + 5 bombs, 5 radars, 5 torpedoes (Sea Battle+)' } },
+];
 const PLANS = {
   m1: { stars: Number(process.env.VIP_PRICE_1M || 69), days: 30, subscription: true },
   m3: { stars: Number(process.env.VIP_PRICE_3M || 199), days: 90, subscription: false },
+  ...Object.fromEntries(STAR_PACKS.map((p) => [p.id, p])),
 };
 
 const TEXT = {
@@ -217,20 +227,20 @@ export class TelegramBot {
     const L = pickLang(user?.lang);
     const nm = String(user?.name || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const T = {
-      uz: { room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
-      ru: { room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
-      en: { room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
+      uz: { sea: `⚓ <b>Dengiz Jangi+</b> — ${nm} sizni duelga chaqiryapti!\n\n💣 Bomba, 📡 radar, 🚀 torpeda\n🔑 Xona: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
+      ru: { sea: `⚓ <b>Морской бой+</b> — ${nm} вызывает вас на дуэль!\n\n💣 Бомбы, 📡 радар, 🚀 торпеды\n🔑 Комната: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
+      en: { sea: `⚓ <b>Sea Battle+</b> — ${nm} challenges you to a duel!\n\n💣 Bombs, 📡 radar, 🚀 torpedoes\n🔑 Room: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
     }[L];
     const bot = this.username || 'TycoonWorldBot';
-    const url = kind === 'room' ? `https://t.me/${bot}?startapp=${code}` : kind === 'invite' ? `https://t.me/${bot}?startapp=ref_${userId}` : `https://t.me/${bot}?startapp`;
-    const caption = kind === 'room' ? T.room : kind === 'invite' ? T.invite : T.win;
+    const url = kind === 'sea' ? `https://t.me/${bot}?startapp=sea_${code}` : kind === 'room' ? `https://t.me/${bot}?startapp=${code}` : kind === 'invite' ? `https://t.me/${bot}?startapp=ref_${userId}` : `https://t.me/${bot}?startapp`;
+    const caption = kind === 'sea' ? T.sea : kind === 'room' ? T.room : kind === 'invite' ? T.invite : T.win;
     const photo = `${this.webAppUrl}/img/banner.jpg?v=3`;
     const res = await this.api('savePreparedInlineMessage', {
       user_id: Number(userId),
       result: {
         type: 'photo', id: `${kind}_${code || 'x'}_${Date.now() % 1e9}`, photo_url: photo, thumbnail_url: photo,
         caption, parse_mode: 'HTML',
-        reply_markup: { inline_keyboard: [[{ text: kind === 'room' ? T.join : T.play, url }]] },
+        reply_markup: { inline_keyboard: [[{ text: kind === 'room' || kind === 'sea' ? T.join : T.play, url }]] },
       },
       allow_user_chats: true, allow_group_chats: true, allow_bot_chats: false, allow_channel_chats: true,
     });
@@ -370,9 +380,12 @@ export class TelegramBot {
     if (!p) throw new Error('plan');
     const u = await this.store.get(userId);
     const t = tr(u?.lang);
+    const L = pickLang(u?.lang);
+    const title = p.title ? p.title[L] : t[plan];
+    const description = p.desc ? p.desc[L] : p.diamonds ? { uz: "Olmoslar barcha o'yinlarda ishlaydi 💎", ru: 'Алмазы работают во всех играх 💎', en: 'Diamonds work in every game 💎' }[L] : t.desc;
     const body = {
-      title: t[plan], description: t.desc, payload: `vip:${plan}:${userId}`, currency: 'XTR',
-      prices: [{ label: t[plan], amount: p.stars }],
+      title, description, payload: `vip:${plan}:${userId}`, currency: 'XTR',
+      prices: [{ label: title, amount: p.stars }],
     };
     if (p.subscription) body.subscription_period = 2592000; // 30 kun, Telegram faqat shuni qabul qiladi
     return this.api('createInvoiceLink', body);
@@ -387,6 +400,24 @@ export class TelegramBot {
     if (!fresh) return; // takroriy xabar
     const u = await this.store.get(userId);
     if (!u) return;
+    if (!p.days) {
+      // olmos yoki o'yin to'plami
+      if (p.diamonds) await this.store.inc(userId, { diamonds: p.diamonds });
+      if (p.sea) {
+        const meta = { ...(u.meta || {}) };
+        const sea = { ...(meta.sea || {}) };
+        sea.inv = { ...(sea.inv || {}) };
+        for (const [k, v] of Object.entries(p.sea.inv || {})) sea.inv[k] = (sea.inv[k] || 0) + v;
+        if (p.sea.skin && !(sea.skins || []).includes(p.sea.skin)) { sea.skins = [...(sea.skins || []), p.sea.skin]; sea.skin = p.sea.skin; }
+        meta.sea = sea;
+        await this.store.update(userId, { meta });
+      }
+      this.onVip?.(userId);
+      const L = pickLang(u.lang);
+      await this.api('sendMessage', { chat_id: m.chat.id, text: { uz: `✅ To'lov qabul qilindi: ${p.title.uz}. Rahmat!`, ru: `✅ Оплата принята: ${p.title.ru}. Спасибо!`, en: `✅ Payment received: ${p.title.en}. Thank you!` }[L] }).catch(() => {});
+      console.log(`[pay] ${userId} ${plan} ${sp.total_amount}⭐`);
+      return;
+    }
     // Obuna yangilanganda Telegram yana successful_payment yuboradi (is_recurring) — har safar +30 kun
     const until = Math.max(Date.now(), u.vip_until || 0) + p.days * 86400_000;
     await this.store.update(userId, { vip_until: until });

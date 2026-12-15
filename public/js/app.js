@@ -3,6 +3,7 @@ import { t, tRaw, setLang, getLang } from './i18n.js';
 import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, dieHtml, skinSvg, tokenSvg } from './board.js';
 import { FACTS } from './facts.js';
 import { sfx, setSound } from './sound.js';
+import * as Sea from './sea.js';
 
 const tg = window.Telegram?.WebApp;
 const $app = document.getElementById('app');
@@ -95,11 +96,14 @@ function connect() {
 }
 
 function onMsg(m) {
+  if (typeof m.t === 'string' && m.t.startsWith('sea')) return Sea.onMsg(m);
   switch (m.t) {
     case 'hello':
       Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
         catalog: m.catalog, uiThemes: m.uiThemes || [], imgV: m.imgV || 1,
-        wheel: m.wheel || [], badgesAll: m.badges || [], dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25 });
+        wheel: m.wheel || [], badgesAll: m.badges || [], dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25,
+        seaCat: m.sea || { skins: [], items: [] }, packs: m.packs || [] });
+      if (S.pendingSea) { send({ t: 'seaJoin', code: S.pendingSea }); S.pendingSea = null; }
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
@@ -609,6 +613,8 @@ function homeView() {
         <button style="background:none;color:var(--gold);font-weight:800;font-size:14px;padding:12px 4px" data-go="map">${t('change')}</button>
       </div>
     </div>
+    <div class="pad" style="margin-top:14px"><button class="moregames" data-go="games">
+      <span class="mg-ic">⚓💣🃏</span><div class="grow" style="text-align:left"><b>${Sea.seaT('games')}</b><div style="font-size:12px;opacity:.85">${Sea.seaT('sea')} · <span class="mg-new">${Sea.seaT('isNew')}</span></div></div><span style="font-size:20px">›</span></button></div>
     <div class="pad col" style="gap:12px;margin-top:14px">
       <button class="quick" data-act="quick"><b>${t('quick')}</b><span style="font-size:13px;font-weight:700">${t('quickSub')}</span></button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -1180,7 +1186,7 @@ function shopItems(kind) {
 
 function shopView() {
   const me = S.me;
-  const tabs = [['vip', '👑 ' + t('tabVip')], ['skin', t('tabSkins')], ['dice', t('tabDice')], ['theme', t('tabThemes')], ['booster', t('tabBoost')]];
+  const tabs = [['vip', '👑 ' + t('tabVip')], ['skin', t('tabSkins')], ['dice', t('tabDice')], ['theme', t('tabThemes')], ['booster', t('tabBoost')], ['gems', '💎 ' + t('gemsTab')]];
   const tab = tabs.some(([k]) => k === S.shopTab) ? S.shopTab : 'vip';
   let body = '';
   if (tab === 'vip') {
@@ -1198,6 +1204,9 @@ function shopView() {
     ${me.admin ? '' : `<div class="row" style="margin:18px 0 10px"><b class="grow">${t('vipForDiamonds')}</b></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${(S.catalog?.vipday || []).map((v) => `<button class="card col" style="padding:14px;gap:6px;align-items:center;color:inherit" data-act="buyItem" data-kind="vipday" data-id="${v.id}" ${me.diamonds < v.price ? 'disabled' : ''}>
       <span style="font-size:26px">👑</span><b>${t('vipDays', { d: v.days })}</b><span class="pill" style="font-size:13px">💎 ${v.price}</span></button>`).join('')}</div>`}`;
+  } else if (tab === 'gems') {
+    body = `<div class="pnote">💎 ${t('gemsNote')}</div>
+      <div class="col" style="gap:10px;margin-top:10px">${(S.packs || []).filter((p) => p.diamonds).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${esc(p.title[getLang()] || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('')}</div>`;
   } else if (tab === 'booster') {
     body = `<div class="col" style="gap:10px">${(S.catalog?.booster || []).map((b) => {
       const n = me.inv?.[b.id] || 0;
@@ -1606,11 +1615,12 @@ function render() {
   if (!S.me) {
     html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px"><div class="spinner"></div><div class="muted">${t('connecting')}</div></div>`;
   } else if (S.guideInGame) html = guideView();
+  else if (Sea.active() && !(S.room && S.game)) html = Sea.seaView() + Sea.rulesOverlay();
   else if (S.room && S.room.status === 'lobby') html = roomView();
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1661,7 +1671,7 @@ function render() {
   if (S.sheet?.type === 'code') document.getElementById('codeIn')?.focus();
   // Telegram orqaga tugmasi
   if (tg?.BackButton) {
-    const showBack = !S.room && S.screen !== 'home';
+    const showBack = !S.room && !Sea.active() && S.screen !== 'home';
     showBack ? tg.BackButton.show() : tg.BackButton.hide();
   }
 }
@@ -1725,9 +1735,10 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest('[data-sea],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
+  if (d.sea) return Sea.click(d);
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
@@ -1969,17 +1980,20 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
+  Sea.init({ S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink });
   if (tg) {
     try {
       tg.ready(); tg.expand();
       tg.setHeaderColor?.('#0E1324'); tg.setBackgroundColor?.('#0E1324');
       tg.disableVerticalSwipes?.();
-      tg.BackButton?.onClick(() => { S.screen = 'home'; S.sheet = null; render(); });
+      tg.BackButton?.onClick(() => { const b = Sea.backTarget(); if (b) return b(); S.screen = 'home'; S.sheet = null; render(); });
     } catch { /* */ }
   }
   setLang(tg?.initDataUnsafe?.user?.language_code || new URLSearchParams(location.search).get('lang') || navigator.language || 'uz');
   const code = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('code') || '').toUpperCase();
   if (/^[A-Z0-9]{4}$/.test(code)) S.pendingCode = code;
+  const sp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('sea') || '').replace(/^sea_/i, '').toUpperCase();
+  if (/^SEA_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('sea')) { if (/^[A-Z0-9]{4}$/.test(sp)) { S.pendingSea = sp; S.screen = 'sea'; } }
   render();
   connect();
 })();
