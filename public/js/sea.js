@@ -11,6 +11,7 @@ const L = {
   uz: {
     games: "Boshqa o'yinlar", gamesSub: "Olmos va VIP barcha o'yinlarda umumiy 💎👑", soon: 'Tez kunda', play: "O'ynash", isNew: 'YANGI', current: 'Hozirgi',
     tycoonSub: "Joylarni sotib oling, ijara yig'ing, raqiblarni bankrot qiling", seaSub: '1 ga 1 dengiz jangi: bomba, radar va torpeda bilan',
+    boomName: 'Portla!', caravanName: 'Karvon', durakName: 'Durak',
     boomSub: "Portlovchi kartalar — 2–5 kishilik kulgili o'yin", caravanSub: "Karvonni uyga birinchi bo'lib olib keling", durakSub: "Hammaga tanish karta o'yini — Durak",
     sea: 'Dengiz Jangi+', seaTag: "Flotingizni joylang, raqib kemalarini toping va cho'ktiring!",
     vsBot: '🤖 Bot bilan', vsBotSub: 'Mashq va test uchun — darhol boshlanadi', easy: 'Oson', normal: "O'rta", hard: 'Qiyin',
@@ -47,6 +48,7 @@ const L = {
   ru: {
     games: 'Другие игры', gamesSub: 'Алмазы и VIP общие для всех игр 💎👑', soon: 'Скоро', play: 'Играть', isNew: 'НОВОЕ', current: 'Текущая',
     tycoonSub: 'Скупайте места, собирайте аренду, разоряйте соперников', seaSub: 'Морской бой 1 на 1: бомбы, радар и торпеды',
+    boomName: 'Взрыв!', caravanName: 'Караван', durakName: 'Дурак',
     boomSub: 'Взрывные карты — весёлая игра на 2–5 человек', caravanSub: 'Доведите караван домой первым', durakSub: 'Всем знакомая карточная игра — Дурак',
     sea: 'Морской бой+', seaTag: 'Расставьте флот, найдите и потопите корабли соперника!',
     vsBot: '🤖 С ботом', vsBotSub: 'Для тренировки и теста — сразу', easy: 'Легко', normal: 'Средне', hard: 'Сложно',
@@ -83,6 +85,7 @@ const L = {
   en: {
     games: 'More games', gamesSub: 'Diamonds and VIP are shared across all games 💎👑', soon: 'Coming soon', play: 'Play', isNew: 'NEW', current: 'Current',
     tycoonSub: 'Buy places, collect rent, bankrupt your rivals', seaSub: '1v1 naval battle with bombs, radar and torpedoes',
+    boomName: 'Boom!', caravanName: 'Caravan', durakName: 'Durak',
     boomSub: 'Exploding cards — a fun game for 2–5 players', caravanSub: 'Be the first to bring your caravan home', durakSub: 'The classic card game — Durak',
     sea: 'Sea Battle+', seaTag: 'Place your fleet, find and sink the enemy ships!',
     vsBot: '🤖 Vs bot', vsBotSub: 'For practice and testing — starts instantly', easy: 'Easy', normal: 'Medium', hard: 'Hard',
@@ -119,7 +122,8 @@ const L = {
 };
 function T(key, vars) {
   const lang = C.getLang();
-  let s = key.split('.').reduce((o, k) => (o ? o[k] : undefined), L[lang]) ?? key.split('.').reduce((o, k) => (o ? o[k] : undefined), L.uz) ?? key;
+  const dict = L[lang] || C.pack('sea') || L.ru;
+  let s = key.split('.').reduce((o, k) => (o ? o[k] : undefined), dict) ?? key.split('.').reduce((o, k) => (o ? o[k] : undefined), L[L[lang] ? 'uz' : 'ru']) ?? key;
   if (vars && typeof s === 'string') for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
   return s;
 }
@@ -310,14 +314,14 @@ export function gamesView() {
     <span class="gemo">${emoji}</span><div class="grow" style="text-align:left"><div class="gt">${title}${opts.badge ? `<span class="gbadge">${opts.badge}</span>` : ''}</div><div class="gs">${sub}</div></div>
     <span class="gplay">${opts.soon ? T('soon') : T('play')}</span></button>`;
   return `<div class="screen">
-    <div class="top-bar"><button class="icon-btn" data-go="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">${T('games')}</h1>${C.diamondPill()}</div>
+    <div class="top-bar"><button class="icon-btn" data-go="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">${T('games')}</h1>${C.langBtn()}</div>
     <div class="pad muted" style="font-size:13px;margin-top:2px">${T('gamesSub')}${me.vip ? ' · <span class="badge-vip">VIP</span>' : ''}</div>
     <div class="pad col" style="gap:12px;margin-top:14px">
       ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea', badge: T('isNew') })}
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon', badge: T('current') })}
-      ${card('boom', '💣', 'Portla!', T('boomSub'), { soon: true })}
-      ${card('caravan', '🐪', 'Karvon', T('caravanSub'), { soon: true })}
-      ${card('durak', '🃏', 'Durak', T('durakSub'), { soon: true })}
+      ${card('boom', '💣', T('boomName'), T('boomSub'), { soon: true })}
+      ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { soon: true })}
+      ${card('durak', '🃏', T('durakName'), T('durakSub'), { soon: true })}
     </div>
     <div style="flex:1;min-height:20px"></div>
   </div>`;
@@ -342,7 +346,7 @@ function homeView() {
   const powers = ['bomb', 'radar', 'torpedo'];
   const pe = { bomb: '💣', radar: '📡', torpedo: '🚀' };
   return `<div class="screen sea-home">
-    <div class="top-bar"><button class="icon-btn" data-sea="toGames" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">${T('sea')}</h1>${C.diamondPill()}</div>
+    <div class="top-bar"><button class="icon-btn" data-sea="toGames" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">${T('sea')}</h1>${C.langBtn()}</div>
     <div class="pad"><div class="seahero"><div class="waves"></div><div class="shipart">🚢</div>
       <div class="sht">${T('sea')}</div><div class="shs">${T('seaTag')}</div></div></div>
     <div class="pad"><div class="sstats">
@@ -367,7 +371,7 @@ function homeView() {
       <button class="archive-btn" data-sea="rules"><span style="font-size:24px">📘</span><div class="grow" style="text-align:left"><b>${T('rules')}</b></div><span class="muted">›</span></button>
     </div>
     <div style="flex:1;min-height:20px"></div>
-    ${s.queue ? `<div class="overlay center-modal"><div class="sheet" style="align-items:center;text-align:center"><div class="radar-spin"></div><b style="font-size:17px">${T('searching')}</b><button class="btn" data-sea="cancelQuick">${T('cancel')}</button></div></div>` : ''}
+    ${s.queue ? `<div data-k="seaq" class="overlay center-modal"><div class="sheet" style="align-items:center;text-align:center"><div class="radar-spin"></div><b style="font-size:17px">${T('searching')}</b><button class="btn" data-sea="cancelQuick">${T('cancel')}</button></div></div>` : ''}
   </div>`;
 }
 
@@ -460,7 +464,7 @@ function battleView() {
 
 function menuSheet() {
   if (!st().menu) return '';
-  return `<div class="overlay" data-sea="menuClose"><div class="sheet"><div class="grab"></div>
+  return `<div data-k="seamenu" class="overlay" data-sea="menuClose"><div class="sheet"><div class="grab"></div>
     <button class="mitem" data-sea="rulesIn"><span>📘</span>${T('rules')}</button>
     <button class="mitem" data-sea="resign" style="color:#FF7A7E"><span>🏳️</span>${T('resign')}</button>
     <button class="btn" data-sea="menuClose">${C.t('close')}</button></div></div>`;

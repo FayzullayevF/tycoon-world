@@ -237,7 +237,7 @@ export class Hub {
         const myRank = by === 'rating' ? await this.store.rankOf(id) : null;
         return this.send(id, { t: 'top', by, list, myRank, week: weekKey() });
       }
-      case 'setLang': if (['uz', 'ru', 'en'].includes(msg.lang)) await this.setUser(id, { lang: msg.lang }); return this.sendMe(id);
+      case 'setLang': if (['uz', 'ru', 'en', 'kk', 'ky', 'tg'].includes(msg.lang)) await this.setUser(id, { lang: msg.lang }); return this.sendMe(id);
       case 'buyItem': return this.buyItem(id, msg.kind, msg.id);
       case 'setItem': {
         const it = item(msg.kind, msg.id);

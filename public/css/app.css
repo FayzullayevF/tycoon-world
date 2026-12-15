@@ -651,3 +651,20 @@ html[data-vip-user="1"] .badge-vip{box-shadow:0 0 8px rgba(245,185,66,.5)}
 .pemo{font-size:28px;width:44px;text-align:center;position:relative}
 .pemo small{position:absolute;right:-4px;bottom:-4px;font-size:11px;font-weight:900;background:var(--gold);color:#2A1800;border-radius:6px;padding:0 4px}
 .sea-rules-ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto}
+
+/* v9: tezkor bosish — effekt qatlamlari bosishni to'smaydi, ikki marta bosib kattalashtirish kutilmaydi */
+button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
+.sboard .sc::before,.sboard .sc::after,.sreact,.float,.spark,.trail,.land{pointer-events:none}
+.sboard .sc.fx-hit,.sboard .sc.fx-sunk{z-index:1}
+
+/* v9: til tanlash tugmasi va ro'yxati */
+.langbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 8px;margin-right:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:12px;flex:none}
+.langbtn b{font-weight:800;letter-spacing:.03em}
+.langbtn svg:last-child{opacity:.7}
+.flag{border-radius:3px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.langov{position:fixed;inset:0;z-index:70;background:rgba(5,8,18,.35);animation:fade .12s}
+.langmenu{position:absolute;top:calc(58px + var(--safe-t, 0px));right:12px;width:220px;padding:6px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px;animation:pop .15s}
+.langmenu button{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:none;color:var(--text);font-weight:700;font-size:15px;text-align:left}
+.langmenu button small{color:var(--muted);font-weight:800;font-size:11px}
+.langmenu button.on{background:rgba(245,185,66,.14);color:var(--gold)}
+.chips .chip .flag{vertical-align:-3px}

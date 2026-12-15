@@ -95,9 +95,11 @@ const GT = {
     howJoin: '👇 Tap the button to join. The room host (⭐) starts the game.', join: '🎮 Join the game', joinAlt: "🤖 Doesn't open? Via the bot",
     started: '▶️ <b>The game has started!</b>', finished: '🏁 Game over', over: '🏁 <b>Game over!</b>', winner: 'Winner', bankrupt: 'bankrupt', again: 'Play again: /game' },
 };
-const pickLang = (l) => (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : /^en/.test(l || '') ? 'en' : 'uz');
+const pickLang = (l) => (/^(kk|ky|tg)/.test(l || '') ? l.slice(0, 2) : /^(ru|uk|be)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : /^en/.test(l || '') ? 'en' : 'uz');
+// Qozoq, qirg'iz, tojik tillari uchun qisqa matnlar (qolganlari ruscha)
+const ruBase = (L) => (['kk', 'ky', 'tg'].includes(L) ? 'ru' : L);
 
-const tr = (lang) => TEXT[lang] || (lang === 'ru' || lang === 'uk' || lang === 'be' || lang === 'kk' ? TEXT.ru : lang === 'uz' ? TEXT.uz : TEXT.en);
+const tr = (lang) => TEXT[lang] || (/^(ru|uk|be|kk|ky|tg)/.test(lang || '') ? TEXT.ru : lang === 'uz' ? TEXT.uz : TEXT.en);
 
 export class TelegramBot {
   constructor({ token, webAppUrl, store, onVip, isAdmin = () => false }) {
@@ -230,6 +232,9 @@ export class TelegramBot {
       uz: { sea: `⚓ <b>Dengiz Jangi+</b> — ${nm} sizni duelga chaqiryapti!\n\n💣 Bomba, 📡 radar, 🚀 torpeda\n🔑 Xona: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
       ru: { sea: `⚓ <b>Морской бой+</b> — ${nm} вызывает вас на дуэль!\n\n💣 Бомбы, 📡 радар, 🚀 торпеды\n🔑 Комната: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
       en: { sea: `⚓ <b>Sea Battle+</b> — ${nm} challenges you to a duel!\n\n💣 Bombs, 📡 radar, 🚀 torpedoes\n🔑 Room: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
+      kk: { sea: `⚓ <b>Теңіз шайқасы+</b> — ${nm} сізді жекпе-жекке шақырады!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлме: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — ойынға шақыру!\n\n${nm} сізді ойнауға шақырады 🏙\n🔑 Бөлме: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достармен бизнес ойыны!\n\n🏙 Регистан, Бурдж-Халифа және Таймс-сквер — бәрін сатып ал!\n🎁 Қосылсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b>-те ${code}-орын алдым! Сен де ойнап көр 🎲`, join: '🎮 Ойынға қосылу', play: '🎮 Ойнау' },
+      ky: { sea: `⚓ <b>Деңиз согушу+</b> — ${nm} сизди беттешүүгө чакырат!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлмө: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — оюнга чакыруу!\n\n${nm} сизди ойноого чакырат 🏙\n🔑 Бөлмө: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достор менен бизнес оюну!\n\n🏙 Регистан, Бурж-Халифа жана Таймс-сквер — баарын сатып ал!\n🎁 Кошулсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b> оюнунда ${code}-орун алдым! Сен да ойноп көр 🎲`, join: '🎮 Оюнга кошулуу', play: '🎮 Ойноо' },
+      tg: { sea: `⚓ <b>Ҷанги баҳрӣ+</b> — ${nm} шуморо ба дуэл даъват мекунад!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Утоқ: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — даъват ба бозӣ!\n\n${nm} шуморо ба бозӣ даъват мекунад 🏙\n🔑 Утоқ: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бозии тиҷоратӣ бо дӯстон!\n\n🏙 Регистон, Бурҷ-Халифа ва Таймс-сквер — ҳамаро харед!\n🎁 Ҳамроҳ шавед +100 алмос`, win: `🏆 Ман дар <b>Tycoon World</b> ҷои ${code}-ро гирифтам! Ту ҳам бозӣ кун 🎲`, join: '🎮 Ба бозӣ ҳамроҳ шудан', play: '🎮 Бозӣ' },
     }[L];
     const bot = this.username || 'TycoonWorldBot';
     const url = kind === 'sea' ? `https://t.me/${bot}?startapp=sea_${code}` : kind === 'room' ? `https://t.me/${bot}?startapp=${code}` : kind === 'invite' ? `https://t.me/${bot}?startapp=ref_${userId}` : `https://t.me/${bot}?startapp`;
@@ -291,9 +296,9 @@ export class TelegramBot {
   }
 
   groupRoomView(room) {
-    const t = GT[pickLang(room.group.lang)];
+    const t = GT[ruBase(pickLang(room.group.lang))];
     const map = MAPS[room.mapId];
-    const mapName = map?.name?.[pickLang(room.group.lang)] || map?.name?.en || room.mapId;
+    const mapName = map?.name?.[ruBase(pickLang(room.group.lang))] || map?.name?.en || room.mapId;
     const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const players = room.players.map((p, i) => `${i + 1}. ${esc(p.name)}${p.vip ? ' 👑' : ''}${p.isBot ? ' 🤖' : ''}${p.id === room.hostId ? ' ⭐' : ''}`).join('\n');
     const L = this.links(room.code);
@@ -327,7 +332,7 @@ export class TelegramBot {
   async postGroupResult(room) {
     const g = room.game;
     if (!g?.result || !room.group) return;
-    const t = GT[pickLang(room.group.lang)];
+    const t = GT[ruBase(pickLang(room.group.lang))];
     const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const medal = ['🥇', '🥈', '🥉'];
     const lines = g.result.ranking.map((r) => {
@@ -380,7 +385,7 @@ export class TelegramBot {
     if (!p) throw new Error('plan');
     const u = await this.store.get(userId);
     const t = tr(u?.lang);
-    const L = pickLang(u?.lang);
+    const L = ruBase(pickLang(u?.lang));
     const title = p.title ? p.title[L] : t[plan];
     const description = p.desc ? p.desc[L] : p.diamonds ? { uz: "Olmoslar barcha o'yinlarda ishlaydi 💎", ru: 'Алмазы работают во всех играх 💎', en: 'Diamonds work in every game 💎' }[L] : t.desc;
     const body = {
@@ -413,7 +418,7 @@ export class TelegramBot {
         await this.store.update(userId, { meta });
       }
       this.onVip?.(userId);
-      const L = pickLang(u.lang);
+      const L = ruBase(pickLang(u.lang));
       await this.api('sendMessage', { chat_id: m.chat.id, text: { uz: `✅ To'lov qabul qilindi: ${p.title.uz}. Rahmat!`, ru: `✅ Оплата принята: ${p.title.ru}. Спасибо!`, en: `✅ Payment received: ${p.title.en}. Thank you!` }[L] }).catch(() => {});
       console.log(`[pay] ${userId} ${plan} ${sp.total_amount}⭐`);
       return;

@@ -502,8 +502,43 @@ const EXTRA8 = {
 };
 for (const l of Object.keys(D)) { const { errors, ...rest } = EXTRA8[l]; Object.assign(D[l], rest); D[l].errors = { ...D[l].errors, ...errors }; }
 
+// Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)
+export const LANGS = [
+  { id: 'uz', flag: 'uz', label: "O'zbekcha" }, { id: 'ru', flag: 'ru', label: 'Русский' }, { id: 'en', flag: 'gb', label: 'English' },
+  { id: 'kk', flag: 'kz', label: 'Қазақша' }, { id: 'ky', flag: 'kg', label: 'Кыргызча' }, { id: 'tg', flag: 'tj', label: 'Тоҷикӣ' },
+];
+const EXTRA_LANGS = ['kk', 'ky', 'tg'];
+const PACK = {};
+const merge = (base, over) => {
+  const out = Array.isArray(base) ? base.slice() : { ...base };
+  for (const [k, v] of Object.entries(over || {})) out[k] = v && typeof v === 'object' && !Array.isArray(v) && base?.[k] && typeof base[k] === 'object' ? merge(base[k], v) : v;
+  return out;
+};
+// Telegram yoki brauzer tilidan bizning tillardan birini tanlash
+export function pickLang(code) {
+  const c = String(code || '').toLowerCase();
+  for (const l of ['uz', 'ru', 'en', 'kk', 'ky', 'tg']) if (c.startsWith(l)) return l;
+  if (/^(uk|be)/.test(c)) return 'ru';
+  return c ? 'en' : 'uz';
+}
+// Qo'shimcha til faylini yuklash; yetishmagan kalitlar ruschadan olinadi
+export async function loadLang(l) {
+  l = pickLang(l);
+  if (EXTRA_LANGS.includes(l) && !D[l]) {
+    try {
+      const m = (await import(`./lang/${l}.js`)).default;
+      PACK[l] = m;
+      D[l] = merge(D.ru, m.app);
+    } catch (e) { console.error('[lang]', e); l = 'ru'; }
+  }
+  lang = l;
+  return l;
+}
+// sea / facts / maps bo'limlari uchun qo'shimcha tarjimalar
+export function pack(ns) { return PACK[lang]?.[ns]; }
+
 let lang = 'uz';
-export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
+export function setLang(l) { const p = pickLang(l); lang = D[p] ? p : EXTRA_LANGS.includes(p) ? 'ru' : 'en'; return lang; }
 export function getLang() { return lang; }
 export function tRaw(key) { return key.split('.').reduce((o, k) => (o ? o[k] : undefined), D[lang]) ?? key.split('.').reduce((o, k) => (o ? o[k] : undefined), D.uz); }
 export function t(key, vars) {

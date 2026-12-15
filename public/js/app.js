@@ -1,9 +1,10 @@
 // Tycoon World — klient. Server hamma narsani hisoblaydi, bu yerda faqat chizish va tugmalar.
-import { t, tRaw, setLang, getLang } from './i18n.js';
+import { t, tRaw, setLang, getLang, LANGS, loadLang, pack } from './i18n.js';
 import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, dieHtml, skinSvg, tokenSvg } from './board.js';
 import { FACTS } from './facts.js';
 import { sfx, setSound } from './sound.js';
 import * as Sea from './sea.js';
+import { morph } from './morph.js';
 
 const tg = window.Telegram?.WebApp;
 const $app = document.getElementById('app');
@@ -67,6 +68,35 @@ function applyPrefs() {
 let ws = null, retry = 0;
 
 const mapById = (id) => S.maps.find((m) => m.id === id) || S.maps[0];
+// Xarita nomi joriy tilda (qo'shimcha tillar — til faylidan)
+const mapName = (m) => (m ? pack('maps')?.[m.id] || m.name[getLang()] || m.name.ru || m.name.en : '');
+const factsOf = (mapId) => pack('facts')?.[mapId] || FACTS[mapId]?.[getLang()] || FACTS[mapId]?.ru || FACTS[mapId]?.uz || [];
+
+// ---------- til tanlash (bayroqli kichik tugma + ro'yxat) ----------
+const FLAGS = {
+  uz: '<rect width="24" height="16" fill="#fff"/><rect width="24" height="5" fill="#0099B5"/><rect y="11" width="24" height="5" fill="#1EB53A"/><rect y="5" width="24" height=".7" fill="#CE1126"/><rect y="10.3" width="24" height=".7" fill="#CE1126"/><circle cx="4.2" cy="2.5" r="1.6" fill="#fff"/><circle cx="4.9" cy="2.5" r="1.4" fill="#0099B5"/>',
+  ru: '<rect width="24" height="16" fill="#fff"/><rect y="5.33" width="24" height="5.33" fill="#0039A6"/><rect y="10.66" width="24" height="5.34" fill="#D52B1E"/>',
+  gb: '<rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.2"/><path d="M12 0V16M0 8H24" stroke="#fff" stroke-width="5"/><path d="M12 0V16M0 8H24" stroke="#C8102E" stroke-width="3"/>',
+  kz: '<rect width="24" height="16" fill="#00AFCA"/><circle cx="12" cy="7" r="3" fill="#FEC50C"/><path d="M8 11.5q4 2 8 0" stroke="#FEC50C" stroke-width="1" fill="none"/><rect x="1.2" y="1" width="1" height="14" fill="#FEC50C" opacity=".8"/>',
+  kg: '<rect width="24" height="16" fill="#E8112D"/><circle cx="12" cy="8" r="4.6" fill="#FFEF00"/><circle cx="12" cy="8" r="2.6" fill="#E8112D"/><path d="M9.6 7h4.8M9.6 9h4.8" stroke="#FFEF00" stroke-width=".7"/>',
+  tj: '<rect width="24" height="16" fill="#fff"/><rect width="24" height="4.6" fill="#CC0000"/><rect y="11.4" width="24" height="4.6" fill="#006600"/><path d="M10 9.2h4l-.5-1.6-1.5.9-1.5-.9z" fill="#F8C300"/><circle cx="12" cy="6.4" r=".5" fill="#F8C300"/>',
+};
+const flagSvg = (id, w = 22) => `<svg class="flag" width="${w}" height="${Math.round(w * 2 / 3)}" viewBox="0 0 24 16" aria-hidden="true">${FLAGS[id] || ''}</svg>`;
+function langBtn() {
+  const cur = LANGS.find((l) => l.id === getLang()) || LANGS[0];
+  return `<button class="langbtn" data-act="langOpen" aria-label="${t('language')}">${flagSvg(cur.flag)}<b>${cur.id.toUpperCase()}</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+}
+function langMenu() {
+  return `<div class="langov" data-act="langClose"><div class="langmenu">${LANGS.map((l) => `<button class="${getLang() === l.id ? 'on' : ''}" data-lang="${l.id}">${flagSvg(l.flag, 26)}<span class="grow">${l.label}</span><small>${l.id.toUpperCase()}</small></button>`).join('')}</div></div>`;
+}
+async function changeLang(l) {
+  S.langOpen = false;
+  await loadLang(l);
+  ls.set('tw_lang', getLang());
+  send({ t: 'setLang', lang: getLang() });
+  document.documentElement.lang = getLang();
+  render();
+}
 const myIdx = () => (S.game ? S.game.players.findIndex((p) => p.id === S.me?.id) : -1);
 const isMyTurn = () => S.game && S.game.phase !== 'over' && S.game.turn === myIdx();
 
@@ -110,7 +140,11 @@ function onMsg(m) {
     case 'me': {
       const first = !S.me;
       S.me = m.me;
-      if (first || S.me.lang !== getLang()) setLang(S.me.lang || tg?.initDataUnsafe?.user?.language_code || navigator.language);
+      if (first) {
+        // foydalanuvchi o'zi tanlagan til ustun; bo'lmasa serverdagi yoki Telegram tili
+        const want = ls.get('tw_lang') || S.me.lang || tg?.initDataUnsafe?.user?.language_code || navigator.language;
+        loadLang(want).then(() => { document.documentElement.lang = getLang(); render(); if (S.me.lang !== getLang()) send({ t: 'setLang', lang: getLang() }); });
+      }
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
       if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
@@ -598,7 +632,7 @@ function homeView() {
       ${avatar(me, 48)}
       <div class="grow"><div style="font-weight:800;font-size:16px">${esc(me.name)} ${me.vip ? '<span class="badge-vip">VIP</span>' : ''}</div>
       <div class="muted" style="font-size:13px">${t('rating')} ${me.rating}</div></div>
-      ${diamondPill()}
+      ${langBtn()}${diamondPill()}
     </div>
     <div class="pad" style="padding-top:22px">
       <div class="hero">Tycoon<br><span style="color:var(--gold)">World</span></div>
@@ -608,7 +642,7 @@ function homeView() {
       <div class="card row" style="padding:14px 16px">
         ${flag(m)}
         <div class="grow"><div class="muted" style="font-size:12px">${t('map')}</div>
-          <div style="font-weight:800;font-size:16px">${esc(m.name[getLang()] || m.name.en)}</div>
+          <div style="font-weight:800;font-size:16px">${esc(mapName(m))}</div>
           <div class="muted" style="font-size:12px">${m.cities.map(esc).join(' · ')}</div></div>
         <button style="background:none;color:var(--gold);font-weight:800;font-size:14px;padding:12px 4px" data-go="map">${t('change')}</button>
       </div>
@@ -642,11 +676,11 @@ function mapView() {
     <div class="pad col" style="gap:10px">
       ${S.maps.map((x) => `<button class="map-item ${x.id === S.selMap ? 'sel' : ''} ${x.vip ? 'vipm' : ''}" data-map="${x.id}" style="color:inherit">
         ${flag(x, 40)}
-        <div class="grow"><div style="font-weight:800;font-size:15px">${esc(x.name[lang] || x.name.en)}</div><div class="muted" style="font-size:12px">${x.cities.map(esc).join(' · ')}</div></div>
+        <div class="grow"><div style="font-weight:800;font-size:15px">${esc(mapName(x))}</div><div class="muted" style="font-size:12px">${x.cities.map(esc).join(' · ')}</div></div>
         ${x.id === S.selMap ? ICON.check : x.vip && !S.me.vip ? '<span class="badge-vip">VIP</span>' : ''}
       </button>`).join('')}
     </div>
-    <div class="pad" style="padding-top:18px;padding-bottom:8px;font-weight:800;font-size:14px">${t('placesOn', { m: esc(m.name[lang] || m.name.en) })}</div>
+    <div class="pad" style="padding-top:18px;padding-bottom:8px;font-weight:800;font-size:14px">${t('placesOn', { m: esc(mapName(m)) })}</div>
     <div class="pad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
       ${m.cities.map((c, ci) => `<div class="city"><div style="font-weight:800;font-size:13px">${esc(c)}</div>
         <div style="display:flex;gap:4px"><span class="strip" style="background:${GROUP_COLORS[ci * 2]}"></span><span class="strip" style="background:${GROUP_COLORS[ci * 2 + 1]}"></span></div>
@@ -681,7 +715,7 @@ function roomView() {
   return `<div class="screen">
     <div class="top-bar"><button class="icon-btn" data-act="leave" aria-label="leave">${ICON.back}</button>
       <h1 class="h1 grow">${t('room')}</h1>
-      <button class="pill" style="margin-right:8px;font-size:12px" ${host ? 'data-act="roomMap"' : ''}>${esc(m.name[lang] || m.name.en)}</button></div>
+      <button class="pill" style="margin-right:8px;font-size:12px" ${host ? 'data-act="roomMap"' : ''}>${esc(mapName(m))}</button></div>
     <div class="pad" style="margin-top:12px"><div class="code-box">
       <div class="muted" style="font-size:12px;font-weight:700">${t('roomCode')}</div>
       <div class="code">${esc(r.code)}</div>
@@ -762,13 +796,13 @@ function centerHtml(g) {
     actions = `<button class="btn gold act" data-act="openBuy">${t('buyFor', { n: BOARD[g.pending.cell].price })}</button>`;
   }
   if (me?.bankrupt) {
-    return `<div class="center"><div class="banner-slot"></div><div style="font-weight:800;font-size:15px;color:#FF7A7E">${t('bankruptL')}</div>
+    return `<div class="center"><div class="banner-slot" data-keep></div><div style="font-weight:800;font-size:15px;color:#FF7A7E">${t('bankruptL')}</div>
       <div class="muted" style="font-size:12px">${t('turnOf')} <span style="color:${cur.color}">${esc(cur.name)}</span></div>${dice}
       <button class="btn act" data-act="leave">${t('leave')}</button></div>`;
   }
   const deco = premium() ? `<div class="cdeco"><i class="ring"></i><i class="coin c1"></i><i class="coin c2"></i><i class="coin c3"></i></div>` : '';
   return `<div class="center ${premium() ? 'prem' : ''}">${deco}
-    <div class="banner-slot"></div>
+    <div class="banner-slot" data-keep></div>
     <div class="who">${t('turnOf')} <span style="color:${cur.color}">${mine ? t('you') : esc(cur.name)}</span></div>
     ${dice}
     ${actions}
@@ -779,7 +813,7 @@ function centerHtml(g) {
 }
 
 function factHtml(mapId) {
-  const list = FACTS[mapId]?.[getLang()] || FACTS[mapId]?.uz || [];
+  const list = factsOf(mapId);
   if (!list.length) return '';
   const m = mapById(mapId);
   const f = list[S.factIdx % list.length];
@@ -789,7 +823,7 @@ setInterval(() => {
   S.factIdx++;
   const el = document.getElementById('factTxt');
   if (el && S.game) {
-    const list = FACTS[S.game.mapId]?.[getLang()] || [];
+    const list = factsOf(S.game.mapId);
     if (list.length) { el.parentElement.parentElement.classList.remove('fin'); void el.offsetWidth; el.textContent = list[S.factIdx % list.length]; el.parentElement.parentElement.classList.add('fin'); }
   }
 }, 12000);
@@ -810,11 +844,11 @@ function gameView() {
   for (let i = 0; i < 24; i++) cells += cellHtml(i, g, map);
   return `<div class="screen" style="padding-bottom:0">
     <div class="top-bar" style="padding-top:10px">
-      <div class="grow gpin-slot">${S.pin ? '' : `<div class="gtitle">${esc(map.name[getLang()] || map.name.en)} · ${esc(S.room?.code || '')}</div>`}</div>
+      <div class="grow gpin-slot" data-keep>${S.pin ? '' : `<div class="gtitle">${esc(mapName(map))} · ${esc(S.room?.code || '')}</div>`}</div>
       <div class="pill" style="font-size:13px;padding:6px 10px">${ICON.clock}<span id="gclock">--:--</span></div>
     </div>
     <div class="g-players" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${players}</div>
-    <div class="board-wrap th-${boardTheme()} ${premium() ? 'prem' : ''}"><div class="board">${cells}${centerHtml(g)}<div class="tokens"></div></div></div>
+    <div class="board-wrap th-${boardTheme()} ${premium() ? 'prem' : ''}"><div class="board">${cells}${centerHtml(g)}<div class="tokens" data-keep></div></div></div>
     <button class="g-log" data-act="historyOpen" aria-label="${t('history')}">
       <span class="g-log-h">📜 ${t('history')} <span>›</span></span>
       ${S.log.map((l) => `<div>${l}</div>`).join('') || `<div class="muted">${t('historyEmpty')}</div>`}
@@ -859,7 +893,7 @@ function buySheet() {
   const idx = g.pending.cell;
   const me = g.players[myIdx()];
   const price = BOARD[idx].price;
-  return `<div class="overlay" data-overlay="buy"><div class="sheet">
+  return `<div data-k="buy" class="overlay" data-overlay="buy"><div class="sheet">
     <div class="grab"></div>
     <div class="muted" style="font-size:13px;text-align:center">${t('landed', { c: esc(cellName(mapById(g.mapId), idx)) })}</div>
     ${propCard(idx, g)}
@@ -926,7 +960,7 @@ function assetsSheet() {
   const mi = myIdx();
   const me = g.players[mi];
   const mine = Object.entries(g.props).filter(([, pr]) => pr.owner === mi).map(([k]) => +k).sort((a, b) => a - b);
-  return `<div class="overlay" data-overlay="close"><div class="sheet">
+  return `<div data-k="assets" class="overlay" data-overlay="close"><div class="sheet">
     <div class="grab"></div>
     <div class="row" style="justify-content:space-between"><b style="font-size:16px">${t('myProps')} · ${mine.length}</b><span style="font-weight:800;color:var(--gold)">${fmt(me.money)}</span></div>
     ${mine.map(propControls).join('') || `<div class="muted" style="text-align:center;padding:20px">${t('noProps')}</div>`}
@@ -940,7 +974,7 @@ function cellSheet(idx) {
   const pr = S.game.props[idx];
   const mineHere = pr?.owner === myIdx();
   const other = pr && !mineHere && !pr.houses && !S.game.players[myIdx()]?.bankrupt;
-  return `<div class="overlay center-modal" data-overlay="close"><div class="sheet">${propCard(idx, S.game)}
+  return `<div data-k="cell${idx}" class="overlay center-modal" data-overlay="close"><div class="sheet">${propCard(idx, S.game)}
     ${mineHere ? propControls(idx) : ''}
     ${other ? `<button class="btn gold" data-act="offerBuy" data-c="${idx}">🤝 ${t('offerBuy', { p: esc(S.game.players[pr.owner].name) })}</button>` : ''}
     ${pr && !mineHere && pr.houses ? `<div class="pnote">${t('noTradeHouses')}</div>` : ''}
@@ -997,7 +1031,7 @@ function tradeSheet() {
   const g = S.game, me = myIdx(), tb = S.tb;
   if (tb.to == null) {
     const others = g.players.map((p, i) => i).filter((i) => i !== me && !g.players[i].bankrupt);
-    return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
+    return `<div data-k="tpick" class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
       <b style="font-size:17px">${t('tradePick')}</b>
       <div class="col" style="gap:8px">${others.map((i) => `<button class="tpick" data-act="tbTo" data-p="${i}" style="--pc:${g.players[i].color}"><span class="pdot" style="background:${g.players[i].color}"></span><b class="grow">${esc(g.players[i].name)}</b><span class="muted">${fmt(g.players[i].money)} · ${tradeable(g, i).length} 🏛</span></button>`).join('')}</div>
       ${isMyTurn() && ['roll', 'end'].includes(g.phase) ? '' : `<div class="pnote">${t('tradeOnlyTurn')}</div>`}
@@ -1016,7 +1050,7 @@ function tradeSheet() {
   };
   const fb = fairBar(tb.give, tb.want);
   const canSend = fb.ok && (tb.counter ? g.trade && g.trade.to === me : isMyTurn() && ['roll', 'end'].includes(g.phase) && !g.trade);
-  return `<div class="overlay" data-overlay="close"><div class="sheet tsheet"><div class="grab"></div>
+  return `<div data-k="trade" class="overlay" data-overlay="close"><div class="sheet tsheet"><div class="grab"></div>
     <div class="row"><b class="grow" style="font-size:17px">${t('tradeWith', { p: PNAME(g, to) })}</b><span class="muted" style="font-size:12px">${fmt(g.players[to].money)}</span></div>
     ${side('give', mineC, me, to)}${side('want', hisC, to, me)}
     ${fb.html}
@@ -1029,7 +1063,7 @@ function tradeSheet() {
 
 function tradeInSheet() {
   const g = S.game, tr = g.trade;
-  return `<div class="overlay center-modal" data-overlay="tradeHide"><div class="sheet tsheet">
+  return `<div data-k="tin${tr.id}" class="overlay center-modal" data-overlay="tradeHide"><div class="sheet tsheet">
     <b style="font-size:17px">${t(tr.round ? 'tradeInCounter' : 'tradeIn', { p: PNAME(g, tr.from) })}</b>
     <div class="tbar"><i id="trbar"></i></div>
     <div class="tside"><div class="tsh good">${t('youGet')}</div>${offerList(g, tr.give, tr.to)}</div>
@@ -1054,7 +1088,7 @@ function auctionSheet() {
   const head = premium() && c.kind === 'prop'
     ? `<div class="auhead photo" style="--gc:${col}"><i style="background-image:url(${imgUrl(g.mapId, au.cell, 'l')})"></i>`
     : `<div class="auhead" style="--gc:${col}">`;
-  return `<div class="overlay" data-overlay="auHide"><div class="sheet ausheet"><div class="grab"></div>
+  return `<div data-k="au${au.cell}" class="overlay" data-overlay="auHide"><div class="sheet ausheet"><div class="grab"></div>
     <div class="row"><b class="grow" style="font-size:18px">${t('auction')}</b><span class="pill" style="font-size:13px" id="aleft">9</span></div>
     <div class="muted" style="font-size:12px;margin-top:-6px">${t('auctionSub')}</div>
     ${head}<span>${esc(cellName(map, au.cell))}</span><small>${t('auPrice', { n: c.price })}${completesFor(g, me, au.cell) ? ' · ' + t('completes') : ''}</small></div>
@@ -1067,7 +1101,7 @@ function auctionSheet() {
 
 function reactSheet() {
   const all = [...S.reactions.free.map((e) => [e, false]), ...S.reactions.vip.map((e) => [e, !S.me.vip])];
-  return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
+  return `<div data-k="react" class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
     <div class="react-grid">${all.map(([e, lock]) => `<button class="${lock ? 'lock' : ''}" data-react="${e}">${e}</button>`).join('')}</div>
     ${S.me.vip ? '' : `<div class="muted" style="font-size:12px;text-align:center">${t('vipNeed')}: ${S.reactions.vip.join(' ')}</div>`}
   </div></div>`;
@@ -1075,7 +1109,7 @@ function reactSheet() {
 
 function menuSheet() {
   const item = (act, icon, label, extra = '') => `<button class="mitem" data-act="${act}" ${extra}><span>${icon}</span>${label}</button>`;
-  return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
+  return `<div data-k="menu" class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
     ${item('assets', '🏠', t('myProps'))}${item('tradeOpen', '🤝', t('trade'))}${item('historyOpen', '📜', t('history'))}${item('guideOpen', '📘', t('howTo'))}${item('react', '😊', t('reaction'))}
     ${item('resign', '🏳️', t('resign'), 'style="color:#FF7A7E"')}
     <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
@@ -1095,21 +1129,21 @@ function histRows(list, st) {
 
 function historySheet() {
   const list = (S.histList || []).slice().reverse();
-  return `<div class="overlay center-modal" data-overlay="close"><div class="sheet hsheet">
+  return `<div data-k="hist" class="overlay center-modal" data-overlay="close"><div class="sheet hsheet">
     <div class="row"><b class="grow" style="font-size:17px">📜 ${t('history')} · ${esc(S.room?.code || '')}</b><button class="cclose" data-act="closeSheet" aria-label="${t('close')}">${ICON.close}</button></div>
     <div class="hlist">${S.histList == null ? '<div class="spinner" style="margin:20px auto"></div>' : histRows(list, S.game) || `<div class="muted" style="text-align:center;padding:20px">${t('historyEmpty')}</div>`}</div>
   </div></div>`;
 }
 
 function codeSheet() {
-  return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
+  return `<div data-k="s1105" class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
     <b style="font-size:16px;text-align:center">${t('enterCode')}</b>
     <input class="code-in" id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="K7Q2">
     <button class="btn gold" data-act="joinCode">${t('join')}</button></div></div>`;
 }
 
 function queueOverlay() {
-  return `<div class="overlay center-modal"><div class="sheet" style="align-items:center;text-align:center;padding:28px 20px">
+  return `<div data-k="queue" class="overlay center-modal"><div class="sheet" style="align-items:center;text-align:center;padding:28px 20px">
     <div class="spinner"></div><b style="font-size:16px">${t('searching')}</b><div class="muted" style="font-size:13px">${t('searchingSub')}</div>
     <button class="btn" data-act="cancelQuick">${t('cancel')}</button></div></div>`;
 }
@@ -1227,7 +1261,7 @@ function shopView() {
 
 function settingsView() {
   const me = S.me;
-  const langs = [['uz', "O'zbekcha"], ['ru', 'Русский'], ['en', 'English']];
+  const langs = LANGS.map((l) => [l.id, `${flagSvg(l.flag, 18)} ${l.label}`]);
   const ownedThemes = (S.catalog?.theme || []).filter((it) => it.price === 0 || me.vip || (me.owned?.theme || []).includes(it.id));
   return `<div class="screen">
     <div class="top-bar"><button class="icon-btn" data-nav="profile" aria-label="back">${ICON.back}</button><h1 class="h1 grow">${t('settings2')}</h1></div>
@@ -1277,7 +1311,7 @@ function topView() {
 function profileView() {
   const me = S.me;
   const rate = me.games ? Math.round((me.wins / me.games) * 100) : 0;
-  const langs = [['uz', "O'zbekcha"], ['ru', 'Русский'], ['en', 'English']];
+  const langs = LANGS.map((l) => [l.id, `${flagSvg(l.flag, 18)} ${l.label}`]);
   const badges = S.badgesAll.map((b) => {
     const has = me.badges.includes(b);
     return `<div class="badge ${has ? 'on' : ''}"><div class="bi">${has ? '🏅' : '🔒'}</div><div class="bn">${t('b.' + b)}</div></div>`;
@@ -1407,7 +1441,7 @@ function archiveView() {
   const medal = (p) => (p === 1 ? '🥇' : p === 2 ? '🥈' : p === 3 ? '🥉' : p ? `${p}.` : '—');
   const when = (ts) => new Date(ts).toLocaleString(lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const dur = (g) => `${Math.max(1, Math.round((g.ended_at - g.started_at) / 60000))} ${t('minS')}`;
-  const mapNm = (id) => { const m = mapById(id); return m ? esc(m.name[lang] || m.name.en) : esc(id); };
+  const mapNm = (id) => { const m = mapById(id); return m ? esc(mapName(m)) : esc(id); };
   let body;
   if (D) {
     if (D.loading) body = '<div class="spinner" style="margin:40px auto"></div>';
@@ -1466,12 +1500,12 @@ function modalHtml() {
     const map = mapById(m.mapId || S.selMap);
     const cells = [13, 15, 21, 22, 9, 10].map((i) => `<div class="pv-cell" style="--gc:${GROUP_COLORS[BOARD[i].g]}"><i style="background-image:url(${imgUrl(map.id, i, 's')})"></i><span>${esc(cellName(map, i))}</span></div>`).join('');
     body = `<b style="font-size:18px;text-align:center">${m.type === 'vipLock' ? t('vipMapLocked') : t('premiumTitle')}</b>
-      ${m.type === 'vipLock' ? `<div class="muted" style="text-align:center;font-size:13px">${esc(map.name[getLang()] || map.name.en)} · ${map.cities.map(esc).join(' · ')}</div>` : ''}
+      ${m.type === 'vipLock' ? `<div class="muted" style="text-align:center;font-size:13px">${esc(mapName(map))} · ${map.cities.map(esc).join(' · ')}</div>` : ''}
       <div class="pv-grid">${cells}</div>
       <div class="muted" style="font-size:12px;text-align:center">${t('vipF5').replace(/^— /, '')}</div>
       ${S.me.vip ? `<button class="btn" data-act="closeModal">OK</button>` : `<button class="btn gold" data-act="goVip">VIP · ${t('from', { n: S.prices.m1 })}</button><button class="btn ghost" data-act="closeModal">${t('close')}</button>`}`;
   }
-  return `<div class="overlay center-modal" data-overlay="modal"><div class="sheet">${body}</div></div>`;
+  return `<div data-k="modal${S.modal?.type}" class="overlay center-modal" data-overlay="modal"><div class="sheet">${body}</div></div>`;
 }
 
 // ---------------- admin panel (faqat o'zbekcha) ----------------
@@ -1641,30 +1675,26 @@ function render() {
     } else if (S.sheet?.type === 'code') html += codeSheet();
     if (S.queue && !S.room) html += queueOverlay();
     if (S.modal && !(inGame && S.modal.type === 'daily')) html += modalHtml();
+    if (S.langOpen && !inGame) html += langMenu();
   }
   if (!S.conn && S.everConnected) html += `<div class="conn">${t('reconnect')}</div>`;
   if (S.chat.open && (!S.room || (S.room.status === 'over' && S.game?.phase === 'over'))) chatClose();
   const scrollY = window.scrollY;
-  // Ochiq oyna har yangilanishda qaytadan "sakramasin": oldingi render'dagi oynalar animatsiyasiz qoladi
-  const ovKey = (el) => (el.dataset.overlay || '') + '|' + (el.querySelector('.sheet')?.className || '') + '|' + (el.querySelector('b')?.textContent || '');
-  const prevOv = new Set([...$app.querySelectorAll('.overlay')].map(ovKey));
-  const sheetScroll = [...$app.querySelectorAll('.overlay .sheet, .overlay .tcells, .hlist')].map((el) => el.scrollTop);
-  $app.innerHTML = html;
-  const newOv = [...$app.querySelectorAll('.overlay')];
-  newOv.forEach((el) => { if (prevOv.has(ovKey(el))) el.classList.add('still'); });
-  if (newOv.length && newOv.every((el) => el.classList.contains('still'))) {
-    [...$app.querySelectorAll('.overlay .sheet, .overlay .tcells, .hlist')].forEach((el, i) => { if (sheetScroll[i]) el.scrollTop = sheetScroll[i]; });
-  }
+  // Ekranni qayta chizmaymiz — faqat o'zgargan joylar yangilanadi (morph.js)
+  morph($app, html);
   window.scrollY !== scrollY && window.scrollTo(0, scrollY);
   if (S.game && document.querySelector('.tokens')) {
     const layer = document.querySelector('.tokens');
     S.trails = S.trails.filter((x) => Date.now() - x.at < TRAIL_MS);
-    for (const tr of S.trails) layer.appendChild(trailEl(tr));
+    if (!layer.dataset.init) { layer.dataset.init = '1'; for (const tr of S.trails) layer.appendChild(trailEl(tr)); }
     placeTokens();
     const ps = document.querySelector('.gpin-slot');
     if (ps && S.pin) drawPin(ps);
     const slot = document.querySelector('.banner-slot');
-    if (slot) { slot.dataset.id = ''; if (S.banner && Date.now() < S.banner.until) slot.innerHTML = `<div class="banner ${S.banner.kind} still">${S.banner.html}</div>`, slot.dataset.id = String(S.banner.id); }
+    if (slot) {
+      if (S.banner && Date.now() < S.banner.until) { if (slot.dataset.id !== String(S.banner.id)) { slot.innerHTML = `<div class="banner ${S.banner.kind} still">${S.banner.html}</div>`; slot.dataset.id = String(S.banner.id); } }
+      else if (slot.firstChild) { slot.innerHTML = ''; slot.dataset.id = ''; }
+    }
     spawnFloats();
   }
   updateClocks();
@@ -1735,7 +1765,7 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-sea],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest('[data-lang],[data-sea],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.sea) return Sea.click(d);
@@ -1773,7 +1803,7 @@ $app.addEventListener('click', (ev) => {
   }
   if (d.skin) return send({ t: 'setItem', kind: 'skin', id: d.skin });
   if (d.vip) return send({ t: 'buyVip', plan: d.vip });
-  if (d.lang) { setLang(d.lang); send({ t: 'setLang', lang: d.lang }); return render(); }
+  if (d.lang) { changeLang(d.lang); return; }
   if (d.color != null) { if (!S.me.vip) return toast(t('vipNeed'), true); return send({ t: 'setColor', color: S.me.color === Number(d.color) ? null : Number(d.color) }); }
   if (d.kick) return send({ t: 'kick', id: d.kick });
   switch (d.act) {
@@ -1798,6 +1828,8 @@ $app.addEventListener('click', (ev) => {
     case 'openBuy': S.sheet = { type: 'buy' }; return render();
     case 'react': S.sheet = { type: 'react' }; return render();
     case 'closeSheet': S.sheet = null; return render();
+    case 'langOpen': S.langOpen = !S.langOpen; return render();
+    case 'langClose': S.langOpen = false; return render();
     case 'setMinutes': haptic(); return send({ t: 'setMinutes', m: Number(d.m) });
     case 'offerBuy': {
       const g = S.game, c = Number(d.c), owner = g.props[c]?.owner;
@@ -1980,7 +2012,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
-  Sea.init({ S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink });
+  Sea.init({ S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn });
   if (tg) {
     try {
       tg.ready(); tg.expand();
@@ -1989,7 +2021,11 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
       tg.BackButton?.onClick(() => { const b = Sea.backTarget(); if (b) return b(); S.screen = 'home'; S.sheet = null; render(); });
     } catch { /* */ }
   }
-  setLang(tg?.initDataUnsafe?.user?.language_code || new URLSearchParams(location.search).get('lang') || navigator.language || 'uz');
+  const qLang = new URLSearchParams(location.search).get('lang');
+  if (qLang) ls.set('tw_lang', qLang);
+  const firstLang = qLang || ls.get('tw_lang') || tg?.initDataUnsafe?.user?.language_code || navigator.language || 'uz';
+  setLang(firstLang);
+  loadLang(firstLang).then(() => { document.documentElement.lang = getLang(); render(); });
   const code = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('code') || '').toUpperCase();
   if (/^[A-Z0-9]{4}$/.test(code)) S.pendingCode = code;
   const sp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('sea') || '').replace(/^sea_/i, '').toUpperCase();
