@@ -500,6 +500,9 @@ const EXTRA8 = {
   en: { gemsTab: 'Diamonds', gemsNote: 'Diamonds work in every game: Tycoon World, Sea Battle+ and more',
     errors: { sea_fleet: 'Invalid ship placement', sea_shot: 'Already fired there', sea_power: 'No such power left', sea_stars: 'Only in the Stars pack' } },
 };
+EXTRA8.uz.errors = { ...EXTRA8.uz.errors, dk_card: "Bunday karta sizda yo'q", dk_cant: "Hozir bunday qilib bo'lmaydi", dk_beat: "Bu karta bilan urib bo'lmaydi" };
+EXTRA8.ru.errors = { ...EXTRA8.ru.errors, dk_card: 'У вас нет такой карты', dk_cant: 'Сейчас так нельзя', dk_beat: 'Этой картой не побить' };
+EXTRA8.en.errors = { ...EXTRA8.en.errors, dk_card: "You don't have that card", dk_cant: "You can't do that now", dk_beat: "That card can't beat it" };
 for (const l of Object.keys(D)) { const { errors, ...rest } = EXTRA8[l]; Object.assign(D[l], rest); D[l].errors = { ...D[l].errors, ...errors }; }
 
 // Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)

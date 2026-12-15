@@ -310,18 +310,19 @@ function fleetBar(fleet, sk) {
 // ---------------- ekranlar ----------------
 export function gamesView() {
   const me = C.S.me;
-  const card = (id, emoji, title, sub, opts = {}) => `<button class="gcard ${opts.soon ? 'soon' : ''} gc-${id}" ${opts.soon ? 'disabled' : `data-sea="${opts.act}"`}>
-    <span class="gemo">${emoji}</span><div class="grow" style="text-align:left"><div class="gt">${title}${opts.badge ? `<span class="gbadge">${opts.badge}</span>` : ''}</div><div class="gs">${sub}</div></div>
-    <span class="gplay">${opts.soon ? T('soon') : T('play')}</span></button>`;
+  // har bir o'yin kartasi: bosilsa o'yin ochiladi, 📘 — shu o'yinning qoidalari
+  const card = (id, emoji, title, sub, opts = {}) => `<div class="gcard ${opts.soon ? 'soon' : ''} gc-${id}">
+    <button class="gmain" ${opts.soon ? 'disabled' : `data-sea="${opts.act}"`}><span class="gemo">${emoji}</span><div class="grow" style="text-align:left"><div class="gt">${title}${opts.badge ? `<span class="gbadge">${opts.badge}</span>` : ''}</div><div class="gs">${sub}</div></div></button>
+    <div class="gside">${opts.soon ? `<span class="gplay">${T('soon')}</span>` : `<button class="gplay" data-sea="${opts.act}">${T('play')} ›</button><button class="grules" data-sea="rulesOf" data-g="${id}">📘 ${T('rules')}</button>`}</div></div>`;
   return `<div class="screen">
     <div class="top-bar"><button class="icon-btn" data-go="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">${T('games')}</h1>${C.langBtn()}</div>
     <div class="pad muted" style="font-size:13px;margin-top:2px">${T('gamesSub')}${me.vip ? ' · <span class="badge-vip">VIP</span>' : ''}</div>
     <div class="pad col" style="gap:12px;margin-top:14px">
-      ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea', badge: T('isNew') })}
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon', badge: T('current') })}
+      ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
+      ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak', badge: T('isNew') })}
       ${card('boom', '💣', T('boomName'), T('boomSub'), { soon: true })}
       ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { soon: true })}
-      ${card('durak', '🃏', T('durakName'), T('durakSub'), { soon: true })}
     </div>
     <div style="flex:1;min-height:20px"></div>
   </div>`;
@@ -534,7 +535,7 @@ function shopView() {
     const adm = packs.find((p) => p.id === 'sea_admiral');
     body = (adm ? `<div class="sitem admiral">${skinPreview('admiral')}<div class="grow"><b>${T('admiral')}</b><div class="muted" style="font-size:12px">${T('admiralD')}</div></div><button class="btn sm gold" style="width:auto" data-vip="sea_admiral">⭐ ${adm.stars}</button></div>` : '')
       + `<div class="pnote">💎 ${T('packsNote')}</div>`
-      + packs.filter((p) => p.diamonds).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${C.esc(p.title[C.getLang()] || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('');
+      + packs.filter((p) => p.diamonds && !p.game).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${C.esc(p.title[C.getLang()] || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('');
   }
   return `<div class="screen">
     <div class="top-bar"><button class="icon-btn" data-sea="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">🛒 ${T('shop')}</h1>${C.diamondPill()}</div>
@@ -550,6 +551,12 @@ export function click(d) {
   switch (d.sea) {
     case 'openSea': C.S.screen = 'sea'; s.view = 'home'; return C.render();
     case 'openTycoon': C.S.screen = 'home'; return C.render();
+    case 'openDurak': C.S.screen = 'durak'; C.S.durak.view = 'home'; return C.render();
+    case 'rulesOf':
+      if (d.g === 'tycoon') { C.S.screen = 'guide'; return C.render(); }
+      if (d.g === 'sea') { C.S.screen = 'sea'; s.view = 'rules'; s.rulesFrom = 'games'; return C.render(); }
+      if (d.g === 'durak') { C.S.screen = 'durak'; C.S.durak.view = 'rules'; return C.render(); }
+      return;
     case 'toGames': C.S.screen = 'games'; return C.render();
     case 'home': s.view = 'home'; return C.render();
     case 'shop': s.view = 'shop'; return C.render();

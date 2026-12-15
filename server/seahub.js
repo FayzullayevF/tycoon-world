@@ -40,7 +40,7 @@ export class SeaHub {
   newCode() {
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let c;
-    do { c = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); } while (this.rooms.has(c) || this.hub.rooms.has(c));
+    do { c = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); } while (this.rooms.has(c) || this.hub.rooms.has(c) || this.hub.durak?.rooms.has(c));
     return c;
   }
 
@@ -120,6 +120,7 @@ export class SeaHub {
   enter(id) {
     this.leave(id);
     this.queue = this.queue.filter((q) => q.id !== id);
+    this.hub.durak?.exit(id);
     if (this.hub.userRoom.has(id)) { this.hub.leaveRoom(id); this.send(id, { t: 'room', room: null }); }
   }
 

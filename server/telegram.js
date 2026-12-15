@@ -6,6 +6,9 @@ export const STAR_PACKS = [
   { id: 'g150', stars: 25, diamonds: 150, title: { uz: '150 olmos', ru: '150 алмазов', en: '150 diamonds' } },
   { id: 'g700', stars: 99, diamonds: 700, title: { uz: '700 olmos (+17%)', ru: '700 алмазов (+17%)', en: '700 diamonds (+17%)' } },
   { id: 'g2000', stars: 249, diamonds: 2000, title: { uz: '2000 olmos (+33%)', ru: '2000 алмазов (+33%)', en: '2000 diamonds (+33%)' } },
+  { id: 'durak_royal', game: 'durak', stars: 39, diamonds: 300, durak: { back: 'royal', table: 'royal' },
+    title: { uz: "👑 Qirollik to'plami (Durak)", ru: '👑 Королевский набор (Дурак)', en: '👑 Royal pack (Durak)' },
+    desc: { uz: "Qirollik kartalari + qirollik stoli + 300 olmos", ru: 'Королевские карты + королевский стол + 300 алмазов', en: 'Royal card backs + royal table + 300 diamonds' } },
   { id: 'sea_admiral', game: 'sea', stars: 49, sea: { skin: 'admiral', inv: { bomb: 5, radar: 5, torpedo: 5 } },
     title: { uz: "⚓ Admiral to'plami", ru: '⚓ Набор адмирала', en: '⚓ Admiral pack' },
     desc: { uz: "Admiral kemalari + 5 bomba, 5 radar, 5 torpeda (Dengiz Jangi+)", ru: 'Корабли адмирала + 5 бомб, 5 радаров, 5 торпед (Морской бой+)', en: 'Admiral ships + 5 bombs, 5 radars, 5 torpedoes (Sea Battle+)' } },
@@ -229,23 +232,23 @@ export class TelegramBot {
     const L = pickLang(user?.lang);
     const nm = String(user?.name || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const T = {
-      uz: { sea: `⚓ <b>Dengiz Jangi+</b> — ${nm} sizni duelga chaqiryapti!\n\n💣 Bomba, 📡 radar, 🚀 torpeda\n🔑 Xona: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
-      ru: { sea: `⚓ <b>Морской бой+</b> — ${nm} вызывает вас на дуэль!\n\n💣 Бомбы, 📡 радар, 🚀 торпеды\n🔑 Комната: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
-      en: { sea: `⚓ <b>Sea Battle+</b> — ${nm} challenges you to a duel!\n\n💣 Bombs, 📡 radar, 🚀 torpedoes\n🔑 Room: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
-      kk: { sea: `⚓ <b>Теңіз шайқасы+</b> — ${nm} сізді жекпе-жекке шақырады!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлме: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — ойынға шақыру!\n\n${nm} сізді ойнауға шақырады 🏙\n🔑 Бөлме: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достармен бизнес ойыны!\n\n🏙 Регистан, Бурдж-Халифа және Таймс-сквер — бәрін сатып ал!\n🎁 Қосылсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b>-те ${code}-орын алдым! Сен де ойнап көр 🎲`, join: '🎮 Ойынға қосылу', play: '🎮 Ойнау' },
-      ky: { sea: `⚓ <b>Деңиз согушу+</b> — ${nm} сизди беттешүүгө чакырат!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлмө: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — оюнга чакыруу!\n\n${nm} сизди ойноого чакырат 🏙\n🔑 Бөлмө: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достор менен бизнес оюну!\n\n🏙 Регистан, Бурж-Халифа жана Таймс-сквер — баарын сатып ал!\n🎁 Кошулсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b> оюнунда ${code}-орун алдым! Сен да ойноп көр 🎲`, join: '🎮 Оюнга кошулуу', play: '🎮 Ойноо' },
-      tg: { sea: `⚓ <b>Ҷанги баҳрӣ+</b> — ${nm} шуморо ба дуэл даъват мекунад!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Утоқ: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — даъват ба бозӣ!\n\n${nm} шуморо ба бозӣ даъват мекунад 🏙\n🔑 Утоқ: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бозии тиҷоратӣ бо дӯстон!\n\n🏙 Регистон, Бурҷ-Халифа ва Таймс-сквер — ҳамаро харед!\n🎁 Ҳамроҳ шавед +100 алмос`, win: `🏆 Ман дар <b>Tycoon World</b> ҷои ${code}-ро гирифтам! Ту ҳам бозӣ кун 🎲`, join: '🎮 Ба бозӣ ҳамроҳ шудан', play: '🎮 Бозӣ' },
+      uz: { durak: `🃏 <b>Durak</b> — ${nm} sizni karta o'yiniga chaqiryapti!\n\n🔑 Xona: <b>${code}</b>`, sea: `⚓ <b>Dengiz Jangi+</b> — ${nm} sizni duelga chaqiryapti!\n\n💣 Bomba, 📡 radar, 🚀 torpeda\n🔑 Xona: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
+      ru: { durak: `🃏 <b>Дурак</b> — ${nm} зовёт вас сыграть в карты!\n\n🔑 Комната: <b>${code}</b>`, sea: `⚓ <b>Морской бой+</b> — ${nm} вызывает вас на дуэль!\n\n💣 Бомбы, 📡 радар, 🚀 торпеды\n🔑 Комната: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
+      en: { durak: `🃏 <b>Durak</b> — ${nm} invites you to a card game!\n\n🔑 Room: <b>${code}</b>`, sea: `⚓ <b>Sea Battle+</b> — ${nm} challenges you to a duel!\n\n💣 Bombs, 📡 radar, 🚀 torpedoes\n🔑 Room: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
+      kk: { durak: `🃏 <b>Дурак</b> — ${nm} сізді карта ойнауға шақырады!\n\n🔑 Бөлме: <b>${code}</b>`, sea: `⚓ <b>Теңіз шайқасы+</b> — ${nm} сізді жекпе-жекке шақырады!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлме: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — ойынға шақыру!\n\n${nm} сізді ойнауға шақырады 🏙\n🔑 Бөлме: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достармен бизнес ойыны!\n\n🏙 Регистан, Бурдж-Халифа және Таймс-сквер — бәрін сатып ал!\n🎁 Қосылсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b>-те ${code}-орын алдым! Сен де ойнап көр 🎲`, join: '🎮 Ойынға қосылу', play: '🎮 Ойнау' },
+      ky: { durak: `🃏 <b>Дурак</b> — ${nm} сизди карта ойноого чакырат!\n\n🔑 Бөлмө: <b>${code}</b>`, sea: `⚓ <b>Деңиз согушу+</b> — ${nm} сизди беттешүүгө чакырат!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлмө: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — оюнга чакыруу!\n\n${nm} сизди ойноого чакырат 🏙\n🔑 Бөлмө: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достор менен бизнес оюну!\n\n🏙 Регистан, Бурж-Халифа жана Таймс-сквер — баарын сатып ал!\n🎁 Кошулсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b> оюнунда ${code}-орун алдым! Сен да ойноп көр 🎲`, join: '🎮 Оюнга кошулуу', play: '🎮 Ойноо' },
+      tg: { durak: `🃏 <b>Дурак</b> — ${nm} шуморо ба бозии корт даъват мекунад!\n\n🔑 Утоқ: <b>${code}</b>`, sea: `⚓ <b>Ҷанги баҳрӣ+</b> — ${nm} шуморо ба дуэл даъват мекунад!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Утоқ: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — даъват ба бозӣ!\n\n${nm} шуморо ба бозӣ даъват мекунад 🏙\n🔑 Утоқ: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бозии тиҷоратӣ бо дӯстон!\n\n🏙 Регистон, Бурҷ-Халифа ва Таймс-сквер — ҳамаро харед!\n🎁 Ҳамроҳ шавед +100 алмос`, win: `🏆 Ман дар <b>Tycoon World</b> ҷои ${code}-ро гирифтам! Ту ҳам бозӣ кун 🎲`, join: '🎮 Ба бозӣ ҳамроҳ шудан', play: '🎮 Бозӣ' },
     }[L];
     const bot = this.username || 'TycoonWorldBot';
-    const url = kind === 'sea' ? `https://t.me/${bot}?startapp=sea_${code}` : kind === 'room' ? `https://t.me/${bot}?startapp=${code}` : kind === 'invite' ? `https://t.me/${bot}?startapp=ref_${userId}` : `https://t.me/${bot}?startapp`;
-    const caption = kind === 'sea' ? T.sea : kind === 'room' ? T.room : kind === 'invite' ? T.invite : T.win;
+    const url = kind === 'durak' ? `https://t.me/${bot}?startapp=dk_${code}` : kind === 'sea' ? `https://t.me/${bot}?startapp=sea_${code}` : kind === 'room' ? `https://t.me/${bot}?startapp=${code}` : kind === 'invite' ? `https://t.me/${bot}?startapp=ref_${userId}` : `https://t.me/${bot}?startapp`;
+    const caption = kind === 'durak' ? T.durak : kind === 'sea' ? T.sea : kind === 'room' ? T.room : kind === 'invite' ? T.invite : T.win;
     const photo = `${this.webAppUrl}/img/banner.jpg?v=3`;
     const res = await this.api('savePreparedInlineMessage', {
       user_id: Number(userId),
       result: {
         type: 'photo', id: `${kind}_${code || 'x'}_${Date.now() % 1e9}`, photo_url: photo, thumbnail_url: photo,
         caption, parse_mode: 'HTML',
-        reply_markup: { inline_keyboard: [[{ text: kind === 'room' || kind === 'sea' ? T.join : T.play, url }]] },
+        reply_markup: { inline_keyboard: [[{ text: ['room', 'sea', 'durak'].includes(kind) ? T.join : T.play, url }]] },
       },
       allow_user_chats: true, allow_group_chats: true, allow_bot_chats: false, allow_channel_chats: true,
     });
@@ -408,6 +411,16 @@ export class TelegramBot {
     if (!p.days) {
       // olmos yoki o'yin to'plami
       if (p.diamonds) await this.store.inc(userId, { diamonds: p.diamonds });
+      if (p.durak) {
+        const fresh = await this.store.get(userId);
+        const meta = { ...(fresh.meta || {}) };
+        const d = { ...(meta.durak || {}) };
+        if (!(d.backs || []).includes(p.durak.back)) d.backs = [...(d.backs || []), p.durak.back];
+        if (!(d.tables || []).includes(p.durak.table)) d.tables = [...(d.tables || []), p.durak.table];
+        d.back = p.durak.back; d.table = p.durak.table;
+        meta.durak = d;
+        await this.store.update(userId, { meta });
+      }
       if (p.sea) {
         const meta = { ...(u.meta || {}) };
         const sea = { ...(meta.sea || {}) };

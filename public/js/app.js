@@ -4,6 +4,7 @@ import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, die
 import { FACTS } from './facts.js';
 import { sfx, setSound } from './sound.js';
 import * as Sea from './sea.js';
+import * as Dk from './durak.js';
 import { morph } from './morph.js';
 
 const tg = window.Telegram?.WebApp;
@@ -73,15 +74,16 @@ const mapName = (m) => (m ? pack('maps')?.[m.id] || m.name[getLang()] || m.name.
 const factsOf = (mapId) => pack('facts')?.[mapId] || FACTS[mapId]?.[getLang()] || FACTS[mapId]?.ru || FACTS[mapId]?.uz || [];
 
 // ---------- til tanlash (bayroqli kichik tugma + ro'yxat) ----------
+// Dumaloq bayroqlar (16×16, doira ichiga moslab chizilgan — tiniq va tugmadan chiqmaydi)
 const FLAGS = {
-  uz: '<rect width="24" height="16" fill="#fff"/><rect width="24" height="5" fill="#0099B5"/><rect y="11" width="24" height="5" fill="#1EB53A"/><rect y="5" width="24" height=".7" fill="#CE1126"/><rect y="10.3" width="24" height=".7" fill="#CE1126"/><circle cx="4.2" cy="2.5" r="1.6" fill="#fff"/><circle cx="4.9" cy="2.5" r="1.4" fill="#0099B5"/>',
-  ru: '<rect width="24" height="16" fill="#fff"/><rect y="5.33" width="24" height="5.33" fill="#0039A6"/><rect y="10.66" width="24" height="5.34" fill="#D52B1E"/>',
-  gb: '<rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.2"/><path d="M12 0V16M0 8H24" stroke="#fff" stroke-width="5"/><path d="M12 0V16M0 8H24" stroke="#C8102E" stroke-width="3"/>',
-  kz: '<rect width="24" height="16" fill="#00AFCA"/><circle cx="12" cy="7" r="3" fill="#FEC50C"/><path d="M8 11.5q4 2 8 0" stroke="#FEC50C" stroke-width="1" fill="none"/><rect x="1.2" y="1" width="1" height="14" fill="#FEC50C" opacity=".8"/>',
-  kg: '<rect width="24" height="16" fill="#E8112D"/><circle cx="12" cy="8" r="4.6" fill="#FFEF00"/><circle cx="12" cy="8" r="2.6" fill="#E8112D"/><path d="M9.6 7h4.8M9.6 9h4.8" stroke="#FFEF00" stroke-width=".7"/>',
-  tj: '<rect width="24" height="16" fill="#fff"/><rect width="24" height="4.6" fill="#CC0000"/><rect y="11.4" width="24" height="4.6" fill="#006600"/><path d="M10 9.2h4l-.5-1.6-1.5.9-1.5-.9z" fill="#F8C300"/><circle cx="12" cy="6.4" r=".5" fill="#F8C300"/>',
+  uz: '<rect width="16" height="16" fill="#fff"/><rect width="16" height="5.2" fill="#0099B5"/><rect y="10.8" width="16" height="5.2" fill="#1EB53A"/><rect y="5.2" width="16" height=".55" fill="#CE1126"/><rect y="10.25" width="16" height=".55" fill="#CE1126"/><circle cx="5.3" cy="2.7" r="1.55" fill="#fff"/><circle cx="5.9" cy="2.7" r="1.35" fill="#0099B5"/><circle cx="8.2" cy="2" r=".35" fill="#fff"/><circle cx="9.4" cy="2" r=".35" fill="#fff"/><circle cx="10.6" cy="2" r=".35" fill="#fff"/><circle cx="8.8" cy="3.2" r=".35" fill="#fff"/><circle cx="10" cy="3.2" r=".35" fill="#fff"/>',
+  ru: '<rect width="16" height="16" fill="#fff"/><rect y="5.33" width="16" height="5.34" fill="#0039A6"/><rect y="10.67" width="16" height="5.33" fill="#D52B1E"/>',
+  gb: '<rect width="16" height="16" fill="#012169"/><path d="M0 0L16 16M16 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0L16 16M16 0L0 16" stroke="#C8102E" stroke-width="1.1"/><path d="M8 0V16M0 8H16" stroke="#fff" stroke-width="4.6"/><path d="M8 0V16M0 8H16" stroke="#C8102E" stroke-width="2.6"/>',
+  kz: '<rect width="16" height="16" fill="#00AFCA"/><circle cx="8" cy="7" r="2.6" fill="#FEC50C"/><circle cx="8" cy="7" r="4" fill="none" stroke="#FEC50C" stroke-width=".7" stroke-dasharray="1 .9"/><path d="M4.6 12q3.4 1.6 6.8 0" stroke="#FEC50C" stroke-width=".8" fill="none"/>',
+  kg: '<rect width="16" height="16" fill="#E8112D"/><circle cx="8" cy="8" r="4.6" fill="none" stroke="#FFEF00" stroke-width="1.4" stroke-dasharray=".9 .7"/><circle cx="8" cy="8" r="3.3" fill="#FFEF00"/><circle cx="8" cy="8" r="2" fill="#E8112D"/><path d="M6.2 7.3h3.6M6.2 8.7h3.6" stroke="#FFEF00" stroke-width=".55"/>',
+  tj: '<rect width="16" height="16" fill="#fff"/><rect width="16" height="4.8" fill="#CC0000"/><rect y="11.2" width="16" height="4.8" fill="#006600"/><path d="M6.2 9.2h3.6l-.45-1.5-1.35.8-1.35-.8z" fill="#F8C300"/><circle cx="6" cy="6.6" r=".35" fill="#F8C300"/><circle cx="7.3" cy="6" r=".35" fill="#F8C300"/><circle cx="8.7" cy="6" r=".35" fill="#F8C300"/><circle cx="10" cy="6.6" r=".35" fill="#F8C300"/>',
 };
-const flagSvg = (id, w = 22) => `<svg class="flag" width="${w}" height="${Math.round(w * 2 / 3)}" viewBox="0 0 24 16" aria-hidden="true">${FLAGS[id] || ''}</svg>`;
+const flagSvg = (id, size = 22) => `<span class="flagc" style="--fs:${size}px"><svg viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="geometricPrecision" aria-hidden="true">${FLAGS[id] || ''}</svg></span>`;
 function langBtn() {
   const cur = LANGS.find((l) => l.id === getLang()) || LANGS[0];
   return `<button class="langbtn" data-act="langOpen" aria-label="${t('language')}">${flagSvg(cur.flag)}<b>${cur.id.toUpperCase()}</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
@@ -127,12 +129,14 @@ function connect() {
 
 function onMsg(m) {
   if (typeof m.t === 'string' && m.t.startsWith('sea')) return Sea.onMsg(m);
+  if (typeof m.t === 'string' && m.t.startsWith('dk')) return Dk.onMsg(m);
   switch (m.t) {
     case 'hello':
       Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
         catalog: m.catalog, uiThemes: m.uiThemes || [], imgV: m.imgV || 1,
         wheel: m.wheel || [], badgesAll: m.badges || [], dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25,
-        seaCat: m.sea || { skins: [], items: [] }, packs: m.packs || [] });
+        seaCat: m.sea || { skins: [], items: [] }, dkCat: m.durak || { backs: [], tables: [] }, packs: m.packs || [] });
+      if (S.pendingDk) { send({ t: 'dkJoin', code: S.pendingDk }); S.pendingDk = null; }
       if (S.pendingSea) { send({ t: 'seaJoin', code: S.pendingSea }); S.pendingSea = null; }
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
@@ -1240,7 +1244,7 @@ function shopView() {
       <span style="font-size:26px">👑</span><b>${t('vipDays', { d: v.days })}</b><span class="pill" style="font-size:13px">💎 ${v.price}</span></button>`).join('')}</div>`}`;
   } else if (tab === 'gems') {
     body = `<div class="pnote">💎 ${t('gemsNote')}</div>
-      <div class="col" style="gap:10px;margin-top:10px">${(S.packs || []).filter((p) => p.diamonds).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${esc(p.title[getLang()] || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('')}</div>`;
+      <div class="col" style="gap:10px;margin-top:10px">${(S.packs || []).filter((p) => p.diamonds && !p.game).map((p) => `<div class="sitem"><span class="pemo">💎</span><div class="grow"><b>${esc(p.title[getLang()] || p.title.en)}</b></div><button class="btn sm gold" style="width:auto" data-vip="${p.id}">⭐ ${p.stars}</button></div>`).join('')}</div>`;
   } else if (tab === 'booster') {
     body = `<div class="col" style="gap:10px">${(S.catalog?.booster || []).map((b) => {
       const n = me.inv?.[b.id] || 0;
@@ -1650,11 +1654,12 @@ function render() {
     html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px"><div class="spinner"></div><div class="muted">${t('connecting')}</div></div>`;
   } else if (S.guideInGame) html = guideView();
   else if (Sea.active() && !(S.room && S.game)) html = Sea.seaView() + Sea.rulesOverlay();
+  else if (Dk.active() && !(S.room && S.game)) html = Dk.view();
   else if (S.room && S.room.status === 'lobby') html = roomView();
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1701,7 +1706,7 @@ function render() {
   if (S.sheet?.type === 'code') document.getElementById('codeIn')?.focus();
   // Telegram orqaga tugmasi
   if (tg?.BackButton) {
-    const showBack = !S.room && !Sea.active() && S.screen !== 'home';
+    const showBack = !S.room && !Sea.active() && !Dk.active() && S.screen !== 'home';
     showBack ? tg.BackButton.show() : tg.BackButton.hide();
   }
 }
@@ -1765,10 +1770,11 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-lang],[data-sea],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.sea) return Sea.click(d);
+  if (d.dk) return Dk.click(d);
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
@@ -2012,13 +2018,14 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
+  Dk.init({ S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn });
   Sea.init({ S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn });
   if (tg) {
     try {
       tg.ready(); tg.expand();
       tg.setHeaderColor?.('#0E1324'); tg.setBackgroundColor?.('#0E1324');
       tg.disableVerticalSwipes?.();
-      tg.BackButton?.onClick(() => { const b = Sea.backTarget(); if (b) return b(); S.screen = 'home'; S.sheet = null; render(); });
+      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget(); if (b) return b(); S.screen = 'home'; S.sheet = null; render(); });
     } catch { /* */ }
   }
   const qLang = new URLSearchParams(location.search).get('lang');
@@ -2029,6 +2036,8 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   const code = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('code') || '').toUpperCase();
   if (/^[A-Z0-9]{4}$/.test(code)) S.pendingCode = code;
   const sp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('sea') || '').replace(/^sea_/i, '').toUpperCase();
+  const dkp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('dk') || '').replace(/^dk_/i, '').toUpperCase();
+  if ((/^DK_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('dk')) && /^[A-Z0-9]{4}$/.test(dkp)) { S.pendingDk = dkp; S.screen = 'durak'; }
   if (/^SEA_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('sea')) { if (/^[A-Z0-9]{4}$/.test(sp)) { S.pendingSea = sp; S.screen = 'sea'; } }
   render();
   connect();
