@@ -17,7 +17,7 @@ function scenesOf(u, vip) {
   return out;
 }
 import { SEA_SKINS, SEA_ITEMS } from './sea.js';
-import { STAR_PACKS } from './telegram.js';
+import { STAR_PACKS, setStarPrices } from './telegram.js';
 import { MAPS, BOARD, publicMaps } from './maps.js';
 import {
   tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
@@ -45,6 +45,8 @@ export class Hub {
     this.store = store;
     this.payments = payments; // Telegram bot (to'lov, xabar)
     this.prices = prices;
+    // admin saqlagan narxlar (bazadan) — env narxlaridan ustun
+    store.getSetting('prices').then((v) => { if (v) this.applyPrices(v, false); }).catch(() => {});
     this.links = links;
     this.admins = { usernames: adminUsernames.map((s) => s.toLowerCase()), ids: adminIds.map(String) };
     this.clients = new Map();   // userId -> { sockets:Set, user }
@@ -64,6 +66,13 @@ export class Hub {
   stop() { clearInterval(this.timer); clearInterval(this.slowTimer); }
 
   // ---------- foydalanuvchi ----------
+  applyPrices(v, broadcast = true) {
+    const cur = setStarPrices(v);
+    this.prices = { m1: cur.m1, m3: cur.m3 };
+    if (broadcast) for (const id of this.clients.keys()) this.send(id, { t: 'prices', prices: this.prices, packs: STAR_PACKS });
+    return cur;
+  }
+
   isAdmin(u) {
     return (u.username && this.admins.usernames.includes(u.username.toLowerCase())) || this.admins.ids.includes(String(u.id));
   }
@@ -935,6 +944,14 @@ export class Hub {
       this.payments?.notify?.(uid, key, vars);
     };
     switch (msg.op) {
+      case 'prices': return reply({ prices: setStarPrices({}), packs: STAR_PACKS.map((p) => ({ id: p.id, title: p.title.uz, stars: p.stars })) });
+      case 'setPrices': {
+        const num = (x) => Math.round(Number(x));
+        const v = { m1: num(msg.m1), m3: num(msg.m3), packs: Object.fromEntries(Object.entries(msg.packs || {}).map(([k, x]) => [k, num(x)])) };
+        const cur = this.applyPrices(v);
+        await this.store.setSetting('prices', cur);
+        return reply({ prices: cur, packs: STAR_PACKS.map((p) => ({ id: p.id, title: p.title.uz, stars: p.stars })), saved: true });
+      }
       case 'ads': {
         const ads = await this.loadAds();
         const rep = await this.store.adReport();

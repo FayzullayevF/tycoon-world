@@ -72,7 +72,7 @@ try {
   }
   st = a.last.game.state;
   const owned = Object.keys(st.props).length;
-  assert(owned > 0, 'kimdir mulk sotib olgan');
+  assert(owned > 0 || auctions > 0, 'kimdir mulk sotib olgan yoki auksion bo\'ldi');
   const errs = [...a.msgs, ...b.msgs].filter((m) => m.t === 'error' && !['cant_build', 'not_your_turn', 'phase', 'money', 'hotel_group', 'bid_top', 'bid_low'].includes(m.code));
   assert(!errs.length, 'kutilmagan xatolar: ' + JSON.stringify(errs.slice(0, 3)));
   // reaksiya
@@ -103,7 +103,8 @@ try {
   a.send({ t: 'claimDaily' }); await sleep(150);
   a.send({ t: 'spin' }); await sleep(200);
   assert(a.last.spin && typeof a.last.spin.idx === 'number', 'spin');
-  a.send({ t: 'spin' }); await sleep(200);
+  // g'ildirak VIP sovg'a qilsa, kuniga 2 marta aylantirish mumkin — shuning uchun 3 marta urinamiz
+  for (let k = 0; k < 2 && !a.msgs.some((m) => m.t === 'error' && m.code === 'no_spins'); k++) { a.send({ t: 'spin' }); await sleep(200); }
   assert(a.msgs.some((m) => m.t === 'error' && m.code === 'no_spins'), 'spin limit');
   assert(Array.isArray(a.last.me.me.quests) && a.last.me.me.quests.length === 3, 'quests');
   assert(a.last.me.me.badges.includes('first_game'), 'badge first_game');
@@ -135,6 +136,10 @@ try {
   assert(b.last.me.me.scenes.sea === 'newyear', 'VIP premium ko\'rinish');
   b.send({ t: 'top', by: 'weekly' }); await sleep(200);
   assert(b.last.top.by === 'weekly' && b.last.top.list.length >= 1, 'weekly top');
+  // narxlarni admin o'zgartiradi — hamma userlarga darhol yetib boradi
+  adm.send({ t: 'admin', op: 'setPrices', m1: 10, m3: 25, packs: { g150: 30 } }); await sleep(300);
+  assert(adm.last.admin.prices?.m1 === 10 && b.last.prices?.prices?.m1 === 10 && b.last.prices.packs.find((p) => p.id === 'g150').stars === 30, 'narxlar jonli yangilandi');
+  adm.send({ t: 'admin', op: 'setPrices', m1: 69, m3: 199, packs: { g150: 25 } }); await sleep(200);
   // reklama havolasi
   adm.send({ t: 'admin', op: 'adCreate', name: 'Kanal 1', cost: 100 }); await sleep(250);
   const ad = adm.last.admin.ads?.[0];

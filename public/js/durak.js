@@ -11,7 +11,7 @@ const L = {
     playOnline: "▶ O'ynash", playOnlineSub: "Mos stol topiladi yoki yangisi ochiladi", tables: 'Onlayn stollar', noTables: "Hozir ochiq stol yo'q — birinchi bo'lib oching!", free0: 'Bepul',
     coins: 'Tangalar', freeCoins: '+500 bepul', coinsNote: "🪙 Tangalar faqat o'yin uchun: sotib olinmaydi va olmosga almashmaydi. Tugasa — kuniga bir marta +500 bepul.",
     fill: '🤖 Botlar bilan boshlash', waitFull: "Stol to'lishini kutamiz: {n}/{m}", transferHint: "Perevodnoy: xuddi shu qiymatli kartani tashlasangiz, hujum keyingi o'yinchiga o'tadi",
-    evTransfer: "{p} kartani {to}ga o'tkazdi ↪", transfer: "↪ O'tkazish", stakeRes: 'Tangalar', face: 'Karta yuzi', faceN: { classic: 'Standart', elegant: "O'rta (oltin hoshiya)", frost: 'VIP · Qishki oltin' },
+    evTransfer: "{p} kartani {to}ga o'tkazdi ↪", transfer: "↪ O'tkazish", stakeRes: 'Tangalar', face: 'Karta yuzi', faceN: { classic: 'Klassik', blue: "Klassik ko'k", elegant: 'Oltin hoshiya', four: '4 rang (katta)', frost: 'Qishki oltin', royal: 'Qora oltin' },
     tierStd: 'Standart', tierMed: "O'rta", tierVip: 'Premium · VIP', settingsT: 'Stol sozlamalari', join2: "O'tirish",
     name: 'Durak', tag: "Hammaga tanish karta o'yini — oxirida kartasi qolgan «durak» bo'ladi!",
     vsBot: '🤖 Bot bilan', vsBotSub: "Mashq va test uchun — darhol boshlanadi", players: "O'yinchilar", easy: 'Oson', normal: "O'rta", hard: 'Qiyin', play: "O'ynash",
@@ -51,7 +51,7 @@ const L = {
     playOnline: '▶ Играть', playOnlineSub: 'Найдём подходящий стол или откроем новый', tables: 'Онлайн-столы', noTables: 'Сейчас открытых столов нет — откройте первым!', free0: 'Бесплатно',
     coins: 'Монеты', freeCoins: '+500 бесплатно', coinsNote: '🪙 Монеты только для игры: их нельзя купить и обменять на алмазы. Закончились — раз в день +500 бесплатно.',
     fill: '🤖 Начать с ботами', waitFull: 'Ждём, пока стол заполнится: {n}/{m}', transferHint: 'Переводной: положите карту того же достоинства — атака перейдёт к следующему',
-    evTransfer: '{p} перевёл на {to} ↪', transfer: '↪ Перевести', stakeRes: 'Монеты', face: 'Лицо карт', faceN: { classic: 'Стандарт', elegant: 'Средний (золотая рамка)', frost: 'VIP · Зимнее золото' },
+    evTransfer: '{p} перевёл на {to} ↪', transfer: '↪ Перевести', stakeRes: 'Монеты', face: 'Лицо карт', faceN: { classic: 'Классика', blue: 'Классика синяя', elegant: 'Золотая рамка', four: '4 цвета (крупные)', frost: 'Зимнее золото', royal: 'Чёрное золото' },
     tierStd: 'Стандарт', tierMed: 'Средний', tierVip: 'Премиум · VIP', settingsT: 'Настройки стола', join2: 'Сесть',
     name: 'Дурак', tag: 'Всем знакомая карточная игра — у кого останутся карты, тот «дурак»!',
     vsBot: '🤖 С ботами', vsBotSub: 'Для тренировки и теста — сразу', players: 'Игроки', easy: 'Легко', normal: 'Средне', hard: 'Сложно', play: 'Играть',
@@ -91,7 +91,7 @@ const L = {
     playOnline: '▶ Play', playOnlineSub: "We'll find a matching table or open a new one", tables: 'Online tables', noTables: 'No open tables right now — open the first one!', free0: 'Free',
     coins: 'Coins', freeCoins: '+500 free', coinsNote: "🪙 Coins are only for play: they can't be bought or exchanged for diamonds. Out of coins — +500 free once a day.",
     fill: '🤖 Start with bots', waitFull: 'Waiting for the table to fill: {n}/{m}', transferHint: 'Transfer: play a card of the same rank and the attack passes to the next player',
-    evTransfer: '{p} transferred to {to} ↪', transfer: '↪ Transfer', stakeRes: 'Coins', face: 'Card faces', faceN: { classic: 'Standard', elegant: 'Medium (gold frame)', frost: 'VIP · Winter gold' },
+    evTransfer: '{p} transferred to {to} ↪', transfer: '↪ Transfer', stakeRes: 'Coins', face: 'Card faces', faceN: { classic: 'Classic', blue: 'Classic blue', elegant: 'Gold frame', four: '4-colour (jumbo)', frost: 'Winter gold', royal: 'Black gold' },
     tierStd: 'Standard', tierMed: 'Medium', tierVip: 'Premium · VIP', settingsT: 'Table settings', join2: 'Sit',
     name: 'Durak', tag: 'The classic card game — whoever is left holding cards is the «durak» (fool)!',
     vsBot: '🤖 Vs bots', vsBotSub: 'For practice and testing — starts instantly', players: 'Players', easy: 'Easy', normal: 'Medium', hard: 'Hard', play: 'Play',
@@ -131,7 +131,7 @@ const L = {
     playOnline: '▶ Ойнау', playOnlineSub: 'Сәйкес үстел табылады немесе жаңасы ашылады', tables: 'Онлайн үстелдер', noTables: 'Қазір ашық үстел жоқ — бірінші болып ашыңыз!', free0: 'Тегін',
     coins: 'Тиындар', freeCoins: '+500 тегін', coinsNote: '🪙 Тиындар тек ойын үшін: сатып алынбайды және алмазға айырбасталмайды. Бітсе — күніне бір рет +500 тегін.',
     fill: '🤖 Боттармен бастау', waitFull: 'Үстелдің толуын күтудеміз: {n}/{m}', transferHint: 'Переводной: дәл сондай мәндегі карта тастасаңыз, шабуыл келесі ойыншыға өтеді',
-    evTransfer: '{p} {to} ойыншысына аударды ↪', transfer: '↪ Аудару', stakeRes: 'Тиындар', face: 'Карта беті', faceN: { classic: 'Стандарт', elegant: 'Орташа (алтын жиек)', frost: 'VIP · Қысқы алтын' },
+    evTransfer: '{p} {to} ойыншысына аударды ↪', transfer: '↪ Аудару', stakeRes: 'Тиындар', face: 'Карта беті', faceN: { classic: 'Классика', blue: 'Көк классика', elegant: 'Алтын жиек', four: '4 түс (ірі)', frost: 'Қысқы алтын', royal: 'Қара алтын' },
     tierStd: 'Стандарт', tierMed: 'Орташа', tierVip: 'Премиум · VIP', settingsT: 'Үстел баптаулары', join2: 'Отыру',
     name: 'Дурак', tag: 'Бәріне таныс карта ойыны — соңында картасы қалған «дурак» болады!',
     vsBot: '🤖 Боттармен', vsBotSub: 'Жаттығу мен тест үшін — бірден басталады', players: 'Ойыншылар', easy: 'Оңай', normal: 'Орташа', hard: 'Қиын', play: 'Ойнау',
@@ -171,7 +171,7 @@ const L = {
     playOnline: '▶ Ойноо', playOnlineSub: 'Ылайыктуу стол табылат же жаңысы ачылат', tables: 'Онлайн столдор', noTables: 'Азыр ачык стол жок — биринчи болуп ачыңыз!', free0: 'Акысыз',
     coins: 'Тыйындар', freeCoins: '+500 акысыз', coinsNote: '🪙 Тыйындар оюн үчүн гана: сатылбайт жана алмазга алмашылбайт. Бүтсө — күнүнө бир жолу +500 акысыз.',
     fill: '🤖 Боттор менен баштоо', waitFull: 'Стол толушун күтөбүз: {n}/{m}', transferHint: 'Переводной: ошондой маанидеги карта таштасаңыз, чабуул кийинки оюнчуга өтөт',
-    evTransfer: '{p} {to} оюнчусуна которду ↪', transfer: '↪ Которуу', stakeRes: 'Тыйындар', face: 'Картанын бети', faceN: { classic: 'Стандарт', elegant: 'Орточо (алтын жээк)', frost: 'VIP · Кышкы алтын' },
+    evTransfer: '{p} {to} оюнчусуна которду ↪', transfer: '↪ Которуу', stakeRes: 'Тыйындар', face: 'Картанын бети', faceN: { classic: 'Классика', blue: 'Көк классика', elegant: 'Алтын жээк', four: '4 түс (ири)', frost: 'Кышкы алтын', royal: 'Кара алтын' },
     tierStd: 'Стандарт', tierMed: 'Орточо', tierVip: 'Премиум · VIP', settingsT: 'Стол жөндөөлөрү', join2: 'Отуруу',
     name: 'Дурак', tag: 'Баарына тааныш карта оюну — акырында картасы калган «дурак» болот!',
     vsBot: '🤖 Боттор менен', vsBotSub: 'Машыгуу жана тест үчүн — дароо башталат', players: 'Оюнчулар', easy: 'Оңой', normal: 'Орточо', hard: 'Кыйын', play: 'Ойноо',
@@ -211,7 +211,7 @@ const L = {
     playOnline: '▶ Бозӣ', playOnlineSub: 'Мизи мувофиқ ёфт мешавад ё нав кушода мешавад', tables: 'Мизҳои онлайн', noTables: 'Ҳоло мизи кушода нест — аввалин шуда кушоед!', free0: 'Ройгон',
     coins: 'Тангаҳо', freeCoins: '+500 ройгон', coinsNote: '🪙 Тангаҳо танҳо барои бозӣ: харида намешаванд ва ба алмос иваз намешаванд. Тамом шавад — рӯзе як бор +500 ройгон.',
     fill: '🤖 Бо ботҳо оғоз', waitFull: 'Интизори пур шудани миз: {n}/{m}', transferHint: 'Переводной: корти ҳамон қиматро партоед — ҳамла ба бозингари навбатӣ мегузарад',
-    evTransfer: '{p} ба {to} гузаронд ↪', transfer: '↪ Гузарондан', stakeRes: 'Тангаҳо', face: 'Рӯи корт', faceN: { classic: 'Стандарт', elegant: 'Миёна (ҳошияи тиллоӣ)', frost: 'VIP · Тиллои зимистона' },
+    evTransfer: '{p} ба {to} гузаронд ↪', transfer: '↪ Гузарондан', stakeRes: 'Тангаҳо', face: 'Рӯи корт', faceN: { classic: 'Классикӣ', blue: 'Классикии кабуд', elegant: 'Ҳошияи тиллоӣ', four: '4 ранг (калон)', frost: 'Тиллои зимистона', royal: 'Тиллои сиёҳ' },
     tierStd: 'Стандарт', tierMed: 'Миёна', tierVip: 'Премиум · VIP', settingsT: 'Танзимоти миз', join2: 'Нишастан',
     name: 'Дурак', tag: 'Бозии кортии ба ҳама шинос — касе ки охир корт дорад, «дурак» мешавад!',
     vsBot: '🤖 Бо ботҳо', vsBotSub: 'Барои машқ ва санҷиш — фавран оғоз мешавад', players: 'Бозингарон', easy: 'Осон', normal: 'Миёна', hard: 'Душвор', play: 'Бозӣ',
@@ -255,6 +255,7 @@ function T(key, vars) {
 }
 export const dkT = (k, v) => T(k, v);
 export const faceSample = (f) => `<span class="fsample">${cardHtml({ s: 1, r: 13 }, '', '', f)}${cardHtml({ s: 0, r: 14 }, '', '', f)}</span>`;
+export const FACES = [['classic', 'std'], ['blue', 'std'], ['elegant', 'med'], ['four', 'med'], ['frost', 'vip'], ['royal', 'vip']];
 
 // ---------------- holat ----------------
 const st = () => C.S.durak;
@@ -333,8 +334,10 @@ function onGame(state, events) {
 // ---------------- karta chizish ----------------
 const red = (c) => c.s === 1 || c.s === 2;
 const faceOf = () => C.S.me?.durak?.face || 'classic';
+// ruscha/qozoqcha/qirg'izcha/tojikchada kartalar В Д К Т, o'zbek/inglizda J Q K A
+const letters = () => (['ru', 'kk', 'ky', 'tg'].includes(C.getLang()) ? 'cyr' : 'lat');
 function cardHtml(c, cls = '', attrs = '', face) {
-  return `<div class="dc svgc ${cls}" ${attrs}>${cardSvg(c, face || faceOf())}</div>`;
+  return `<div class="dc svgc ${cls}" ${attrs}>${cardSvg(c, face || faceOf(), letters())}</div>`;
 }
 const backHtml = (skin, cls = '') => `<div class="dc back bk-${skin} ${cls}"></div>`;
 
@@ -475,57 +478,76 @@ function statusLine(g) {
   return p.passed ? ['info', T('waitPass')] : ['my', T('attackMore')];
 }
 
+// avatar + vaqt halqasi (navbat kelganda halqa kamayib boradi)
+function avatarRing(p, g, i, size = 46) {
+  const waiting = g.waiting?.includes(i) && g.phase !== 'over';
+  const now = Date.now() + (st().clockOff || 0);
+  const total = g.taking ? 8000 : 30000;
+  const left = Math.max(0, g.deadline - now);
+  const el = Math.min(total, total - left);
+  const ring = waiting ? `<svg class="tring" data-k="${g.deadline}-${i}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100" style="animation-duration:${total}ms;animation-delay:-${el}ms"/></svg>` : '';
+  return `<span class="dav ${p.vip ? 'vipav' : ''} ${waiting ? 'waiting' : ''}" style="--s:${size}px">${C.avatar(p, size)}${ring}${p.vip ? '<i class="vcrown">👑</i>' : ''}</span>`;
+}
+function pileHtml(n, skin) {
+  // bito — o'ng tomonda yopiq kartalar uyumi (har xil burchakda)
+  const k = Math.min(10, Math.ceil(n / 3));
+  return Array.from({ length: k }, (_, i) => backHtml(skin, 'pilec').replace('class="dc', `style="--rot:${((i * 37) % 50) - 25}deg;--dx:${((i * 13) % 9) - 4}px;--dy:${((i * 7) % 9) - 4}px" class="dc`)).join('');
+}
 function gameView() {
   const s = st(), g = s.game, me = g.me;
   const pr = C.S.me?.durak || {};
+  const back = pr.back || 'classic';
   const others = g.players.map((p, i) => ({ ...p, i })).filter((p) => p.i !== me);
   const opp = others.map((p) => {
-    const role = p.i === g.attacker ? `<span class="role att">⚔️ ${T('attacker')}</span>` : p.i === g.defender ? `<span class="role def">🛡 ${T('defender')}</span>` : '';
-    const tag = p.out ? `<span class="role out">🏁 ${p.place}</span>` : p.passed && g.table.length ? `<span class="role">✋ ${T('passed')}</span>` : p.auto ? `<span class="role">${T('auto')}</span>` : !p.connected && !p.isBot ? `<span class="role">${T('offline')}</span>` : '';
-    const n = Math.min(p.cards, 8);
+    const role = p.i === g.attacker ? `<span class="role att">⚔️</span>` : p.i === g.defender ? `<span class="role def">🛡</span>` : '';
+    const tag = p.out ? `<span class="role out">🏁 ${p.place}</span>` : p.passed && g.table.length ? `<span class="role">✋</span>` : p.auto ? `<span class="role">${T('auto')}</span>` : !p.connected && !p.isBot ? `<span class="role">${T('offline')}</span>` : '';
+    const n = Math.min(p.cards, 9);
     const fan = Array.from({ length: n }, (_, k) => backHtml(p.skin, '').replace('class="dc', `style="--k:${k - (n - 1) / 2}" class="dc mini`)).join('');
-    const wait = g.waiting?.includes(p.i) ? ' waiting' : '';
-    return `<div class="opp${wait}"><div class="ofan">${fan}</div><div class="oname">${p.vip ? '👑' : ''}${C.esc(p.name)} <b>${p.cards}</b></div><div>${role}${tag}</div></div>`;
+    return `<div class="opp"><div class="ofan">${fan}</div>${avatarRing(p, g, p.i, 44)}<div class="oname">${C.esc(p.name)}</div><div class="obadges"><b class="ocnt">${p.cards}</b>${role}${tag}</div></div>`;
   }).join('');
-  const unb = g.table.filter((t) => !t.d).length;
   const amDef = me === g.defender;
   const sel = s.sel;
-  const pairs = g.table.map((t, i) => {
-    const target = amDef && !t.d && sel && beats(g, sel, t.a);
-    return `<div class="pair ${target ? 'target' : ''}" ${amDef && !t.d ? `data-dk="slot" data-i="${i}"` : ''}>${cardHtml(t.a, 'ta')}${t.d ? cardHtml(t.d, 'td') : ''}</div>`;
-  }).join('');
-  const deckHtml = `<div class="dkdeck">${g.trumpCard ? cardHtml(g.trumpCard, 'trumpc') : ''}${g.deck > 1 ? backHtml(pr.back || 'classic', 'stack') : ''}<span class="dn">${g.deck || ''}</span><span class="tsuit ${g.trump === 1 || g.trump === 2 ? 'red' : ''}">${SUIT[g.trump]}</span></div>`;
+  const unb = g.table.filter((t) => !t.d).length;
+  const pairs = g.table.map((t, i) => `<div class="pair" ${amDef && !t.d ? `data-dk="slot" data-i="${i}"` : ''}>${cardHtml(t.a, 'ta')}${t.d ? cardHtml(t.d, 'td') : ''}</div>`).join('');
+  const deck = `<div class="dkdeck">${g.trumpCard ? cardHtml(g.trumpCard, 'trumpc') : `<span class="trumpsym ${g.trump === 1 || g.trump === 2 ? 'red' : ''}">${SUIT[g.trump]}</span>`}${g.deck > 1 ? backHtml(back, 'stack s3') + backHtml(back, 'stack s2') + backHtml(back, 'stack') : ''}${g.deck ? `<span class="dn">${g.deck}</span>` : ''}</div>`;
+  const pile = `<div class="dkpile">${pileHtml(g.discard, back)}${g.discard ? `<span class="dn">${g.discard}</span>` : ''}</div>`;
   const hand = g.hand.map((c, k) => {
-    const playable = canThrow(g, c) || canDefendWith(g, c);
     const on = sel && sel.s === c.s && sel.r === c.r;
     const n = g.hand.length;
-    return cardHtml(c, `hc ${playable ? 'ok' : 'no'} ${on ? 'sel' : ''} ${c.s === g.trump ? 'trumpy' : ''}`, `data-dk="card" data-s="${c.s}" data-r="${c.r}" style="--k:${k - (n - 1) / 2};--n:${n}"`);
+    return cardHtml(c, `hc ${on ? 'sel' : ''}`, `data-dk="card" data-s="${c.s}" data-r="${c.r}" style="--k:${k - (n - 1) / 2};--n:${n}"`);
   }).join('');
   const P = g.players[me];
   const btns = [];
-  if (amDef && !g.taking && unb && g.phase === 'attack') btns.push(`<button class="btn dkb take" data-dk="take">${T('take')}</button>`);
-  if (!amDef && g.table.length && !P.passed && !P.out && (g.taking || !unb)) btns.push(`<button class="btn dkb gold" data-dk="pass">${g.taking ? T('enough') : T('bito')}</button>`);
+  if (amDef && !g.taking && unb && g.phase === 'attack') btns.push(`<button class="btn3d orange" data-dk="take">${T('take')}</button>`);
+  if (!amDef && g.table.length && !P.passed && !P.out && (g.taking || !unb)) btns.push(`<button class="btn3d green" data-dk="pass">${g.taking ? T('enough') : T('bito')}</button>`);
   const [kind, txt] = statusLine(g);
   const react = s.react && Date.now() - s.react.at < 2200 ? `<div class="sreact ${s.react.p === me ? 'mine' : ''}">${s.react.e}</div>` : '';
   const scene = C.S.me?.scenes?.durak || 'classic';
+  const set = s.room?.set || {};
+  const quick = (C.tRaw('chatQuick') || []).slice(0, 4);
   return `<div class="screen dkscreen tb-${pr.table || 'green'} scene-${scene}">${C.sceneFx(scene)}
-    <div class="top-bar" style="padding-top:10px">
-      <button class="icon-btn" data-dk="menu" aria-label="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-      <div class="grow"></div>
-      <div class="pill" style="font-size:13px;padding:6px 10px">🗑 ${g.discard} · ${T('trump')} <b class="${g.trump === 1 || g.trump === 2 ? 'redt' : ''}">${SUIT[g.trump]}</b></div>
-      <div class="pill" style="font-size:13px;padding:6px 10px;margin-left:6px">⏱ <span id="dkT">--</span></div>
+    <div class="dktop">
+      <button class="icon-btn glass" data-dk="menu" aria-label="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+      <div class="dkchips"><span>🪙 ${set.stake ? fmtK(set.stake) : T('free0')}</span><span>🎴 ${g.deckSize}</span><span>${g.mode === 'perevodnoy' ? '⇄' : '↻'}</span><span class="${g.trump === 1 || g.trump === 2 ? 'redt' : ''}">${T('trump')} ${SUIT[g.trump]}</span></div>
+      <span class="pill glass" style="font-size:13px;padding:6px 10px">⏱ <span id="dkT">--</span></span>
     </div>
-    <div class="pad"><div class="tbar"><i id="dkBar"></i></div></div>
     <div class="opps" style="--o:${others.length}">${opp}</div>
-    <div class="dktable">${deckHtml}<div class="pairs">${pairs}</div>${react}</div>
-    <div class="pad"><div class="spin ${kind === 'my' ? 'my' : kind}">${s.pin && kind !== 'my' ? s.pin[1] + ' · ' : ''}${txt}</div></div>
-    <div class="dkbtns">${btns.join('')}</div>
-    <div class="myrole">${me === g.attacker ? `⚔️ ${T('attacker')}` : amDef ? `🛡 ${T('defender')}` : ''} · ${g.hand.length}</div>
+    <div class="dktable">
+      ${deck}${pile}
+      <div class="pairs" style="--np:${Math.max(1, g.table.length)}">${pairs}</div>
+      <div class="dkstatus ${kind}">${txt}</div>
+      <div class="dkacts">${btns.join('')}</div>
+      ${react}
+    </div>
+    <div class="myrow">${avatarRing({ ...P, name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip }, g, me, 34)}<b>${T('you')}</b>${me === g.attacker ? `<span class="role att">⚔️ ${T('attacker')}</span>` : amDef ? `<span class="role def">🛡 ${T('defender')}</span>` : ''}<span class="grow"></span><span class="muted" style="font-size:12px">${g.hand.length} 🂠</span></div>
     <div class="hand" style="--n:${g.hand.length}">${hand}</div>
-    <div class="dkreacts">${['👍', '😂', '😮', '😡', '🔥', '🃏'].map((e) => `<button data-dk="react" data-e="${e}">${e}</button>`).join('')}${C.chatBtnHtml()}</div>
-    ${g.mode === 'perevodnoy' && amDef && !g.table.some((t) => t.d) && g.table.length ? `<div class="pad muted" style="font-size:11px;text-align:center">${T('transferHint')}</div>` : ''}
+    <div class="dkbar">
+      <div class="dkreacts">${['👍', '😂', '😮', '😡', '🔥', '🃏'].map((e) => `<button data-dk="react" data-e="${e}">${e}</button>`).join('')}${C.chatBtnHtml()}</div>
+      <div class="dkquick">${quick.map((q) => `<button data-dk="say" data-q="${C.esc(q)}">${C.esc(q)}</button>`).join('')}</div>
+    </div>
     ${s.menu ? `<div data-k="dkmenu" class="overlay" data-dk="menuClose"><div class="sheet"><div class="grab"></div>
       <button class="mitem" data-dk="rulesIn"><span>📘</span>${T('rules')}</button>
+      <button class="mitem" data-act="lookOpen" data-game="durak"><span>🎨</span>${T('face')}</button>
       <button class="mitem" data-dk="resign" style="color:#FF7A7E"><span>🏳️</span>${T('resign')}</button>
       <button class="btn" data-dk="menuClose">${T('close')}</button></div></div>` : ''}
     ${s.rulesOpen ? `<div class="sea-rules-ov">${rulesView(true)}</div>` : ''}
@@ -644,6 +666,7 @@ export function click(d) {
     case 'resign': s.menu = false; return C.ask(T('resignQ'), () => C.send({ t: 'dkResign' }));
     case 'again': C.haptic(); return C.send({ t: 'dkRematch' });
     case 'react': return C.send({ t: 'dkReact', e: d.e });
+    case 'say': C.haptic(); return C.send({ t: 'chat', text: d.q });
     case 'buy': return C.send({ t: 'dkBuy', kind: d.kind, id: d.id });
     case 'use': return C.send({ t: 'dkUse', kind: d.kind, id: d.id });
     case 'take': C.haptic('medium'); s.sel = null; return C.send({ t: 'dkTake' });

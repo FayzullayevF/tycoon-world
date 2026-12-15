@@ -868,3 +868,81 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .faces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .facebtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:14px;background:var(--card2);border:1.5px solid var(--line);color:var(--text);font-size:11px;font-weight:800;text-align:center}
 .facebtn.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,185,66,.18)}
+
+.prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:700}
+.ain.pin{width:100px;text-align:right;font-weight:800}
+
+/* ================= v12: Durak premium 3D stol ================= */
+.dkscreen{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:4px;overflow:hidden}
+.glass{background:rgba(0,0,0,.28)!important;border:1px solid rgba(255,255,255,.14)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff}
+.dktop{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.dkchips{flex:1;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.dkchips span{font-size:11px;font-weight:800;color:#fff;padding:5px 8px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}
+.dkchips .redt{color:#FF8A95}
+.opps{display:flex;justify-content:center;gap:10px;padding:4px 10px 0;flex-wrap:nowrap}
+.opp{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;background:none!important;border:0!important;box-shadow:none!important;min-width:0;flex:1;max-width:120px}
+.opp .ofan{position:absolute;top:-4px;left:50%;transform:translateX(-50%);height:34px;z-index:0;opacity:.95}
+.opp .dav{margin-top:18px;z-index:1}
+.oname{font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000a;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.obadges{display:flex;gap:3px;align-items:center}
+.ocnt{min-width:20px;height:18px;padding:0 5px;border-radius:9px;background:#F5B942;color:#2A1800;font-size:11px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #B57E14}
+/* avatar va vaqt halqasi */
+.dav{position:relative;display:inline-flex;width:var(--s);height:var(--s);flex:none}
+.dav .avatar{width:var(--s)!important;height:var(--s)!important;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 10px rgba(0,0,0,.45)}
+.dav.vipav .avatar{box-shadow:0 0 0 2.5px #F5C542,0 0 14px rgba(245,197,66,.65),0 4px 10px rgba(0,0,0,.45)}
+.dav .vcrown{position:absolute;top:-11px;left:50%;transform:translateX(-50%) rotate(-8deg);font-style:normal;font-size:14px;filter:drop-shadow(0 1px 1px #000)}
+.tring{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg);pointer-events:none}
+.tring circle{fill:none;stroke:#3BE38A;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;animation:ringdown linear forwards;filter:drop-shadow(0 0 3px rgba(59,227,138,.8))}
+@keyframes ringdown{0%{stroke-dashoffset:0;stroke:#3BE38A}60%{stroke:#F5C542}85%{stroke:#FF5A5A}100%{stroke-dashoffset:100;stroke:#FF5A5A}}
+/* stol: mato + yog'och hoshiya, 3D soya */
+.dkscreen .dktable{position:relative;flex:1;min-height:250px;margin:10px 10px 0;border-radius:26px;padding:0;display:block;
+  background:radial-gradient(ellipse at 50% 35%,rgba(255,255,255,.10),transparent 60%),repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.025) 0 2px,transparent 2px 4px),radial-gradient(ellipse at 50% 45%,var(--felt1),var(--felt2));
+  box-shadow:inset 0 0 40px rgba(0,0,0,.45),inset 0 0 0 6px rgba(0,0,0,.18),0 0 0 5px #5A3A1E,0 0 0 7px #C9A24A,0 12px 30px rgba(0,0,0,.55)}
+.dkscreen.scene-snow .dktable,.dkscreen.scene-newyear .dktable{box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 0 0 5px #E6F3FF,0 0 0 7px #9CC9F5,0 0 26px rgba(180,220,255,.45),0 12px 30px rgba(0,0,0,.55)}
+.dkdeck{position:absolute;left:8px;top:50%;transform:translateY(-60%);width:70px;height:96px}
+.dkdeck .stack{position:absolute;left:0;top:0;--cw:56px;box-shadow:2px 3px 6px rgba(0,0,0,.5)}
+.dkdeck .stack.s2{transform:translate(2px,2px)}.dkdeck .stack.s3{transform:translate(4px,4px)}
+.dkdeck .trumpc{position:absolute;left:18px;top:16px;--cw:54px;transform:rotate(90deg);transform-origin:center}
+.dkdeck .dn,.dkpile .dn{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.trumpsym{position:absolute;left:14px;top:22px;font-size:40px;color:rgba(255,255,255,.5)}.trumpsym.red{color:rgba(255,140,150,.6)}
+.dkpile{position:absolute;right:10px;top:50%;transform:translateY(-60%);width:60px;height:86px}
+.dkpile .pilec{position:absolute;left:0;top:0;--cw:50px;transform:translate(var(--dx),var(--dy)) rotate(var(--rot));box-shadow:1px 2px 4px rgba(0,0,0,.45)}
+.dkscreen .pairs{position:absolute;inset:14px 78px 64px 84px;display:flex;flex-wrap:wrap;gap:16px 8px;justify-content:center;align-content:center;min-height:0;perspective:700px}
+.dkscreen .pair{position:relative;width:72px;height:100px;transform:rotateX(10deg)}
+.dkscreen .pair .ta{position:absolute;left:0;top:0;--cw:60px;box-shadow:0 6px 12px rgba(0,0,0,.45)}
+.dkscreen .pair .td{position:absolute;left:14px;top:18px;--cw:60px;transform:rotate(10deg);box-shadow:0 8px 14px rgba(0,0,0,.5)}
+.dkstatus{position:absolute;left:12px;bottom:12px;max-width:62%;padding:7px 12px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.dkstatus.my{background:linear-gradient(180deg,#2E2E2E,#121212);box-shadow:0 0 0 1.5px #F5C542,0 3px 0 rgba(0,0,0,.4)}
+.dkstatus.bad{background:rgba(160,20,40,.75)}.dkstatus.good{background:rgba(20,120,70,.75)}
+.dkacts{position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.btn3d{min-width:104px;height:42px;padding:0 16px;border-radius:14px;font-weight:900;font-size:15px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);border:0;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.25),0 4px 0 var(--sh),0 8px 14px rgba(0,0,0,.4);transition:transform .08s}
+.btn3d:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 1px 0 var(--sh)}
+.btn3d.green{background:linear-gradient(180deg,#4BE07A,#1FAF55);--sh:#137A3A}
+.btn3d.orange{background:linear-gradient(180deg,#FFB547,#F07A12);--sh:#A84E05}
+.myrow{display:flex;align-items:center;gap:8px;padding:12px 16px 0;color:#fff;font-size:13px}
+.myrow .role{font-size:11px}
+.dkscreen .hand{padding:10px 8px 6px;min-height:124px;align-items:flex-end;perspective:800px}
+.dkscreen .hand .dc.hc{--cw:72px;margin-left:min(-14px,calc((100vw - 24px - 72px) / max(var(--n) - 1, 1) - 72px));transform:rotate(calc(var(--k)*3deg)) translateY(calc(var(--k)*var(--k)*1.2px));transform-origin:50% 160%;
+  box-shadow:-2px 4px 10px rgba(0,0,0,.45);filter:none!important;transition:transform .18s cubic-bezier(.2,.8,.3,1.2)}
+.dkscreen .hand .dc.hc:first-child{margin-left:0}
+.dkscreen .hand .dc.hc:active{transform:rotate(calc(var(--k)*3deg)) translateY(-10px)}
+.dkscreen .hand .dc.hc.sel{transform:rotate(calc(var(--k)*3deg)) translateY(-30px) scale(1.05);box-shadow:0 0 0 3px #3BE38A,0 14px 20px rgba(0,0,0,.55);z-index:5}
+.dkbar{padding:4px 8px 6px}
+.dkscreen .dkreacts{display:flex;gap:6px;justify-content:center;padding:0 0 6px}
+.dkscreen .dkreacts button{width:40px;height:34px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.14);font-size:18px}
+.dkquick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.dkquick button{flex:none;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:12px;font-weight:700}
+/* qishki bezaklar: qorbobo-qorodam (snowman), sovg'alar */
+.snowman{position:absolute;left:4px;bottom:120px;width:46px;height:62px;opacity:.95;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+.gifts{position:absolute;right:54px;bottom:6px;width:40px;height:26px}
+/* umumiy 3D tugmalar (barcha o'yinlarda) */
+.btn.gold{background:linear-gradient(180deg,#FFD66B,#F2A922);color:#2A1800;border:0;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.15),0 4px 0 #B57E14,0 8px 16px rgba(242,169,34,.25)}
+.btn.gold:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 1px 0 #B57E14}
+.btn.green{background:linear-gradient(180deg,#4BE07A,#1FAF55);border:0;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 #137A3A,0 8px 14px rgba(31,175,85,.25)}
+.quick{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 5px 0 rgba(0,0,0,.35),0 10px 20px rgba(0,0,0,.25)}
+.quick:active{transform:translateY(3px)}
+.dkdeck .dn,.dkpile .dn{top:auto!important;height:auto}
+.dkdeck .trumpc{left:28px!important;top:14px!important;z-index:0}
+.dkdeck{width:96px}
+.dkscreen .pairs{inset:14px 74px 64px 100px}

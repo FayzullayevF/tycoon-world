@@ -90,6 +90,8 @@ const SCENE_TIER = { classic: 'std', slate: 'std', aurora: 'med', sunset: 'med',
 function sceneFx(id) {
   if (id === 'snow' || id === 'newyear') {
     const bulbs = id === 'newyear' ? `<div class="garland">${Array.from({ length: 14 }, (_, i) => `<i style="--d:${(i % 4) * 0.35}s"></i>`).join('')}</div>
+      <svg class="snowman" viewBox="0 0 46 62" aria-hidden="true"><circle cx="23" cy="45" r="15" fill="#F4F8FF"/><circle cx="23" cy="24" r="10.5" fill="#FFFFFF"/><path d="M14 16h18v-3H14z" fill="#222"/><rect x="17" y="3" width="12" height="11" rx="1.5" fill="#222"/><rect x="17" y="11" width="12" height="2.2" fill="#C8102E"/><circle cx="19.5" cy="22" r="1.2" fill="#222"/><circle cx="26.5" cy="22" r="1.2" fill="#222"/><path d="M23 24.5l7 2-7 1.2z" fill="#F07A12"/><path d="M13 31q10 5 20 0v3q-10 5-20 0z" fill="#C8102E"/><path d="M29 33v8" stroke="#C8102E" stroke-width="3"/><circle cx="23" cy="40" r="1.3" fill="#222"/><circle cx="23" cy="46" r="1.3" fill="#222"/><path d="M8 36l-6-6M38 36l6-6" stroke="#6B3A12" stroke-width="1.6"/></svg>
+      <svg class="gifts" viewBox="0 0 40 26" aria-hidden="true"><rect x="1" y="8" width="18" height="17" rx="1.5" fill="#C8102E"/><rect x="8.5" y="8" width="3" height="17" fill="#F5C542"/><path d="M10 8q-6-6-4 0M10 8q6-6 4 0" stroke="#F5C542" stroke-width="1.6" fill="none"/><rect x="21" y="13" width="17" height="12" rx="1.5" fill="#1F7AD8"/><rect x="28" y="13" width="3" height="12" fill="#fff"/><rect x="21" y="17.5" width="17" height="3" fill="#fff"/></svg>
       <svg class="xtree" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 2l8 12h-4l9 12h-5l10 14H2l10-14H7l9-12h-4z" fill="#1F7A3E"/><rect x="17" y="40" width="6" height="8" fill="#6B3A12"/><circle cx="20" cy="3" r="2.5" fill="#F5C542"/><circle cx="15" cy="20" r="1.6" fill="#E5484D"/><circle cx="25" cy="26" r="1.6" fill="#4FB3E8"/><circle cx="13" cy="33" r="1.6" fill="#F5C542"/><circle cx="27" cy="35" r="1.6" fill="#E5484D"/></svg>` : '';
     return `<div class="scenefx fx-${id}" data-keep aria-hidden="true"><i class="snow s1"></i><i class="snow s2"></i>${bulbs}</div>`;
   }
@@ -102,7 +104,7 @@ function lookSheet() {
   const cur = S.me.scenes?.[game] || 'classic';
   const tiers = [['std', t('tierStd')], ['med', t('tierMed')], ['vip', '👑 ' + t('tierVip')]];
   const faces = game === 'durak' ? `<b style="font-size:15px;margin-top:4px">${Dk.dkT('face')}</b>
-    <div class="faces">${['classic', 'elegant', 'frost'].map((f) => `<button class="facebtn ${(S.me.durak?.face || 'classic') === f ? 'on' : ''}" data-act="setFace" data-id="${f}">${Dk.faceSample(f)}<span>${Dk.dkT('faceN.' + f)}</span>${f === 'frost' ? '<span class="badge-vip">VIP</span>' : ''}</button>`).join('')}</div>` : '';
+    ${tiers.map(([tier, label]) => `<div class="tierh">${label}</div><div class="faces">${Dk.FACES.filter(([, ti]) => ti === tier).map(([f]) => `<button class="facebtn ${(S.me.durak?.face || 'classic') === f ? 'on' : ''}" data-act="setFace" data-id="${f}">${Dk.faceSample(f)}<span>${Dk.dkT('faceN.' + f)}</span>${tier === 'vip' && !S.me.vip ? '<span class="lock">🔒</span>' : ''}</button>`).join('')}</div>`).join('')}` : '';
   return `<div data-k="look${game}" class="overlay" data-overlay="look"><div class="sheet"><div class="grab"></div>
     <b style="font-size:17px">🎨 ${t('look')}</b><div class="muted" style="font-size:12px">${t('lookSub')}</div>
     ${tiers.map(([tier, label]) => `<div class="tierh">${label}</div><div class="scenes">${SCENE_IDS.filter((id) => SCENE_TIER[id] === tier).map((id) => `<button class="scenebtn ${cur === id ? 'on' : ''}" data-act="setScene" data-game="${game}" data-id="${id}"><span class="sprev g-${game} scene-${id}">${sceneFx(id).replace(' data-keep', '')}</span><b>${t('sceneN.' + id)}</b>${tier === 'vip' && !S.me.vip ? '<span class="lock">🔒</span>' : ''}</button>`).join('')}</div>`).join('')}
@@ -167,6 +169,7 @@ function onMsg(m) {
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
+    case 'prices': S.prices = m.prices; S.packs = m.packs || S.packs; break;
     case 'me': {
       const first = !S.me;
       S.me = m.me;
@@ -1564,6 +1567,7 @@ function onAdmin(m) {
   else if (m.op === 'user') { A.user = m.user; A.payments = m.payments || []; }
   else if (m.op === 'games' || m.op === 'endGame') A.games = m;
   else if (m.op === 'ads') A.ads = m.ads;
+  else if (m.op === 'prices' || m.op === 'setPrices') { A.prices = m.prices; A.packs = m.packs; if (m.saved) toast('✅ Narxlar saqlandi va darhol kuchga kirdi'); }
   else if (m.op === 'images') { A.imgStatus = { mapId: m.mapId, status: m.status }; if (m.imgV) S.imgV = m.imgV; A.imgBust = Date.now(); }
   else if (m.op === 'broadcast') A.bcResult = `Yuborilmoqda… (${m.total} ta)`;
   else if (m.op === 'broadcastDone') A.bcResult = `Tayyor: ${m.ok} ta yetkazildi, ${m.fail} ta xato (jami ${m.total})`;
@@ -1582,7 +1586,7 @@ const ago = (ts) => {
 
 function adminView() {
   const A = S.admin;
-  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['ads', 'Reklama'], ['img', 'Rasmlar'], ['bc', 'Xabar']];
+  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['ads', 'Reklama'], ['price', '⭐ Narxlar'], ['img', 'Rasmlar'], ['bc', 'Xabar']];
   let body = '';
   if (A.tab === 'stats') {
     const s = A.stats;
@@ -1655,6 +1659,17 @@ function adminView() {
         <div class="row" style="gap:4px"><label class="btn sm gold" style="flex:1;cursor:pointer">Yuklash<input type="file" accept="image/*" data-imgc="${i}" hidden></label><button class="btn sm" data-act="admImgReset" data-c="${i}">Qayta</button></div>
       </div>`).join('')}</div>`}
       <div class="muted" style="font-size:11px;margin-top:10px">Tekshirish: /api/img/debug?m=${mid}&c=15</div>`;
+  } else if (A.tab === 'price') {
+    const P = A.prices, packs = A.packs || [];
+    const inp = (id, v) => `<input class="ain pin" id="${id}" type="number" min="1" max="100000" inputmode="numeric" value="${v}">`;
+    body = !P ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="muted" style="font-size:13px">Narxlarni ⭐ Stars'da yozing va «Saqlash»ni bosing — hamma userlarda darhol yangilanadi (server qayta ishga tushmaydi). 1 dan 100 000 gacha.</div>
+      <div class="asec">👑 VIP</div>
+      <div class="prow"><span class="grow">VIP · 1 oy (obuna)</span>${inp('pr_m1', P.m1)}<b>⭐</b></div>
+      <div class="prow"><span class="grow">VIP · 3 oy</span>${inp('pr_m3', P.m3)}<b>⭐</b></div>
+      <div class="asec">💎 To'plamlar</div>
+      ${packs.map((p) => `<div class="prow"><span class="grow">${esc(p.title)}</span>${inp('pr_' + p.id, p.stars)}<b>⭐</b></div>`).join('')}
+      <button class="btn gold" style="margin-top:14px" data-act="admSavePrices">Saqlash</button>
+      <div class="muted" style="font-size:11px;margin-top:8px">Eslatma: 1 oylik VIP — Telegram obunasi. Narx o'zgarsa, yangi obuna bo'lganlarga yangi narx qo'llanadi; avval obuna bo'lganlar eski narxda davom etadi (Telegram qoidasi).</div>`;
   } else if (A.tab === 'ads') {
     const bot = S.links.bot || 'TycoonWorldBot';
     const pct = (a, b) => (b ? Math.round(((a || 0) / b) * 100) + '%' : '—');
@@ -1889,7 +1904,7 @@ $app.addEventListener('click', (ev) => {
       haptic(); send({ t: 'setScene', game: d.game, id: d.id }); return render();
     }
     case 'setFace': {
-      if (d.id === 'frost' && !S.me.vip) { S.look = null; S.modal = { type: 'premiumPreview' }; return render(); }
+      if ((d.id === 'frost' || d.id === 'royal') && !S.me.vip) { S.look = null; S.modal = { type: 'premiumPreview' }; return render(); }
       S.me = { ...S.me, durak: { ...(S.me.durak || {}), face: d.id } };
       haptic(); send({ t: 'dkUse', kind: 'face', id: d.id }); return render();
     }
@@ -1991,6 +2006,7 @@ $app.addEventListener('click', (ev) => {
       if (d.tab === 'users') { A.user = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); }
       if (d.tab === 'games') adm('games');
       if (d.tab === 'ads') adm('ads');
+      if (d.tab === 'price') adm('prices');
       if (d.tab === 'img') { A.imgStatus = null; adm('images', { mapId: A.imgMap || 'uz' }); }
       return render();
     }
@@ -2002,6 +2018,11 @@ $app.addEventListener('click', (ev) => {
       if (d.on != null) extra.on = d.on === '1';
       if (A.user && d.op !== 'stats' && d.op !== 'games') extra.id = A.user.id;
       return adm(d.op, extra);
+    }
+    case 'admSavePrices': {
+      const v = (id) => Number(document.getElementById(id)?.value);
+      const packs = Object.fromEntries((S.admin.packs || []).map((p) => [p.id, v('pr_' + p.id)]));
+      return ask('Yangi narxlar saqlansinmi? Darhol hamma userlarda o\'zgaradi.', () => adm('setPrices', { m1: v('pr_m1'), m3: v('pr_m3'), packs }));
     }
     case 'adCreate': {
       const name = (document.getElementById('adName')?.value || '').trim(); if (!name) return;
@@ -2077,7 +2098,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
-  const ctx = { S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook };
+  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook };
   Dk.init(ctx);
   Sea.init(ctx);
   if (tg) {

@@ -13,6 +13,14 @@ export const STAR_PACKS = [
     title: { uz: "⚓ Admiral to'plami", ru: '⚓ Набор адмирала', en: '⚓ Admiral pack' },
     desc: { uz: "Admiral kemalari + 5 bomba, 5 radar, 5 torpeda (Dengiz Jangi+)", ru: 'Корабли адмирала + 5 бомб, 5 радаров, 5 торпед (Морской бой+)', en: 'Admiral ships + 5 bombs, 5 radars, 5 torpedoes (Sea Battle+)' } },
 ];
+// Admin panelidan narxlarni jonli o'zgartirish (server qayta ishga tushmaydi)
+export function setStarPrices(pr = {}) {
+  const ok = (n) => Number.isInteger(n) && n >= 1 && n <= 100000;
+  if (ok(pr.m1)) PLANS.m1.stars = pr.m1;
+  if (ok(pr.m3)) PLANS.m3.stars = pr.m3;
+  for (const p of STAR_PACKS) if (ok(pr.packs?.[p.id])) p.stars = pr.packs[p.id];
+  return { m1: PLANS.m1.stars, m3: PLANS.m3.stars, packs: Object.fromEntries(STAR_PACKS.map((p) => [p.id, p.stars])) };
+}
 const PLANS = {
   m1: { stars: Number(process.env.VIP_PRICE_1M || 69), days: 30, subscription: true },
   m3: { stars: Number(process.env.VIP_PRICE_3M || 199), days: 90, subscription: false },

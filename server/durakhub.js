@@ -24,7 +24,7 @@ export const DK_BACKS = [
   { id: 'gold', price: 0, vip: true }, { id: 'neon', price: 0, vip: true }, { id: 'royal', price: 0, stars: true },
 ];
 // Karta yuzi: standart, o'rta (hamma uchun), VIP (qishki oltin)
-export const DK_FACES = [{ id: 'classic', price: 0, tier: 'std' }, { id: 'elegant', price: 0, tier: 'med' }, { id: 'frost', price: 0, vip: true, tier: 'vip' }];
+export const DK_FACES = [{ id: 'classic', price: 0, tier: 'std' }, { id: 'blue', price: 0, tier: 'std' }, { id: 'elegant', price: 0, tier: 'med' }, { id: 'four', price: 0, tier: 'med' }, { id: 'frost', price: 0, vip: true, tier: 'vip' }, { id: 'royal', price: 0, vip: true, tier: 'vip' }];
 export const DK_TABLES = [
   { id: 'green', price: 0 }, { id: 'blue', price: 150 }, { id: 'wine', price: 200 }, { id: 'night', price: 0, vip: true }, { id: 'royal', price: 0, stars: true },
 ];
