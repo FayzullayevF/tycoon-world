@@ -519,6 +519,29 @@ D.uz.errors.dk_coins = 'Tanga yetmaydi — stavkani kamaytiring yoki bepul tanga
 D.ru.errors.dk_coins = 'Не хватает монет — уменьшите ставку или возьмите бесплатные';
 D.en.errors.dk_coins = 'Not enough coins — lower the stake or get free coins';
 
+// v10: umumiy VIP oynasi (har o'yinda nima ochiladi) va reytingdagi doimiy qator
+const EXTRA10 = {
+  uz: { vipAllT: "👑 VIP — barcha o'yinlarda bitta obuna", vipAllS: "VIP olsangiz, quyidagilarning hammasi birdaniga ochiladi:", vipHere: 'Siz ochmoqchi bo\'lgan', vipGeneral: "Hamma o'yinlarda",
+    vipT: ["Premium stol: joylar rasmlari, yorug' izlar", "Barcha 13 xarita: Dubay, Nyu-York, Parij…", "6 kishilik xonalar, barcha figuralar va zarlar", 'Sevimli rang va VIP reaksiyalar'],
+    vipD: ['2 ta VIP karta: Qishki oltin va Qora oltin', 'Tungi oltin stol va qishki xonalar', 'Oltin avatar halqasi va toj', "Har o'yinda olmos ×1.5"],
+    vipS: ['Neon va Oltin kemalar', "Har o'yinda +1 bepul bomba", 'Qishki va Yangi yil dengizi', 'Olmos ×1.5'],
+    vipG: ["Kunlik bonus ×2 va kuniga 2 marta g'ildirak", "Qishki va Yangi yil ko'rinishlari", 'Profilda VIP belgi'],
+    vipBuy1: '1 oy · {n} ⭐', vipBuy3: '3 oy · {n} ⭐', vipActiveAll: 'Sizda VIP faol — hammasi ochiq ✨', myRankBar: "Siz: {n}-o'rin · {r} ball", notRanked: "Siz hali reytingda yo'qsiz — bir o'yin o'ynang!", myWeekly: 'Bu hafta: {r} ochko' },
+  ru: { vipAllT: '👑 VIP — одна подписка на все игры', vipAllS: 'С VIP открывается всё это сразу:', vipHere: 'То, что вы хотели открыть', vipGeneral: 'Во всех играх',
+    vipT: ['Премиум-стол: фото мест, светящиеся следы', 'Все 13 карт: Дубай, Нью-Йорк, Париж…', 'Комнаты на 6, все фишки и кубики', 'Любимый цвет и VIP-реакции'],
+    vipD: ['2 VIP-колоды: Зимнее золото и Чёрное золото', 'Стол «Ночное золото» и зимние комнаты', 'Золотое кольцо аватара и корона', 'Алмазы ×1.5 за каждую игру'],
+    vipS: ['Корабли Неон и Золото', '+1 бесплатная бомба в каждой игре', 'Зимнее и новогоднее море', 'Алмазы ×1.5'],
+    vipG: ['Ежедневный бонус ×2 и 2 вращения колеса', 'Зимнее и новогоднее оформление', 'Значок VIP в профиле'],
+    vipBuy1: '1 месяц · {n} ⭐', vipBuy3: '3 месяца · {n} ⭐', vipActiveAll: 'VIP активен — всё открыто ✨', myRankBar: 'Вы: {n} место · {r} очк.', notRanked: 'Вас пока нет в рейтинге — сыграйте партию!', myWeekly: 'На этой неделе: {r} очк.' },
+  en: { vipAllT: '👑 VIP — one subscription for every game', vipAllS: 'With VIP all of this unlocks at once:', vipHere: 'What you wanted to unlock', vipGeneral: 'In every game',
+    vipT: ['Premium board: landmark photos, glowing trails', 'All 13 maps: Dubai, New York, Paris…', '6-player rooms, all tokens and dice', 'Favourite colour and VIP reactions'],
+    vipD: ['2 VIP decks: Winter gold and Black gold', 'Night-gold table and winter rooms', 'Gold avatar ring and crown', 'Diamonds ×1.5 every game'],
+    vipS: ['Neon and Gold ships', '+1 free bomb every game', 'Winter and New Year sea', 'Diamonds ×1.5'],
+    vipG: ['Daily bonus ×2 and 2 wheel spins a day', 'Winter and New Year looks', 'VIP badge on your profile'],
+    vipBuy1: '1 month · {n} ⭐', vipBuy3: '3 months · {n} ⭐', vipActiveAll: 'VIP is active — everything is unlocked ✨', myRankBar: 'You: #{n} · {r} pts', notRanked: "You're not ranked yet — play a game!", myWeekly: 'This week: {r} pts' },
+};
+for (const l of Object.keys(D)) Object.assign(D[l], EXTRA10[l]);
+
 // Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)
 export const LANGS = [
   { id: 'uz', flag: 'uz', label: "O'zbekcha" }, { id: 'ru', flag: 'ru', label: 'Русский' }, { id: 'en', flag: 'gb', label: 'English' },

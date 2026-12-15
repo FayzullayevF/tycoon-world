@@ -1,5 +1,6 @@
 // Durak xonalari: bot bilan (2–4 kishi), tezkor (1 ga 1), do'stlar bilan (kod, 2–4). Olmos va VIP — umumiy profil.
 import { DurakGame, DECKS, MAX_PLAYERS, MODES } from './durak.js';
+import { RATING_DELTA } from './seahub.js';
 
 // Stavka — o'yin ichidagi tangalar (🪙). Tangani Stars bilan sotib olib BO'LMAYDI va olmosga almashtirib bo'lmaydi:
 // faqat o'yin uchun ochko. Boshlanishiga 1000, kuniga bir marta bepul +500 (agar 300 dan kam bo'lsa).
@@ -352,7 +353,9 @@ export class DurakHub {
       let dd = vsBot ? (first ? REWARD.bot[r.bot || 'normal'] : isDurak ? REWARD.durak : 2) : (first ? REWARD.first : isDurak ? REWARD.durak : REWARD.safe);
       if (vip) dd = Math.round(dd * 1.5);
       if (p.resigned) dd = 0;
-      const dr = vsBot ? 0 : first ? 15 : isDurak ? -12 : 3;
+      // birinchi chiqqan — g'alaba, durak — mag'lubiyat, qolganlar — kichik plyus
+      const rd = RATING_DELTA[vsBot ? (r.bot || 'normal') : 'human'];
+      const dr = p.resigned ? rd[1] : first ? rd[0] : isDurak ? rd[1] : Math.round(rd[0] * 0.2);
       const meta = { ...(u.meta || {}) };
       const d = { ...(meta.durak || {}) };
       d.games = (d.games || 0) + 1;

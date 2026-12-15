@@ -128,6 +128,7 @@ function T(key, vars) {
   return s;
 }
 export const seaT = (k, v) => T(k, v);
+export const vipShipsPreview = () => ['neon', 'gold'].map((id) => `<span class="vship">${skinPreview(id)}<small>${T('skin.' + id)}</small></span>`).join('');
 
 // ---------------- holat ----------------
 const st = () => C.S.sea;
@@ -522,7 +523,7 @@ function shopView() {
       const on = pr.skin === it.id;
       const btn = on ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
         : owned ? `<button class="btn sm" style="width:auto" data-sea="useSkin" data-id="${it.id}">${T('use')}</button>`
-          : it.vip ? `<button class="btn sm gold" style="width:auto" data-nav="shop">👑 ${T('vipOnly')}</button>`
+          : it.vip ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="sea">👑 ${T('vipOnly')}</button>`
             : it.stars ? `<button class="btn sm" style="width:auto" data-sea="shopTab" data-tab="stars">⭐ ${T('inStars')}</button>`
               : `<button class="btn sm gold" style="width:auto" data-sea="buy" data-id="${it.id}">💎 ${it.price}</button>`;
       return `<div class="sitem">${skinPreview(it.id)}<div class="grow"><b>${T('skin.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price ? '💎 ' + it.price : it.vip ? T('vipOnly') : it.stars ? '⭐' : T('free')}</div></div>${btn}</div>`;

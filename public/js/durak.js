@@ -254,6 +254,7 @@ function T(key, vars) {
   return s;
 }
 export const dkT = (k, v) => T(k, v);
+export const vipCardsPreview = () => ['frost', 'royal'].map((f) => `${cardHtml({ s: 1, r: 13 }, '', '', f)}${cardHtml({ s: 0, r: 14 }, '', '', f)}`).join('');
 export const faceSample = (f) => `<span class="fsample">${cardHtml({ s: 1, r: 13 }, '', '', f)}${cardHtml({ s: 0, r: 14 }, '', '', f)}</span>`;
 export const FACES = [['classic', 'std'], ['blue', 'std'], ['elegant', 'med'], ['four', 'med'], ['frost', 'vip'], ['royal', 'vip']];
 
@@ -595,7 +596,7 @@ function shopView() {
     const on = (kind === 'back' ? pr.back : pr.table) === it.id;
     const btn = on ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
       : owned ? `<button class="btn sm" style="width:auto" data-dk="use" data-kind="${kind}" data-id="${it.id}">${T('use')}</button>`
-        : it.vip ? `<button class="btn sm gold" style="width:auto" data-nav="shop">👑 ${T('vipOnly')}</button>`
+        : it.vip ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="durak">👑 ${T('vipOnly')}</button>`
           : it.stars ? `<button class="btn sm" style="width:auto" data-dk="shopTab" data-tab="stars">⭐ ${T('inStars')}</button>`
             : `<button class="btn sm gold" style="width:auto" data-dk="buy" data-kind="${kind}" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button>`;
     const prev = kind === 'back' ? `<div class="pv">${backHtml(it.id, '')}</div>` : `<div class="pv tbpv tb-${it.id}"></div>`;

@@ -181,7 +181,7 @@ function onMsg(m) {
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
       if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
-      if (first && !S.room && S.me.games === 0 && !ls.get('tw_guide') && !S.pendingCode) { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
+      if (first && !S.room && S.me.games === 0 && !ls.get('tw_guide') && !S.pendingCode && !S.pendingSea && !S.pendingDk && S.screen === 'home') { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
       if (first && S.me.admin && new URLSearchParams(location.search).get('screen') === 'admin') {
         S.screen = 'admin'; S.modal = null; send({ t: 'admin', op: 'stats' });
       }
@@ -1355,8 +1355,17 @@ function topView() {
     <div class="pad muted" style="font-size:12px;margin-top:8px">${game !== 'tycoon' ? `${t('rating')}: <b style="color:var(--text)">${mine?.rating ?? 1000}</b>${S.myRank ? ' · ' + t('yourRank', { n: S.myRank }) : ''}` : weekly ? t('weeklyHint', { a, b, c }) + ` · ${t('weeklyTab')}: <b style="color:var(--text)">${S.me.weekly} ${t('pts')}</b>` : S.myRank ? t('yourRank', { n: S.myRank }) + ' · ' + leagueChip(S.me.league, true) : ''}</div>
     <div class="pad col" style="gap:8px;margin-top:10px">
       ${!list ? '<div class="spinner" style="align-self:center;margin-top:30px"></div>' : list.length === 0 ? `<div class="muted" style="text-align:center;padding:30px">${t('noRated')}</div>` : list.map(row).join('')}
-    </div><div style="flex:1;min-height:16px"></div>
+    </div><div style="flex:1;min-height:70px"></div>
+    ${myRankBar(game, weekly, mine)}
   </div>${nav('top')}`;
+}
+// Reyting sahifasida doim ko'rinib turadigan "Sizning o'rningiz" qatori
+function myRankBar(game, weekly, mine) {
+  let txt;
+  if (weekly) txt = t('myWeekly', { r: S.me.weekly || 0 });
+  else if (game === 'tycoon') txt = S.myRank ? t('myRankBar', { n: S.myRank, r: S.me.rating }) : t('notRanked');
+  else txt = S.myRank ? t('myRankBar', { n: S.myRank, r: mine?.rating ?? 1000 }) : t('notRanked');
+  return `<div class="myrankbar">${avatar(S.me, 32)}<b class="grow">${txt}</b>${S.myRank && !weekly ? `<span class="mrpos">#${S.myRank}</span>` : ''}</div>`;
 }
 
 function profileView() {
@@ -1547,6 +1556,8 @@ function modalHtml() {
       <div style="text-align:center;font-weight:800;color:var(--gold)">+${m.n} 💎</div><button class="btn gold" data-act="closeModal">OK</button>`;
   } else if (m.type === 'prize') {
     body = `<div style="font-size:44px;text-align:center">${m.vip ? '👑' : '🎉'}</div><b style="font-size:20px;text-align:center">${m.text}</b><button class="btn gold" data-act="closeModal">OK</button>`;
+  } else if (m.type === 'vipAll') {
+    body = vipAllHtml(m.game);
   } else if (m.type === 'premiumPreview' || m.type === 'vipLock') {
     const map = mapById(m.mapId || S.selMap);
     const cells = [13, 15, 21, 22, 9, 10].map((i) => `<div class="pv-cell" style="--gc:${GROUP_COLORS[BOARD[i].g]}"><i style="background-image:url(${imgUrl(map.id, i, 's')})"></i><span>${esc(cellName(map, i))}</span></div>`).join('');
@@ -1557,6 +1568,30 @@ function modalHtml() {
       ${S.me.vip ? `<button class="btn" data-act="closeModal">OK</button>` : `<button class="btn gold" data-act="goVip">VIP · ${t('from', { n: S.prices.m1 })}</button><button class="btn ghost" data-act="closeModal">${t('close')}</button>`}`;
   }
   return `<div data-k="modal${S.modal?.type}" class="overlay center-modal" data-overlay="modal"><div class="sheet">${body}</div></div>`;
+}
+
+// Umumiy VIP oynasi: avval foydalanuvchi ochmoqchi bo'lgan o'yin, keyin qolgan o'yinlar va umumiy imtiyozlar
+function vipAllHtml(game) {
+  const map = mapById('uz');
+  const tPrev = `<div class="vprev">${[16, 13, 22].map((i) => `<i style="background-image:url(${imgUrl(map.id, i, 's')})"><span>${esc(cellName(map, i))}</span></i>`).join('')}</div>`;
+  const dPrev = `<div class="vprev cards">${Dk.vipCardsPreview()}</div>`;
+  const sPrev = `<div class="vprev ships">${Sea.vipShipsPreview()}</div>`;
+  const list = (k) => `<ul>${(tRaw(k) || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const sec = {
+    tycoon: ['🏙', 'Tycoon World', tPrev, 'vipT'],
+    durak: ['🃏', Dk.dkT('name'), dPrev, 'vipD'],
+    sea: ['⚓', Sea.seaT('sea'), sPrev, 'vipS'],
+  };
+  const order = [game, ...['tycoon', 'durak', 'sea'].filter((g) => g !== game)];
+  const card = (g, here) => { const [ic, nm, prev, k] = sec[g]; return `<div class="vsec ${here ? 'here' : ''}">${here ? `<span class="vhere">${t('vipHere')}</span>` : ''}<b>${ic} ${esc(nm)}</b>${prev}${list(k)}</div>`; };
+  return `<div class="vipall">
+    <div class="vtitle">${t('vipAllT')}</div><div class="muted" style="font-size:13px;text-align:center">${t('vipAllS')}</div>
+    <div class="vsecs">${order.map((g, i) => card(g, i === 0)).join('')}
+      <div class="vsec"><b>✨ ${t('vipGeneral')}</b>${list('vipG')}</div></div>
+    ${S.me.vip ? `<div class="pnote" style="text-align:center">${t('vipActiveAll')}</div><button class="btn" data-act="closeModal">OK</button>`
+      : `<div class="vbuy"><button class="btn gold" data-vip="m1">${t('vipBuy1', { n: S.prices.m1 })}</button><button class="btn vip3" data-vip="m3">${t('vipBuy3', { n: S.prices.m3 })}</button></div>
+         <button class="btn ghost" data-act="closeModal">${t('close')}</button>`}
+  </div>`;
 }
 
 // ---------------- admin panel (faqat o'zbekcha) ----------------
@@ -1899,12 +1934,12 @@ $app.addEventListener('click', (ev) => {
     case 'lookClose': S.look = null; return render();
     case 'lookOpen': return openLook(d.game);
     case 'setScene': {
-      if (SCENE_TIER[d.id] === 'vip' && !S.me.vip) { S.look = null; S.modal = { type: 'premiumPreview' }; return render(); }
+      if (SCENE_TIER[d.id] === 'vip' && !S.me.vip) { S.look = null; S.modal = { type: 'vipAll', game: d.game }; return render(); }
       S.me = { ...S.me, scenes: { ...(S.me.scenes || {}), [d.game]: d.id } };
       haptic(); send({ t: 'setScene', game: d.game, id: d.id }); return render();
     }
     case 'setFace': {
-      if ((d.id === 'frost' || d.id === 'royal') && !S.me.vip) { S.look = null; S.modal = { type: 'premiumPreview' }; return render(); }
+      if ((d.id === 'frost' || d.id === 'royal') && !S.me.vip) { S.look = null; S.modal = { type: 'vipAll', game: 'durak' }; return render(); }
       S.me = { ...S.me, durak: { ...(S.me.durak || {}), face: d.id } };
       haptic(); send({ t: 'dkUse', kind: 'face', id: d.id }); return render();
     }
@@ -1962,9 +1997,10 @@ $app.addEventListener('click', (ev) => {
     case 'topBy': S.topBy = d.by; S.top = null; send({ t: 'top', by: d.by }); return render();
     case 'topGame': S.topGame = d.tg; S.top = null; send({ t: 'top', game: d.tg, by: S.topBy }); return render();
     case 'board':
-      if (!S.me.vip && d.board === 'premium') { S.modal = { type: 'premiumPreview' }; return render(); }
+      if (!S.me.vip && d.board === 'premium') { S.modal = { type: 'vipAll', game: 'tycoon' }; return render(); }
       return send({ t: 'setItem', kind: 'theme', id: d.board === 'premium' ? 'gold' : 'classic' });
-    case 'premiumPreview': S.modal = { type: 'premiumPreview' }; return render();
+    case 'premiumPreview': S.modal = { type: 'vipAll', game: 'tycoon' }; return render();
+    case 'vipAll': S.modal = { type: 'vipAll', game: d.game || 'tycoon' }; S.sheet = null; return render();
     case 'shopTab': S.shopTab = d.tab; return render();
     case 'shopGo': S.shopTab = d.tab; S.screen = 'shop'; return render();
     case 'goVipTab': S.shopTab = 'vip'; S.screen = 'shop'; window.scrollTo(0, 0); return render();
@@ -1973,8 +2009,8 @@ $app.addEventListener('click', (ev) => {
     case 'equip': return send({ t: 'equip', id: d.id, on: d.on === '1' });
     case 'pref': {
       const v = d.key === 'haptics' || d.key === 'sound' ? d.val === '1' : d.val;
-      if (d.key === 'sfx' && v === 'gold' && !S.me.vip) { S.modal = { type: 'premiumPreview' }; return render(); }
-      if (d.key === 'ui' && S.uiThemes.find((x) => x.id === v)?.vip && !S.me.vip) { S.modal = { type: 'premiumPreview' }; return render(); }
+      if (d.key === 'sfx' && v === 'gold' && !S.me.vip) { S.modal = { type: 'vipAll', game: 'tycoon' }; return render(); }
+      if (d.key === 'ui' && S.uiThemes.find((x) => x.id === v)?.vip && !S.me.vip) { S.modal = { type: 'vipAll', game: 'tycoon' }; return render(); }
       S.me = { ...S.me, [d.key]: v }; applyPrefs(); render();
       if (d.key === 'sound' && v) setTimeout(() => sfx('coinIn'), 50);
       if (d.key === 'sfx') setTimeout(() => sfx('buy'), 50);

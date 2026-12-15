@@ -36,7 +36,8 @@ const QUICK_BOTS_MS = 12_000;  // yolg'iz bo'lsa botlar bilan boshlash
 const BOT_DELAY_MS = 1_300;
 const REF_BONUS = 100;
 
-const RATING = { 2: [20, -15], 3: [25, 5, -15], 4: [25, 10, -10, -20] };
+// Reyting: g'alaba +100, mag'lubiyat −50 (o'rtadagilar oraliq)
+const RATING = { 2: [100, -50], 3: [100, 30, -50], 4: [100, 50, -20, -50] };
 const DIAMONDS = [20, 10, 5, 5, 5, 5];
 const GAME_MINUTES = [5, 10, 15, 20, 25, 30];
 

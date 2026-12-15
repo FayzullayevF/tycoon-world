@@ -85,7 +85,7 @@ try {
   const ga = a.last.seaGame.state, gb = b.last.seaGame.state;
   assert(ga.phase === 'over' && ga.winner === gb.winner, 'odamlar o\'yini tugadi');
   const winner = ga.winner === ga.me ? a : b, loser = winner === a ? b : a;
-  assert(winner.last.seaRewards.rewards.rating === 20 && loser.last.seaRewards.rewards.rating === -15, 'reyting');
+  assert(winner.last.seaRewards.rewards.rating === 100 && loser.last.seaRewards.rewards.rating === -50, 'reyting');
   // qayta o'ynash: ikkalasi ham bosadi
   a.send({ t: 'seaRematch' }); await sleep(150);
   assert(b.last.seaAgain?.ids?.length === 1, 'qayta taklifi');

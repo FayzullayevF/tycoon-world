@@ -5,7 +5,8 @@ const BOT_NAMES = ['Kapitan Jek', 'Admiral Nur', 'Dengizchi Bek', 'Kapitan Olim'
 const QUICK_BOT_MS = 10_000;  // tezkor o'yinda raqib topilmasa bot qo'shiladi
 const BOT_THINK_MS = Number(process.env.SEA_BOT_MS || 900); // testlarda tezlashtiriladi
 const REWARD = { humanWin: 15, humanLose: 3, botWin: { easy: 4, normal: 6, hard: 10 }, botLose: 1 };
-const RATING = { win: 20, lose: -15 };
+// Reyting: odamga qarshi g'alaba +100 / mag'lubiyat −50; botga qarshi daraja bo'yicha
+export const RATING_DELTA = { human: [100, -50], hard: [100, -50], normal: [50, -25], easy: [20, -10] };
 
 export function seaProfile(u, vip) {
   const s = (u.meta || {}).sea || {};
@@ -310,7 +311,8 @@ export class SeaHub {
       if (vip) dd = Math.round(dd * 1.5);
       // resign bilan erta tugagan o'yinda yutqazgan hech narsa olmaydi
       if (!win && g.reason === 'resign') dd = 0;
-      const dr = vsBot ? 0 : win ? RATING.win : RATING.lose;
+      const rd = RATING_DELTA[vsBot ? (r.bot || 'normal') : 'human'];
+      const dr = win ? rd[0] : rd[1];
       const meta = { ...(u.meta || {}) };
       const sea = { ...(meta.sea || {}) };
       sea.games = (sea.games || 0) + 1;

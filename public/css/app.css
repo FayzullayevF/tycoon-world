@@ -946,3 +946,29 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .dkdeck .trumpc{left:28px!important;top:14px!important;z-index:0}
 .dkdeck{width:96px}
 .dkscreen .pairs{inset:14px 74px 64px 100px}
+
+/* ================= v13: umumiy VIP oynasi, reyting qatori ================= */
+.vipall{display:flex;flex-direction:column;gap:10px;max-height:78vh}
+.vtitle{font-family:Unbounded,Manrope,sans-serif;font-weight:900;font-size:18px;text-align:center;background:linear-gradient(90deg,#FFE08A,#F5B942,#FFE08A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vsecs{display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:2px}
+.vsec{position:relative;padding:12px;border-radius:16px;background:var(--card2);border:1px solid var(--line)}
+.vsec.here{border:1.5px solid var(--gold);background:linear-gradient(160deg,rgba(245,185,66,.16),var(--card2) 60%);box-shadow:0 0 0 3px rgba(245,185,66,.12)}
+.vhere{position:absolute;top:-9px;right:12px;font-size:10px;font-weight:900;background:var(--gold);color:#2A1800;border-radius:6px;padding:2px 8px}
+.vsec b{font-size:15px}
+.vsec ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.vsec li{font-size:13px;padding-left:20px;position:relative}
+.vsec li::before{content:'✓';position:absolute;left:0;color:var(--gold);font-weight:900}
+.vprev{display:flex;gap:6px;margin-top:8px}
+.vprev i{flex:1;height:58px;border-radius:10px;background-size:cover;background-position:center;position:relative;overflow:hidden;box-shadow:0 0 0 1.5px #F5C542}
+.vprev i span{position:absolute;left:0;right:0;bottom:0;font-size:9px;font-weight:800;color:#fff;padding:10px 4px 3px;background:linear-gradient(0deg,rgba(0,0,0,.75),transparent);font-style:normal}
+.vprev.cards{justify-content:center;gap:4px}
+.vprev.cards .dc{--cw:40px}
+.vprev.ships{justify-content:space-around}
+.vship{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800}
+.vbuy{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn.vip3{background:linear-gradient(180deg,#6B3FD6,#4A23A8);border:0;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 4px 0 #2E1470}
+.myrankbar{position:fixed;left:12px;right:12px;bottom:calc(74px + var(--safe-b,0px));z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(245,185,66,.22),rgba(26,33,56,.96) 55%);border:1.5px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:456px;margin:0 auto}
+.myrankbar b{font-size:14px}
+.mrpos{font-weight:900;color:var(--gold);font-size:18px}
+.vsecs{padding-top:10px}
