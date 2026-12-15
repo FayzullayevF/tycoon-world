@@ -37,24 +37,43 @@ try {
   await sleep(300);
   let st = a.last.game?.state;
   assert(st && st.players.length === 3 && st.mapId === 'ru', 'game started');
+  let tradeTried = false, tradeDone = false, auctions = 0;
   // 60 harakat: navbatdagi odam tugmalarni bosadi
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 110; i++) {
     st = a.last.game.state;
     if (st.phase === 'over') break;
     const cur = st.players[st.turn];
     const c = cur.id === 'dev_ali' ? a : cur.id === 'dev_vali' ? b : null;
     if (c) {
-      const act = st.phase === 'roll' ? 'roll' : st.phase === 'buy' ? 'buy' : 'end';
+      // bir marta savdo: Ali o'z joyini Valining joyiga almashtirishni taklif qiladi
+      if (!tradeTried && c === a && st.phase === 'end' && !st.trade) {
+        const mine = Object.keys(st.props).filter((k) => st.props[k].owner === st.turn && !st.props[k].houses).map(Number);
+        const vi = st.players.findIndex((p) => p.id === 'dev_vali');
+        const his = Object.keys(st.props).filter((k) => st.props[k].owner === vi && !st.props[k].houses).map(Number);
+        if (mine.length && his.length) {
+          tradeTried = true;
+          a.send({ t: 'act', a: 'trade', arg: { to: vi, give: { money: 100, cells: [mine[0]] }, want: { money: 0, cells: [his[0]] } } });
+          await sleep(200);
+          assert(b.last.game.state.trade?.to === vi, 'savdo taklifi yetib keldi');
+          b.send({ t: 'act', a: 'tradeAccept' });
+          await sleep(200);
+          const s2 = a.last.game.state;
+          assert(s2.props[mine[0]].owner === vi && s2.props[his[0]].owner === st.turn, 'savdo bajarildi');
+          tradeDone = true;
+        }
+      }
+      const act = st.phase === 'roll' ? 'roll' : st.phase === 'buy' ? (i % 3 ? 'buy' : 'skip') : 'end';
       c.send({ t: 'act', a: act });
       // qurishga urinish
       for (const k of Object.keys(st.props)) c.send({ t: 'act', a: 'build', cell: Number(k) });
     }
+    if (st.phase === 'auction') { auctions++; (st.auction.by === 0 ? b : a).send({ t: 'act', a: 'bid', arg: Math.max(10, st.auction.bid + 10) }); await sleep(300); continue; }
     await sleep(c ? 120 : 1500);
   }
   st = a.last.game.state;
   const owned = Object.keys(st.props).length;
   assert(owned > 0, 'kimdir mulk sotib olgan');
-  const errs = [...a.msgs, ...b.msgs].filter((m) => m.t === 'error' && !['cant_build', 'not_your_turn', 'phase', 'money', 'hotel_group'].includes(m.code));
+  const errs = [...a.msgs, ...b.msgs].filter((m) => m.t === 'error' && !['cant_build', 'not_your_turn', 'phase', 'money', 'hotel_group', 'bid_top', 'bid_low'].includes(m.code));
   assert(!errs.length, 'kutilmagan xatolar: ' + JSON.stringify(errs.slice(0, 3)));
   // reaksiya
   b.send({ t: 'react', e: '😂' });
@@ -108,13 +127,22 @@ try {
   assert(c3.msgs.some((m) => m.t === 'error' && m.code === 'banned'), 'ban');
   b.send({ t: 'top', by: 'weekly' }); await sleep(200);
   assert(b.last.top.by === 'weekly' && b.last.top.list.length >= 1, 'weekly top');
+  // reklama havolasi
+  adm.send({ t: 'admin', op: 'adCreate', name: 'Kanal 1', cost: 100 }); await sleep(250);
+  const ad = adm.last.admin.ads?.[0];
+  assert(ad && ad.id === 'kanal_1', 'ad create ' + JSON.stringify(adm.last.admin));
+  const newbie = await new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws?dev=AdUser&ad=ad_kanal_1`); w.on('open', () => res(w)); w.on('error', rej); });
+  await sleep(300); newbie.close();
+  adm.send({ t: 'admin', op: 'ads' }); await sleep(250);
+  const ad2 = adm.last.admin.ads[0];
+  assert(ad2.opens === 1 && ad2.users === 1, 'ad tracking ' + JSON.stringify(ad2));
   const img = await fetch(`http://localhost:${PORT}/api/img?m=uz&c=15&s=s`, { redirect: 'manual' });
   assert([302, 404].includes(img.status), 'img endpoint ' + img.status);
   const health = await (await fetch(`http://localhost:${PORT}/health`)).json();
   assert(health.ok, 'health');
   const html = await (await fetch(`http://localhost:${PORT}/`)).text();
   assert(html.includes('/js/app.js'), 'index.html');
-  console.log(`smoke OK: xona ${code}, ${owned} mulk sotilgan, health=${JSON.stringify(health)}`);
+  console.log(`smoke OK: xona ${code}, ${owned} mulk, savdo=${tradeDone}, auksion bosqichi=${auctions}, health=${JSON.stringify(health)}`);
 } finally {
   srv.kill();
 }

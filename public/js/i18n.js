@@ -384,6 +384,104 @@ const EXTRA6 = {
 };
 for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA6[l]); D[l].errors.hotel_group = EXTRA6[l].errHotel; }
 
+// v7: savdo, auksion, ovozlar
+const EXTRA7 = {
+  uz: {
+    trade: 'Savdo', tradeTitle: '🤝 Savdo', tradeWith: '🤝 {p} bilan savdo', tradePick: 'Kim bilan savdolashasiz?',
+    youGive: 'Siz berasiz', youGet: 'Siz olasiz', money: 'Pul', noTradeCells: "Almashtirsa bo'ladigan joy yo'q (uyli joylar savdoga chiqmaydi)",
+    tradeSend: 'Taklif yuborish', tradeCounterSend: 'Qarshi taklif yuborish', tradeUnfair: "❌ Juda adolatsiz — bunday savdo mumkin emas",
+    tradeWarn: '⚠️ Bir tomonga ancha foydali', tradeFair: '✅ Teng savdo', tradeEmpty: "Kamida bitta joy tanlang",
+    tradeOnlyTurn: "Savdo taklifini faqat o'z navbatingizda yuborasiz", completes: '🎨 guruhingizni to\'ldiradi',
+    tradeIn: '🤝 {p} sizga savdo taklif qilmoqda', tradeInCounter: '🤝 {p} qarshi taklif yubordi',
+    accept: 'Qabul', reject: 'Rad', counter: 'Qarshi taklif', tradeWait: '🤝 {p} javobini kutyapmiz', tradeView: "Ko'rish",
+    tradeWatch: '🤝 {p} va {to} savdolashmoqda', cancel: 'Bekor', nothing: '—',
+    auction: '🔨 Auksion', auctionSub: "Joyni hech kim olmadi — eng ko'p taklif qilgan oladi!", auBid: 'Eng yuqori taklif',
+    auNone: "Hali taklif yo'q", auStart: "boshlang'ich narx 10", auLeader: 'Siz yetakchisiz 👑', auPass: 'Pas', auPrice: 'Asl narxi {n}',
+    sound: 'Ovozlar', sfxPack: "Ovoz to'plami", sfx: { classic: 'Klassik', gold: '✨ Oltin' },
+    pin: {
+      auction: '🔨 Auksion: {c} — kim ko\'p beradi?', youAuction: '🔨 Siz {c}ni auksionda {a} ga yutdingiz!', auctionWon: '🔨 {p} {c}ni auksionda {a} ga oldi',
+      auctionNone: '🔨 {c} — auksionda hech kim olmadi', tradeIn: '🤝 {p} sizga savdo taklif qildi', tradeOk: '🤝 Savdo bo\'ldi: {p} ↔ {to}',
+      tradeRej: '🙅 {to} taklifingizni rad etdi', tradeTimeout: '⌛ Savdo taklifi vaqti tugadi',
+    },
+    ev: { auctionWon: '🔨 {p} {c}ni auksionda {a} ga oldi', tradeOk: '🤝 {p} va {to} savdo qildi' },
+    errors: {
+      trade_unfair: "Savdo juda adolatsiz — rad etildi", trade_busy: 'Hozir boshqa savdo ketmoqda', trade_limit: 'Bu navbatda savdo takliflari tugadi',
+      trade_cells: "Bu joylarni almashtirib bo'lmaydi", trade_money: "Raqibda shuncha pul yo'q", trade_empty: 'Kamida bitta joy tanlang',
+      trade_bad: "Savdo mumkin emas", no_trade: 'Savdo taklifi endi yo\'q', bid_low: 'Taklif juda kam', bid_top: 'Siz allaqachon yetakchisiz',
+    },
+    guideMore: [
+      ['🤝', 'Savdo', "O'z navbatingizda 🤝 tugmasini bosing: raqib bilan joy va pul almashing. Guruhni to'ldirish uchun eng yaxshi yo'l! Raqib qabul qiladi, rad etadi yoki qarshi taklif yuboradi."],
+      ['🔨', 'Auksion', "Kimdir joyni sotib olmasa — hamma uchun 9 soniyalik auksion boshlanadi. +10/+50/+100 bosing, kim ko'p bersa joy o'shaniki. Arzonga olish imkoniyati!"],
+    ],
+  },
+  ru: {
+    trade: 'Обмен', tradeTitle: '🤝 Обмен', tradeWith: '🤝 Обмен с {p}', tradePick: 'С кем меняемся?',
+    youGive: 'Вы отдаёте', youGet: 'Вы получаете', money: 'Деньги', noTradeCells: 'Нет мест для обмена (места с домами не обмениваются)',
+    tradeSend: 'Отправить предложение', tradeCounterSend: 'Отправить встречное', tradeUnfair: '❌ Слишком неравный обмен — нельзя',
+    tradeWarn: '⚠️ Сильно выгодно одной стороне', tradeFair: '✅ Равный обмен', tradeEmpty: 'Выберите хотя бы одно место',
+    tradeOnlyTurn: 'Предложить обмен можно только в свой ход', completes: '🎨 завершит вашу группу',
+    tradeIn: '🤝 {p} предлагает вам обмен', tradeInCounter: '🤝 {p} прислал встречное предложение',
+    accept: 'Принять', reject: 'Отказать', counter: 'Встречное', tradeWait: '🤝 Ждём ответ {p}', tradeView: 'Открыть',
+    tradeWatch: '🤝 {p} и {to} торгуются', cancel: 'Отмена', nothing: '—',
+    auction: '🔨 Аукцион', auctionSub: 'Место никто не купил — заберёт тот, кто больше предложит!', auBid: 'Лучшая ставка',
+    auNone: 'Ставок пока нет', auStart: 'стартовая цена 10', auLeader: 'Вы лидируете 👑', auPass: 'Пас', auPrice: 'Цена {n}',
+    sound: 'Звуки', sfxPack: 'Набор звуков', sfx: { classic: 'Классика', gold: '✨ Золотой' },
+    pin: {
+      auction: '🔨 Аукцион: {c} — кто больше?', youAuction: '🔨 Вы выиграли {c} на аукционе за {a}!', auctionWon: '🔨 {p} купил {c} на аукционе за {a}',
+      auctionNone: '🔨 {c} — на аукционе никто не купил', tradeIn: '🤝 {p} предлагает вам обмен', tradeOk: '🤝 Обмен состоялся: {p} ↔ {to}',
+      tradeRej: '🙅 {to} отказал в обмене', tradeTimeout: '⌛ Время на обмен вышло',
+    },
+    ev: { auctionWon: '🔨 {p} купил {c} на аукционе за {a}', tradeOk: '🤝 {p} и {to} совершили обмен' },
+    errors: {
+      trade_unfair: 'Слишком неравный обмен — отклонён', trade_busy: 'Сейчас идёт другой обмен', trade_limit: 'Лимит предложений на этот ход',
+      trade_cells: 'Эти места нельзя обменять', trade_money: 'У соперника нет столько денег', trade_empty: 'Выберите хотя бы одно место',
+      trade_bad: 'Обмен невозможен', no_trade: 'Предложения уже нет', bid_low: 'Слишком маленькая ставка', bid_top: 'Вы уже лидируете',
+    },
+    guideMore: [
+      ['🤝', 'Обмен', 'В свой ход нажмите 🤝: меняйтесь местами и деньгами с соперником. Лучший способ собрать группу! Соперник принимает, отказывает или делает встречное предложение.'],
+      ['🔨', 'Аукцион', 'Если место не купили — начинается аукцион на 9 секунд для всех. Жмите +10/+50/+100, кто больше — того и место. Шанс купить дёшево!'],
+    ],
+  },
+  en: {
+    trade: 'Trade', tradeTitle: '🤝 Trade', tradeWith: '🤝 Trade with {p}', tradePick: 'Who do you want to trade with?',
+    youGive: 'You give', youGet: 'You get', money: 'Cash', noTradeCells: 'No places to trade (places with houses can\'t be traded)',
+    tradeSend: 'Send offer', tradeCounterSend: 'Send counter-offer', tradeUnfair: '❌ Far too unequal — not allowed',
+    tradeWarn: '⚠️ Heavily favours one side', tradeFair: '✅ Fair trade', tradeEmpty: 'Pick at least one place',
+    tradeOnlyTurn: 'You can offer a trade only on your turn', completes: '🎨 completes your group',
+    tradeIn: '🤝 {p} offers you a trade', tradeInCounter: '🤝 {p} sent a counter-offer',
+    accept: 'Accept', reject: 'Decline', counter: 'Counter', tradeWait: '🤝 Waiting for {p}', tradeView: 'View',
+    tradeWatch: '🤝 {p} and {to} are trading', cancel: 'Cancel', nothing: '—',
+    auction: '🔨 Auction', auctionSub: 'Nobody bought it — the highest bid wins!', auBid: 'Highest bid',
+    auNone: 'No bids yet', auStart: 'starting price 10', auLeader: "You're leading 👑", auPass: 'Pass', auPrice: 'Price {n}',
+    sound: 'Sounds', sfxPack: 'Sound pack', sfx: { classic: 'Classic', gold: '✨ Gold' },
+    pin: {
+      auction: '🔨 Auction: {c} — who bids more?', youAuction: '🔨 You won {c} at auction for {a}!', auctionWon: '🔨 {p} won {c} at auction for {a}',
+      auctionNone: '🔨 {c} — nobody won the auction', tradeIn: '🤝 {p} offers you a trade', tradeOk: '🤝 Trade done: {p} ↔ {to}',
+      tradeRej: '🙅 {to} declined your offer', tradeTimeout: '⌛ Trade offer expired',
+    },
+    ev: { auctionWon: '🔨 {p} won {c} at auction for {a}', tradeOk: '🤝 {p} and {to} traded' },
+    errors: {
+      trade_unfair: 'Trade is far too unequal — rejected', trade_busy: 'Another trade is in progress', trade_limit: 'No more trade offers this turn',
+      trade_cells: "These places can't be traded", trade_money: "Your rival doesn't have that much cash", trade_empty: 'Pick at least one place',
+      trade_bad: 'Trade not possible', no_trade: 'The offer is gone', bid_low: 'Bid too low', bid_top: "You're already leading",
+    },
+    guideMore: [
+      ['🤝', 'Trade', 'On your turn tap 🤝: swap places and cash with a rival. The best way to complete a group! They accept, decline or counter.'],
+      ['🔨', 'Auction', "If nobody buys a place, a 9-second auction starts for everyone. Tap +10/+50/+100 — highest bid gets it. A chance to buy cheap!"],
+    ],
+  },
+};
+for (const l of Object.keys(D)) {
+  const x = EXTRA7[l];
+  for (const k of ['pin', 'ev', 'errors']) D[l][k] = { ...(D[l][k] || {}), ...x[k] };
+  const { pin, ev, errors, guideMore, ...rest } = x;
+  Object.assign(D[l], rest);
+  // savdo va auksionni qo'llanmaga "Maslahat"dan oldin qo'shamiz
+  const g = D[l].guide.slice();
+  g.splice(g.length - 1, 0, ...guideMore);
+  D[l].guide = g;
+}
+
 let lang = 'uz';
 export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
 export function getLang() { return lang; }

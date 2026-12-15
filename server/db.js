@@ -88,6 +88,27 @@ class MemoryStore {
     return this.games.filter((g) => g.players.some((p) => p.id === String(userId))).reverse().slice(offset, offset + limit).map(({ log, ...r }) => r);
   }
   async getGame(id) { return clone(this.games.find((g) => g.id === Number(id)) || null); }
+  async adReport() {
+    const r = {};
+    const get = (k) => (r[k] ||= { opens: 0, users: 0, played: 0, returned: 0, buyers: 0, stars: 0 });
+    const src = new Map();
+    for (const u of this.users.values()) {
+      for (const a of (u.meta?.ads || [])) get(a).opens++;
+      const a = u.meta?.src;
+      if (!a) continue;
+      src.set(u.id, a);
+      const x = get(a); x.users++;
+      if (u.games > 0) x.played++;
+      if ((u.last_seen || 0) >= +new Date(u.created_at) + 3 * 864e5) x.returned++;
+    }
+    const buyers = new Set();
+    for (const p of this.payments) {
+      const a = src.get(String(p.user_id)); if (!a) continue;
+      get(a).stars += p.amount;
+      if (!buyers.has(p.user_id)) { buyers.add(p.user_id); get(a).buyers++; }
+    }
+    return r;
+  }
   async allUserIds() { return [...this.users.values()].filter((u) => !u.banned).map((u) => u.id); }
   async resetWeekly() { for (const u of this.users.values()) { u.weekly = 0; } }
   async getSetting(k) { return this.settings.get(k) ?? null; }
@@ -263,6 +284,20 @@ class PgStore {
   async getGame(id) {
     const { rows } = await this.q('SELECT * FROM games WHERE id=$1', [Number(id)]);
     return this.gameRow(rows[0]);
+  }
+  async adReport() {
+    const r = {};
+    const get = (k) => (r[k] ||= { opens: 0, users: 0, played: 0, returned: 0, buyers: 0, stars: 0 });
+    const o = await this.q(`SELECT x AS id, count(*)::int AS n FROM users, jsonb_array_elements_text(CASE WHEN jsonb_typeof(meta->'ads')='array' THEN meta->'ads' ELSE '[]'::jsonb END) x GROUP BY x`);
+    for (const row of o.rows) get(row.id).opens = row.n;
+    const u = await this.q(`SELECT meta->>'src' AS id, count(*)::int AS users, count(*) FILTER (WHERE games>0)::int AS played,
+      count(*) FILTER (WHERE last_seen >= extract(epoch from created_at)*1000 + 3*86400000)::int AS returned
+      FROM users WHERE meta ? 'src' GROUP BY 1`);
+    for (const row of u.rows) Object.assign(get(row.id), { users: row.users, played: row.played, returned: row.returned });
+    const p = await this.q(`SELECT u.meta->>'src' AS id, count(DISTINCT p.user_id)::int AS buyers, COALESCE(sum(p.amount),0)::int AS stars
+      FROM payments p JOIN users u ON u.id = p.user_id WHERE u.meta ? 'src' GROUP BY 1`);
+    for (const row of p.rows) Object.assign(get(row.id), { buyers: row.buyers, stars: row.stars });
+    return r;
   }
   async allUserIds() { return (await this.q('SELECT id FROM users WHERE NOT banned')).rows.map((r) => r.id); }
   async resetWeekly() { await this.q('UPDATE users SET weekly=0 WHERE weekly<>0'); }

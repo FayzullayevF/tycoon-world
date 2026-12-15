@@ -77,6 +77,7 @@ export class Hub {
     ws.userId = user.id;
     await this.setUser(user.id, { last_seen: Date.now() });
     if (created && authUser.ref) await this.referral(user.id, String(authUser.ref)).catch((e) => console.error('[ref]', e.message));
+    if (authUser.ad) await this.trackAd(user, authUser.ad.slice(3), created).catch((e) => console.error('[ad]', e.message));
     this.send(user.id, {
       t: 'hello', maps: publicMaps(), skins: SKINS, catalog: CATALOG, uiThemes: UI_THEMES,
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
@@ -93,6 +94,22 @@ export class Hub {
       this.sendChatHistory(room, user.id);
     } else this.userRoom.delete(user.id);
     return true;
+  }
+
+  // ---------- reklama havolalari ----------
+  async loadAds() {
+    if (!this.ads) this.ads = (await this.store.getSetting('ads')) || [];
+    return this.ads;
+  }
+  async trackAd(user, adId, created) {
+    const ads = await this.loadAds();
+    if (!ads.some((a) => a.id === adId)) return;
+    const meta = { ...(user.meta || {}) };
+    const seen = Array.isArray(meta.ads) ? meta.ads : [];
+    if (seen.includes(adId) && !created) return;
+    meta.ads = [...new Set([...seen, adId])].slice(-10);
+    if (created && !meta.src) meta.src = adId;
+    await this.setUser(user.id, { meta });
   }
 
   async referral(newId, ref) {
@@ -173,7 +190,7 @@ export class Hub {
       case 'setMap': return this.setMap(id, msg.mapId);
       case 'start': return this.startRoom(id);
       case 'rematch': return this.rematch(id);
-      case 'act': return this.act(id, msg.a, msg.cell);
+      case 'act': return this.act(id, msg.a, msg.cell, msg.arg);
       case 'react': return this.react(id, msg.e);
       case 'chat': return this.chat(id, msg.text);
       case 'prepareShare': {
@@ -233,6 +250,11 @@ export class Hub {
           m.ui = th.id;
         } else if (msg.key === 'font' && FONT_SIZES.includes(msg.value)) m.font = msg.value;
         else if (msg.key === 'haptics') m.haptics = !!msg.value;
+        else if (msg.key === 'sound') m.sound = !!msg.value;
+        else if (msg.key === 'sfx' && ['classic', 'gold'].includes(msg.value)) {
+          if (msg.value === 'gold' && !this.isVip(u)) return this.err(id, 'need_vip');
+          m.sfx = msg.value;
+        }
         else return;
         await this.setUser(id, { meta: m }); return this.sendMe(id);
       }
@@ -585,10 +607,10 @@ export class Hub {
   }
 
   // ---------- o'yin ----------
-  act(id, a, cell) {
+  act(id, a, cell, arg) {
     const room = this.rooms.get(this.userRoom.get(id));
     if (!room || room.status !== 'playing') return;
-    const r = room.game.act(id, a, cell == null ? undefined : Number(cell));
+    const r = room.game.act(id, a, arg != null && typeof arg === 'object' ? arg : arg != null ? Number(arg) : cell == null ? undefined : Number(cell));
     if (r.err) this.err(id, r.err);
     this.afterChange(room);
   }
@@ -641,7 +663,7 @@ export class Hub {
 
   // O'yin tarixi: muhim hodisalar (kim nima sotib oldi, kimga ijara to'ladi va h.k.)
   recordHistory(room, events) {
-    const KEEP = ['buy', 'pay', 'card', 'jail', 'jailOut', 'build', 'sellHouse', 'mortgage', 'unmortgage', 'bankrupt', 'shield', 'over'];
+    const KEEP = ['buy', 'auctionWon', 'tradeOk', 'pay', 'card', 'jail', 'jailOut', 'build', 'sellHouse', 'mortgage', 'unmortgage', 'bankrupt', 'shield', 'over'];
     room.history ||= [];
     const t0 = room.startedAt || Date.now();
     const fresh = [];
@@ -662,7 +684,8 @@ export class Hub {
     if (!tr) return;
     let props = false;
     for (const e of events) {
-      if (e.k === 'buy') { tr[e.p].bought++; props = true; }
+      if (e.k === 'buy' || e.k === 'auctionWon') { tr[e.p].bought++; props = true; }
+      else if (e.k === 'tradeOk') { tr[e.p].trades = (tr[e.p].trades || 0) + 1; tr[e.to].trades = (tr[e.to].trades || 0) + 1; props = true; }
       else if (e.k === 'build') { tr[e.p].built++; if (e.h === 3) tr[e.p].hotel = true; }
       else if (e.k === 'pay' && e.r?.t === 'rent' && e.to != null) tr[e.to].rent += e.a;
       else if (e.k === 'bankrupt') { if (e.to != null) tr[e.to].bankrupted++; props = true; }
@@ -839,6 +862,28 @@ export class Hub {
       this.payments?.notify?.(uid, key, vars);
     };
     switch (msg.op) {
+      case 'ads': {
+        const ads = await this.loadAds();
+        const rep = await this.store.adReport();
+        return reply({ ads: ads.map((a) => ({ ...a, ...(rep[a.id] || {}) })) });
+      }
+      case 'adCreate': {
+        const ads = await this.loadAds();
+        const name = String(msg.name || '').trim().slice(0, 40);
+        if (!name) return;
+        let base = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'ad';
+        let aid = base, k = 1;
+        while (ads.some((a) => a.id === aid)) aid = `${base}_${++k}`;
+        ads.unshift({ id: aid, name, cost: Math.max(0, Math.round(Number(msg.cost) || 0)), created: Date.now() });
+        await this.store.setSetting('ads', ads);
+        return this.admin(id, { op: 'ads' });
+      }
+      case 'adDelete': {
+        const ads = await this.loadAds();
+        this.ads = ads.filter((a) => a.id !== String(msg.ad));
+        await this.store.setSetting('ads', this.ads);
+        return this.admin(id, { op: 'ads' });
+      }
       case 'stats': {
         const s = await this.store.adminStats();
         const playing = [...this.rooms.values()].filter((r) => r.status === 'playing').length;

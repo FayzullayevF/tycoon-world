@@ -4,6 +4,10 @@ import { BOARD, JAIL_POS, START_BONUS, START_MONEY, JAIL_FEE } from './maps.js';
 export const TURN_MS = 30_000;     // yurish uchun vaqt
 export const END_MS = 12_000;      // "Yakunlash" bosqichi uchun vaqt
 export const GAME_MS = 20 * 60_000; // butun o'yin vaqti
+export const AUCTION_MS = 9_000;   // auksion davomiyligi
+export const AUCTION_EXTEND = 4_000; // har taklifdan keyin kamida shuncha qoladi
+export const TRADE_MS = 25_000;    // savdo taklifiga javob vaqti
+const MAX_TRADES_PER_TURN = 3;
 const RENT_MULT = [1, 5, 15, 30];  // 0..3 bino
 const MAX_HOUSES = 3;
 
@@ -68,6 +72,10 @@ export class Game {
     this.endsAt = this.startedAt + (opts.durationMs || GAME_MS);
     this.deadline = this.startedAt + TURN_MS;
     this.result = null;
+    this.auction = null; // { cell, bid, by, ends, startedBy, lastAt, botMax }
+    this.trade = null;   // { id, from, to, give:{money,cells}, want:{money,cells}, ends, round }
+    this.tradeCount = 0; // shu navbatdagi takliflar soni
+    this.tradeSeq = 0;
   }
 
   // ---------- yordamchi ----------
@@ -175,6 +183,8 @@ export class Game {
       if (to != null && !this.players[to].bankrupt) { pr.owner = to; pr.houses = 0; }
       else delete this.props[k];
     }
+    if (this.trade && (this.trade.from === pi || this.trade.to === pi)) this.endTrade('bankrupt');
+    if (this.auction && this.auction.by === pi) { this.auction.by = null; this.auction.bid = 0; }
     this.emit({ k: 'bankrupt', p: pi, to, r: reason });
     if (this.alive().length <= 1) return this.finish('last');
     if (this.turn === pi && this.phase !== 'over') this.nextTurn();
@@ -271,6 +281,8 @@ export class Game {
   nextTurn() {
     if (this.phase === 'over') return;
     this.doubles = 0; this.lastDoubles = false; this.pending = null;
+    if (this.trade) this.endTrade('turn');
+    this.tradeCount = 0;
     let n = this.turn;
     for (let k = 0; k < this.players.length; k++) {
       n = (n + 1) % this.players.length;
@@ -283,6 +295,7 @@ export class Game {
 
   finish(reason) {
     if (this.phase === 'over') return;
+    this.trade = null; this.auction = null;
     this.phase = 'over';
     const aliveIdx = this.players.map((_, i) => i).filter((i) => !this.players[i].bankrupt);
     aliveIdx.sort((a, b) => this.worth(b) - this.worth(a));
@@ -306,6 +319,15 @@ export class Game {
     const p = this.players[pi];
     if (p.bankrupt) return { err: 'bankrupt' };
     if (a === 'resign') { this.bankrupt(pi, null, { t: 'resign' }); return { ok: true }; }
+    // navbatdan tashqari ham mumkin bo'lgan buyruqlar
+    if (a === 'bid') return this.bid(pi, arg);
+    if (a === 'tradeAccept') return this.tradeAnswer(pi, true);
+    if (a === 'tradeReject') return this.tradeAnswer(pi, false);
+    if (a === 'tradeCounter') return this.tradeCounter(pi, arg);
+    if (a === 'tradeCancel') {
+      if (!this.trade || this.trade.from !== pi) return { err: 'no_trade' };
+      this.endTrade('cancel'); return { ok: true };
+    }
     if (pi !== this.turn) return { err: 'not_your_turn' };
     p.timeouts = 0;
     if (!p.isBot) p.auto = false;
@@ -375,10 +397,12 @@ export class Game {
         const idx = this.pending?.cell;
         this.pending = null;
         this.emit({ k: 'skip', p: pi, c: idx });
+        if (idx != null && this.alive().length > 1) { this.startAuction(idx, pi); return { ok: true }; }
         this.phase = 'end';
         this.afterResolve(pi);
         return { ok: true };
       }
+      case 'trade': return this.propose(pi, arg);
       case 'end': {
         if (this.phase !== 'end') return { err: 'phase' };
         this.nextTurn();
@@ -390,6 +414,180 @@ export class Game {
       case 'unmortgage': return this.unmortgage(pi, arg);
       default: return { err: 'unknown' };
     }
+  }
+
+  // ---------- auksion ----------
+  // Joy sotib olinmasa, hamma uchun qisqa auksion boshlanadi. Kim ko'p taklif qilsa, joy o'shaniki.
+  startAuction(idx, startedBy) {
+    const t = this.now();
+    const price = BOARD[idx].price;
+    const botMax = {};
+    this.players.forEach((p, i) => {
+      if (p.bankrupt || !(p.isBot || p.auto)) return;
+      // bot joyni narxining 50–95% igacha oladi, guruhni to'ldirsa qimmatroq ham
+      let k = 0.5 + this.rnd() * 0.45;
+      const c = BOARD[idx];
+      if (c.kind === 'prop' && this.groupCells(c.g).some((j) => j !== idx && this.props[j]?.owner === i)) k += 0.35;
+      botMax[i] = Math.max(0, Math.min(Math.round(price * k / 10) * 10, p.money - 120));
+    });
+    this.auction = { cell: idx, bid: 0, by: null, ends: t + AUCTION_MS, startedBy, lastAt: t, botMax };
+    this.phase = 'auction';
+    this.deadline = this.auction.ends;
+    this.emit({ k: 'auction', c: idx, p: startedBy });
+  }
+
+  bid(pi, amount) {
+    const au = this.auction;
+    if (this.phase !== 'auction' || !au) return { err: 'phase' };
+    const p = this.players[pi];
+    amount = Math.floor(Number(amount));
+    if (!Number.isFinite(amount) || amount < Math.max(10, au.bid + 10)) return { err: 'bid_low' };
+    if (amount > p.money) return { err: 'money' };
+    if (au.by === pi) return { err: 'bid_top' };
+    const t = this.now();
+    au.bid = amount; au.by = pi; au.lastAt = t;
+    au.ends = Math.max(au.ends, t + AUCTION_EXTEND);
+    this.deadline = au.ends;
+    this.emit({ k: 'bid', p: pi, a: amount, c: au.cell });
+    return { ok: true };
+  }
+
+  auctionTick(t) {
+    const au = this.auction;
+    if (t >= au.ends) return this.closeAuction(), true;
+    // botlar: 1–2 soniya o'ylab, keyin taklif qiladi
+    if (t - au.lastAt < 1400) return false;
+    const cands = Object.entries(au.botMax)
+      .map(([i, max]) => [+i, max])
+      .filter(([i, max]) => i !== au.by && !this.players[i].bankrupt && max >= au.bid + 10);
+    if (!cands.length) return false;
+    const [i, max] = cands[Math.floor(this.rnd() * cands.length)];
+    const step = au.bid < 60 ? 10 : this.rnd() < 0.5 ? 10 : 50;
+    this.bid(i, Math.min(max, Math.max(10, au.bid + step)));
+    return true;
+  }
+
+  closeAuction() {
+    const au = this.auction;
+    this.auction = null;
+    if (au.by != null && !this.players[au.by].bankrupt && this.players[au.by].money >= au.bid && !this.props[au.cell]) {
+      this.players[au.by].money -= au.bid;
+      this.props[au.cell] = { owner: au.by, houses: 0, mortgaged: false };
+      this.emit({ k: 'auctionWon', p: au.by, c: au.cell, a: au.bid });
+    } else this.emit({ k: 'auctionNone', c: au.cell });
+    this.phase = 'end';
+    this.afterResolve(this.turn);
+  }
+
+  // ---------- savdo ----------
+  cleanOffer(o) {
+    const money = Math.max(0, Math.floor(Number(o?.money) || 0));
+    const cells = [...new Set((Array.isArray(o?.cells) ? o.cells : []).map(Number).filter((n) => Number.isInteger(n)))].slice(0, 8);
+    return { money, cells };
+  }
+
+  // offer: { to, give:{money,cells}, want:{money,cells} }
+  checkOffer(from, to, give, want) {
+    const P = this.players;
+    if (to == null || to === from || !P[to] || P[to].bankrupt) return 'trade_bad';
+    if (!give.money && !give.cells.length && !want.money && !want.cells.length) return 'trade_empty';
+    if (!give.cells.length && !want.cells.length) return 'trade_empty';
+    for (const c of give.cells) { const pr = this.props[c]; if (!pr || pr.owner !== from || pr.houses) return 'trade_cells'; }
+    for (const c of want.cells) { const pr = this.props[c]; if (!pr || pr.owner !== to || pr.houses) return 'trade_cells'; }
+    // juda adolatsiz savdo (bir hisobdan boshqasiga hamma narsani o'tkazib yuborish) taqiqlanadi
+    const val = (o) => o.money + o.cells.reduce((t, c) => t + BOARD[c].price, 0);
+    const vg = val(give), vw = val(want);
+    if (Math.min(vg, vw) < Math.max(vg, vw) * 0.3) return 'trade_unfair';
+    if (give.money > P[from].money) return 'money';
+    if (want.money > P[to].money) return 'trade_money';
+    return null;
+  }
+
+  propose(pi, arg) {
+    if (!['roll', 'end'].includes(this.phase)) return { err: 'phase' };
+    if (this.trade) return { err: 'trade_busy' };
+    if (this.tradeCount >= MAX_TRADES_PER_TURN) return { err: 'trade_limit' };
+    const to = Number(arg?.to);
+    const give = this.cleanOffer(arg?.give), want = this.cleanOffer(arg?.want);
+    const bad = this.checkOffer(pi, to, give, want);
+    if (bad) return { err: bad };
+    this.tradeCount++;
+    this.openTrade(pi, to, give, want, 0);
+    return { ok: true };
+  }
+
+  openTrade(from, to, give, want, round) {
+    const t = this.now();
+    this.trade = { id: ++this.tradeSeq, from, to, give, want, ends: t + TRADE_MS, round, at: t };
+    // navbat vaqti savdo tugashini kutadi
+    this.deadline = Math.max(this.deadline, this.trade.ends + 8000);
+    this.emit({ k: 'trade', p: from, to, give, want, round });
+  }
+
+  tradeAnswer(pi, yes) {
+    const tr = this.trade;
+    if (!tr || tr.to !== pi) return { err: 'no_trade' };
+    if (!yes) { this.endTrade('reject'); return { ok: true }; }
+    const bad = this.checkOffer(tr.from, tr.to, tr.give, tr.want);
+    if (bad) { this.endTrade('invalid'); return { err: bad }; }
+    const A = this.players[tr.from], B = this.players[tr.to];
+    A.money += tr.want.money - tr.give.money;
+    B.money += tr.give.money - tr.want.money;
+    for (const c of tr.give.cells) this.props[c].owner = tr.to;
+    for (const c of tr.want.cells) this.props[c].owner = tr.from;
+    this.trade = null;
+    this.emit({ k: 'tradeOk', p: tr.from, to: tr.to, give: tr.give, want: tr.want });
+    if (this.phase !== 'over') this.deadline = Math.max(this.deadline, this.now() + 8000);
+    return { ok: true };
+  }
+
+  tradeCounter(pi, arg) {
+    const tr = this.trade;
+    if (!tr || tr.to !== pi) return { err: 'no_trade' };
+    if (tr.round >= 2) return { err: 'trade_limit' };
+    // qarshi taklif: endi pi beruvchi, oldingi taklif qiluvchi javob beradi
+    const give = this.cleanOffer(arg?.give), want = this.cleanOffer(arg?.want);
+    const bad = this.checkOffer(pi, tr.from, give, want);
+    if (bad) return { err: bad };
+    this.emit({ k: 'tradeNo', p: tr.from, to: tr.to, why: 'counter' });
+    this.openTrade(pi, tr.from, give, want, tr.round + 1);
+    return { ok: true };
+  }
+
+  endTrade(why) {
+    const tr = this.trade;
+    if (!tr) return;
+    this.trade = null;
+    this.emit({ k: 'tradeNo', p: tr.from, to: tr.to, why });
+  }
+
+  // Bot savdoga qanday qaraydi: guruhni to'ldiradigan joylar qimmatroq
+  cellValue(owner, idx, gaining) {
+    const c = BOARD[idx];
+    let v = this.props[idx]?.mortgaged ? c.price * 0.5 : c.price;
+    if (c.kind === 'prop') {
+      const others = this.groupCells(c.g).filter((j) => j !== idx);
+      if (others.every((j) => this.props[j]?.owner === owner)) v *= gaining ? 1.8 : 1.6;
+    }
+    return v;
+  }
+
+  botTrade(t) {
+    const tr = this.trade;
+    const B = this.players[tr.to];
+    if (!(B.isBot || B.auto) || t - tr.at < 1800) return false;
+    const gain = tr.give.money + tr.give.cells.reduce((s, c) => s + this.cellValue(tr.to, c, true), 0);
+    // bot bergan joy sherigining guruhini to'ldirsa — qimmatroq baholaydi
+    const lose = tr.want.money + tr.want.cells.reduce((s, c) => {
+      const cc = BOARD[c];
+      let v = this.props[c]?.mortgaged ? cc.price * 0.5 : cc.price;
+      if (cc.kind === 'prop' && this.groupCells(cc.g).filter((j) => j !== c).every((j) => this.props[j]?.owner === tr.from)) v *= 1.7;
+      if (cc.kind === 'prop' && this.groupCells(cc.g).filter((j) => j !== c).every((j) => this.props[j]?.owner === tr.to)) v *= 1.5;
+      return s + v;
+    }, 0);
+    const okMoney = B.money - tr.want.money >= 100;
+    this.tradeAnswer(tr.to, okMoney && gain >= lose * 1.15);
+    return true;
   }
 
   // Yangilash (uy qurish): 1- va 2-uyni istalgan o'z joyingizga qurasiz,
@@ -459,6 +657,11 @@ export class Game {
     if (this.phase === 'over') return false;
     const t = this.now();
     if (t >= this.endsAt) { this.finish('time'); return true; }
+    if (this.phase === 'auction') return this.auctionTick(t);
+    if (this.trade) {
+      if (t >= this.trade.ends) { this.endTrade('timeout'); return true; }
+      if (this.botTrade(t)) return true;
+    }
     if (t < this.deadline) return false;
     const p = this.cur;
     if (!p.isBot && !p.auto) {
@@ -474,6 +677,8 @@ export class Game {
     const p = this.players[pi];
     const save = p.timeouts;
     let r;
+    if (this.phase === 'auction') return { ok: true };
+    if (this.trade && this.trade.from === pi) this.endTrade('cancel');
     if (this.phase === 'roll') {
       if (p.inJail && p.jailFree) r = this.actIdx(pi, 'jailCard');
       else r = this.actIdx(pi, 'roll');
@@ -524,6 +729,8 @@ export class Game {
       phase: this.phase,
       dice: this.dice,
       pending: this.pending,
+      auction: this.auction && { cell: this.auction.cell, bid: this.auction.bid, by: this.auction.by, ends: this.auction.ends },
+      trade: this.trade && { id: this.trade.id, from: this.trade.from, to: this.trade.to, give: this.trade.give, want: this.trade.want, ends: this.trade.ends, round: this.trade.round },
       deadline: this.deadline,
       endsAt: this.endsAt,
       serverNow: this.now(),

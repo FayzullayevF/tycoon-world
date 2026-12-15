@@ -68,7 +68,7 @@ export function prefs(u, vip) {
   let ui = m.ui || (vip ? 'royal' : 'night');
   if (UI_THEMES.find((x) => x.id === ui)?.vip && !vip) ui = 'night';
   return {
-    theme, dice, ui, font: FONT_SIZES.includes(m.font) ? m.font : 'm', haptics: m.haptics !== false,
+    theme, dice, ui, font: FONT_SIZES.includes(m.font) ? m.font : 'm', haptics: m.haptics !== false, sound: m.sound !== false, sfx: vip && m.sfx !== 'classic' ? 'gold' : 'classic',
     owned: { dice: (m.owned || {}).dice || [], theme: (m.owned || {}).theme || [] },
     inv: { shield: 0, jailfree: 0, ...(m.inv || {}) },
     equip: { shield: false, jailfree: false, ...(m.equip || {}) },

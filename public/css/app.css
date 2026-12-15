@@ -477,3 +477,54 @@ html[data-vip-user="1"] .badge-vip{box-shadow:0 0 8px rgba(245,185,66,.5)}
 .mortbtn{color:#FF9A6A;border-color:#5A3A2A}
 .guide-card{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .gic{font-size:26px;line-height:1;flex:none;width:34px;text-align:center}
+
+/* ---------- v6: savdo, auksion, reklama ---------- */
+.tstrip{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700}
+.tstrip.in{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,185,66,.15);animation:tpulse 1.6s ease-in-out infinite}
+.tstrip .btn{height:34px;width:auto;padding:0 14px;font-size:13px}
+@keyframes tpulse{50%{box-shadow:0 0 0 6px rgba(245,185,66,.06)}}
+.tpick{display:flex;align-items:center;gap:10px;width:100%;padding:14px;border-radius:14px;background:var(--card2);border:1px solid var(--line);color:var(--text);text-align:left;font-size:15px}
+.tpick .pdot{width:12px;height:12px;border-radius:50%}
+.tsheet{gap:12px}
+.tside{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.tsh{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:2px 4px}
+.tsh.good{color:var(--green)}.tsh.bad{color:#FF8A8E}
+.tcells{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto}
+.tcell{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);color:var(--text);font-size:14px;font-weight:700;text-align:left;width:100%}
+.tcell i{width:6px;align-self:stretch;border-radius:3px;background:var(--gc,#9AA3BD);flex:none}
+.tcell small{display:block;font-size:11px;font-weight:700;color:var(--gold);margin-top:2px}
+.tcell b{color:var(--muted);font-size:13px}
+.tcell.on{border-color:var(--gold);background:rgba(245,185,66,.1)}
+.tcell.on b{color:var(--gold)}
+.tcell.money i{background:var(--green)}
+.tmoney{display:flex;align-items:center;gap:8px}
+.tmoney .btn{width:64px;height:38px}
+.tmoney b{display:block;font-size:17px}
+.fair{display:flex;flex-direction:column;gap:6px}
+.fbar{height:8px;border-radius:4px;background:var(--green);overflow:hidden}
+.fbar i{display:block;height:100%;background:#FF8A8E;border-radius:4px 0 0 4px}
+.frow{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700}
+.fmsg{font-size:13px;font-weight:800;text-align:center}
+.fmsg.ok{color:var(--green)}.fmsg.warn{color:var(--gold)}.fmsg.bad{color:#FF8A8E}
+.tbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),#FF9A3C);transition:width .25s linear}
+.ausheet{gap:12px}
+.auhead{position:relative;overflow:hidden;border-radius:16px;padding:16px;background:var(--gc);color:#fff;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.auhead span{font-size:20px;font-weight:900;font-family:Unbounded,Manrope,sans-serif;position:relative}
+.auhead small{font-size:12px;font-weight:700;opacity:.92;position:relative}
+.auhead.photo{min-height:96px;justify-content:flex-end}
+.auhead.photo i{position:absolute;inset:0;background-size:cover;background-position:center}
+.auhead.photo::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent 70%);border-bottom:4px solid var(--gc)}
+.auhead.photo span,.auhead.photo small{z-index:1}
+.aubid{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:16px;background:var(--card2);border:1px solid var(--line)}
+.aubid small{font-size:12px;color:var(--muted);font-weight:700}
+.aubid b{font-size:30px;font-weight:900;font-family:Unbounded,Manrope,sans-serif;color:var(--text)}
+.aubid b.lead{color:var(--gold)}
+.aubtn{flex-direction:column;gap:0;height:58px;font-size:18px}
+.aubtn small{font-size:11px;opacity:.75}
+.adcard{padding:12px;margin-top:10px}
+.adlink{display:flex;align-items:center;gap:8px;margin-top:8px}
+.adlink code{flex:1;min-width:0;font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px;overflow-x:auto;white-space:nowrap}
+.adlink .btn{width:auto;height:34px;padding:0 12px}
+.adst{margin-top:8px}
+.adst .astat span{font-size:10px}

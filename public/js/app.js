@@ -2,6 +2,7 @@
 import { t, tRaw, setLang, getLang } from './i18n.js';
 import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, dieHtml, skinSvg, tokenSvg } from './board.js';
 import { FACTS } from './facts.js';
+import { sfx, setSound } from './sound.js';
 
 const tg = window.Telegram?.WebApp;
 const $app = document.getElementById('app');
@@ -57,6 +58,7 @@ function applyPrefs() {
   if (!me) return;
   document.documentElement.dataset.ui = me.ui || 'night';
   document.documentElement.dataset.vipUser = me.vip ? '1' : '0';
+  setSound(me.sound, me.sfx);
   const z = { s: 0.9, m: 1, l: 1.12 }[me.font] || 1;
   $app.style.zoom = z === 1 ? '' : String(z);
   try { tg?.setHeaderColor?.(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0E1324'); } catch { /* */ }
@@ -74,6 +76,7 @@ function connect() {
   const p = new URLSearchParams();
   if (tg?.initData) p.set('tg', tg.initData);
   const ref = qs.get('ref'); if (ref) p.set('ref', ref);
+  if (qs.get('ad')) p.set('ad', qs.get('ad'));
   else {
     let dev = qs.get('dev') || ls.get('tw_dev');
     if (!dev) { dev = 'Guest' + Math.floor(Math.random() * 9000 + 1000); }
@@ -171,6 +174,8 @@ function evText(e, st) {
     case 'jail': case 'jailOut': case 'auto': return t('ev.' + e.k, { p: P(e.p) });
     case 'shield': return t('shieldUsed', { p: P(e.p) });
     case 'card': return t('ev.card', { p: P(e.p), card: cardText(e.card, map) });
+    case 'auctionWon': return t('ev.auctionWon', { p: P(e.p), c: C(e.c), a: fmt(e.a) });
+    case 'tradeOk': return t('ev.tradeOk', { p: P(e.p), to: P(e.to) });
     default: return null;
   }
 }
@@ -215,6 +220,15 @@ function pinFor(e, st, me) {
     case 'shield': return mine ? ['good', t('pin.youShield')] : null;
     case 'card': return mine ? ['info', t('pin.youCard', { card: cardText(e.card, map) })] : null;
     case 'mortgage': return mine ? ['info', t('pin.youMortgage', { c: C(e.c), a: fmt(e.a) })] : null;
+    case 'auction': return ['info', t('pin.auction', { c: C(e.c) })];
+    case 'auctionWon': return mine ? ['good', t('pin.youAuction', { c: C(e.c), a: fmt(e.a) })] : ['info', t('pin.auctionWon', { p: N(e.p), c: C(e.c), a: fmt(e.a) })];
+    case 'auctionNone': return ['info', t('pin.auctionNone', { c: C(e.c) })];
+    case 'trade': return e.to === me ? ['info', t('pin.tradeIn', { p: N(e.p) })] : null;
+    case 'tradeOk': return [mine || e.to === me ? 'good' : 'info', t('pin.tradeOk', { p: N(e.p), to: N(e.to) })];
+    case 'tradeNo':
+      if (e.why === 'reject' && mine) return ['bad', t('pin.tradeRej', { to: N(e.to) })];
+      if (e.why === 'timeout' && (mine || e.to === me)) return ['info', t('pin.tradeTimeout')];
+      return null;
     default: return null;
   }
 }
@@ -250,6 +264,30 @@ function onGame(state, events) {
   }
   if (first) S.pin = null;
   let cardPinned = false;
+  const Q = (name) => { animQ = animQ.then(() => sfx(name)); };
+  if (!first) for (const e of events) {
+    const mine = e.p === me;
+    if (e.k === 'roll') sfx('dice');
+    else if (e.k === 'buy' && mine) Q('buy');
+    else if (e.k === 'pay' && e.r?.t === 'rent' && (mine || e.to === me)) Q(mine ? 'coinOut' : 'coinIn');
+    else if (e.k === 'pay' && mine) Q('coinOut');
+    else if (e.k === 'money' && mine) Q('coinIn');
+    else if (e.k === 'card' && mine) Q('card');
+    else if (e.k === 'build') sfx('build');
+    else if (e.k === 'jail' && mine) Q('jail');
+    else if (e.k === 'auction') Q('gavel');
+    else if (e.k === 'bid') sfx('bid');
+    else if (e.k === 'auctionWon') Q(mine ? 'buy' : 'gavel');
+    else if (e.k === 'trade' && e.to === me) { sfx('trade'); notify('warning'); }
+    else if (e.k === 'tradeOk') sfx('trade');
+    else if (e.k === 'tradeNo' && e.why === 'reject' && mine) sfx('no');
+    else if (e.k === 'over') {
+      const r = state.result?.ranking?.find((x) => x.p === me);
+      Q(r?.place === 1 ? 'win' : 'lose');
+    }
+  }
+  if (state.phase !== 'auction') S.auHide = null;
+  if (!state.trade) { S.tradeHide = null; if (S.sheet?.type === 'trade' && S.tb?.counter) S.sheet = null; }
   for (const e of events) {
     const line = evText(e, state);
     if (line) S.log.unshift(line);
@@ -287,9 +325,9 @@ function onGame(state, events) {
     if (e.k === 'bankrupt') animQ = animQ.then(() => setBanner(`<span>💥 ${t('ev.bankrupt', { p: nm(e.p) })}</span>`, 'bad', 3000));
   }
   S.log = S.log.slice(0, 3);
-  if (S.sheet?.type === 'history' && events.some((e) => ['buy', 'pay', 'card', 'jail', 'build', 'bankrupt', 'mortgage', 'shield'].includes(e.k))) send({ t: 'history' });
+  if (S.sheet?.type === 'history' && events.some((e) => ['buy', 'auctionWon', 'tradeOk', 'pay', 'card', 'jail', 'build', 'bankrupt', 'mortgage', 'shield'].includes(e.k))) send({ t: 'history' });
   if (state.phase !== 'buy' && S.sheet?.type === 'buy') S.sheet = null;
-  if (isMyTurn() && prevTurn !== state.turn && !first) { notify(); animQ = animQ.then(() => setBanner(t('yourTurn'), 'turn', 1600)); }
+  if (isMyTurn() && prevTurn !== state.turn && !first) { notify(); Q('turn'); animQ = animQ.then(() => setBanner(t('yourTurn'), 'turn', 1600)); }
   animQ = animQ.then(() => {
     // yakuniy sinxronlash (turma, kartalar va h.k.)
     if (S.game === state) {
@@ -350,6 +388,7 @@ async function animateMove(p, from, to, steps) {
       addTrail(S.disp[p], color);
       S.disp[p] = (from + i) % 24;
       placeTokens(p);
+      sfx('step');
       await sleep(150);
     }
   } else {
@@ -769,9 +808,11 @@ function gameView() {
       ${S.log.map((l) => `<div>${l}</div>`).join('') || `<div class="muted">${t('historyEmpty')}</div>`}
     </button>
     <div style="flex:1"></div>
+    ${tradeStrip(g)}
     <div class="g-bar">
       <button class="rbtn" data-act="menuOpen" aria-label="${t('menu')}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
       <div class="grow"></div>
+      <button class="rbtn" data-act="tradeOpen" aria-label="${t('trade')}"><span style="font-size:24px;line-height:1">🤝</span></button>
       <button class="rbtn" data-act="assets" aria-label="${t('myProps')}">${ICON.props.replace(/width="18" height="18"/, 'width="24" height="24"')}</button>
       <button class="rbtn" data-act="react" aria-label="${t('reaction')}">${ICON.smile.replace(/width="18" height="18"/, 'width="24" height="24"')}</button>
       ${chatBtnHtml()}
@@ -890,6 +931,124 @@ function cellSheet(idx) {
     <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
 }
 
+
+// ---------------- savdo va auksion ----------------
+const PNAME = (g, i) => `<b style="color:${g.players[i]?.color}">${esc(i === myIdx() ? t('you') : g.players[i]?.name || '?')}</b>`;
+const cellVal = (g, c) => (g.props[c]?.mortgaged ? BOARD[c].price / 2 : BOARD[c].price);
+const offerVal = (o) => o.money + o.cells.reduce((sum, c) => sum + BOARD[c].price, 0);
+function tradeable(g, owner) {
+  return Object.entries(g.props).filter(([, pr]) => pr.owner === owner && !pr.houses).map(([k]) => +k).sort((a, b) => a - b);
+}
+// shu joy olinsa, oluvchining guruhi to'ladimi
+function completesFor(g, who, c) {
+  const cc = BOARD[c];
+  if (cc.kind !== 'prop') return false;
+  return BOARD.every((x, i) => x.kind !== 'prop' || x.g !== cc.g || i === c || g.props[i]?.owner === who);
+}
+
+function tradeStrip(g) {
+  const tr = g.trade, me = myIdx();
+  if (!tr) return '';
+  if (tr.from === me) return `<div class="tstrip"><span class="grow">${t('tradeWait', { p: PNAME(g, tr.to) })} · <span id="trleft"></span></span><button class="btn sm ghost" data-act="tradeCancel">${t('cancel')}</button></div>`;
+  if (tr.to === me) return `<div class="tstrip in"><span class="grow">${t('tradeIn', { p: PNAME(g, tr.from) })} · <span id="trleft"></span></span><button class="btn sm gold" data-act="tradeShow">${t('tradeView')}</button></div>`;
+  return `<div class="tstrip"><span class="grow">${t('tradeWatch', { p: PNAME(g, tr.from), to: PNAME(g, tr.to) })}</span></div>`;
+}
+
+function cellChip(g, c, on, side, mark) {
+  const map = mapById(g.mapId);
+  const col = BOARD[c].kind === 'rail' ? '#9AA3BD' : GROUP_COLORS[BOARD[c].g];
+  const tag = side ? `data-act="tbCell" data-side="${side}" data-c="${c}"` : '';
+  return `<${side ? 'button' : 'div'} class="tcell ${on ? 'on' : ''}" ${tag} style="--gc:${col}"><i></i><span class="grow">${esc(cellName(map, c))}${g.props[c]?.mortgaged ? ' 🏦' : ''}${mark ? `<small>${t('completes')}</small>` : ''}</span><b>${BOARD[c].price}</b></${side ? 'button' : 'div'}>`;
+}
+
+function offerList(g, o, getter) {
+  const rows = o.cells.map((c) => cellChip(g, c, true, null, completesFor(g, getter, c)));
+  if (o.money) rows.push(`<div class="tcell on money"><i></i><span class="grow">💵 ${t('money')}</span><b>${fmt(o.money)}</b></div>`);
+  return rows.join('') || `<div class="muted" style="font-size:13px;padding:6px 2px">${t('nothing')}</div>`;
+}
+
+function fairBar(give, want) {
+  const vg = offerVal(give), vw = offerVal(want);
+  const lo = Math.min(vg, vw), hi = Math.max(vg, vw);
+  const pct = vg + vw ? Math.round((vw / (vg + vw)) * 100) : 50;
+  const msg = !give.cells.length && !want.cells.length ? ['warn', t('tradeEmpty')]
+    : lo < hi * 0.3 ? ['bad', t('tradeUnfair')] : lo < hi * 0.6 ? ['warn', t('tradeWarn')] : ['ok', t('tradeFair')];
+  return { ok: msg[0] !== 'bad' && (give.cells.length || want.cells.length),
+    html: `<div class="fair"><div class="fbar"><i style="width:${100 - pct}%"></i></div><div class="frow"><span>${fmt(vg)}</span><span>${fmt(vw)}</span></div><div class="fmsg ${msg[0]}">${msg[1]}</div></div>` };
+}
+
+function tradeSheet() {
+  const g = S.game, me = myIdx(), tb = S.tb;
+  if (tb.to == null) {
+    const others = g.players.map((p, i) => i).filter((i) => i !== me && !g.players[i].bankrupt);
+    return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
+      <b style="font-size:17px">${t('tradePick')}</b>
+      <div class="col" style="gap:8px">${others.map((i) => `<button class="tpick" data-act="tbTo" data-p="${i}" style="--pc:${g.players[i].color}"><span class="pdot" style="background:${g.players[i].color}"></span><b class="grow">${esc(g.players[i].name)}</b><span class="muted">${fmt(g.players[i].money)} · ${tradeable(g, i).length} 🏛</span></button>`).join('')}</div>
+      ${isMyTurn() && ['roll', 'end'].includes(g.phase) ? '' : `<div class="pnote">${t('tradeOnlyTurn')}</div>`}
+      <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
+  }
+  const to = tb.to;
+  const mineC = tradeable(g, me), hisC = tradeable(g, to);
+  const side = (key, cells, owner, receiver) => {
+    const o = tb[key];
+    const maxMoney = g.players[owner].money;
+    return `<div class="tside"><div class="tsh">${t(key === 'give' ? 'youGive' : 'youGet')}</div>
+      <div class="tcells">${cells.map((c) => cellChip(g, c, o.cells.includes(c), key, completesFor(g, receiver, c))).join('') || `<div class="muted" style="font-size:12px">${t('noTradeCells')}</div>`}</div>
+      <div class="tmoney"><button class="btn sm ghost" data-act="tbMoney" data-side="${key}" data-d="-50" ${o.money <= 0 ? 'disabled' : ''}>−50</button>
+        <div class="grow" style="text-align:center"><small class="muted">💵 ${t('money')}</small><b>${fmt(o.money)}</b></div>
+        <button class="btn sm ghost" data-act="tbMoney" data-side="${key}" data-d="50" ${o.money + 50 > maxMoney ? 'disabled' : ''}>+50</button></div></div>`;
+  };
+  const fb = fairBar(tb.give, tb.want);
+  const canSend = fb.ok && (tb.counter ? g.trade && g.trade.to === me : isMyTurn() && ['roll', 'end'].includes(g.phase) && !g.trade);
+  return `<div class="overlay" data-overlay="close"><div class="sheet tsheet"><div class="grab"></div>
+    <div class="row"><b class="grow" style="font-size:17px">${t('tradeWith', { p: PNAME(g, to) })}</b><span class="muted" style="font-size:12px">${fmt(g.players[to].money)}</span></div>
+    ${side('give', mineC, me, to)}${side('want', hisC, to, me)}
+    ${fb.html}
+    ${!tb.counter && !(isMyTurn() && ['roll', 'end'].includes(g.phase)) ? `<div class="pnote">${t('tradeOnlyTurn')}</div>` : ''}
+    <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:10px">
+      <button class="btn" data-act="closeSheet">${t('cancel')}</button>
+      <button class="btn gold" data-act="tbSend" ${canSend ? '' : 'disabled'}>${t(tb.counter ? 'tradeCounterSend' : 'tradeSend')}</button></div>
+  </div></div>`;
+}
+
+function tradeInSheet() {
+  const g = S.game, tr = g.trade;
+  return `<div class="overlay center-modal" data-overlay="tradeHide"><div class="sheet tsheet">
+    <b style="font-size:17px">${t(tr.round ? 'tradeInCounter' : 'tradeIn', { p: PNAME(g, tr.from) })}</b>
+    <div class="tbar"><i id="trbar"></i></div>
+    <div class="tside"><div class="tsh good">${t('youGet')}</div>${offerList(g, tr.give, tr.to)}</div>
+    <div class="tside"><div class="tsh bad">${t('youGive')}</div>${offerList(g, tr.want, tr.from)}</div>
+    <div style="display:grid;grid-template-columns:${tr.round < 2 ? '1fr 1fr 1.3fr' : '1fr 1.3fr'};gap:8px">
+      <button class="btn" data-act="tradeReject">${t('reject')}</button>
+      ${tr.round < 2 ? `<button class="btn ghost" data-act="tradeCounter">${t('counter')}</button>` : ''}
+      <button class="btn gold" data-act="tradeAccept">${t('accept')}</button></div>
+  </div></div>`;
+}
+
+function auctionSheet() {
+  const g = S.game, au = g.auction, me = myIdx(), map = mapById(g.mapId);
+  const c = BOARD[au.cell];
+  const meP = g.players[me];
+  const leader = au.by === me;
+  const col = c.kind === 'rail' ? '#9AA3BD' : GROUP_COLORS[c.g];
+  const btn = (d) => {
+    const v = Math.max(10, au.bid + d);
+    return `<button class="btn gold aubtn" data-bid="${v}" ${leader || meP.bankrupt || v > meP.money ? 'disabled' : ''}>+${d}<small>${fmt(v)}</small></button>`;
+  };
+  const head = premium() && c.kind === 'prop'
+    ? `<div class="auhead photo" style="--gc:${col}"><i style="background-image:url(${imgUrl(g.mapId, au.cell, 'l')})"></i>`
+    : `<div class="auhead" style="--gc:${col}">`;
+  return `<div class="overlay" data-overlay="auHide"><div class="sheet ausheet"><div class="grab"></div>
+    <div class="row"><b class="grow" style="font-size:18px">${t('auction')}</b><span class="pill" style="font-size:13px" id="aleft">9</span></div>
+    <div class="muted" style="font-size:12px;margin-top:-6px">${t('auctionSub')}</div>
+    ${head}<span>${esc(cellName(map, au.cell))}</span><small>${t('auPrice', { n: c.price })}${completesFor(g, me, au.cell) ? ' · ' + t('completes') : ''}</small></div>
+    <div class="tbar"><i id="aubar"></i></div>
+    <div class="aubid"><small>${t('auBid')}</small>${au.by == null ? `<b>${t('auNone')}</b><small>${t('auStart')}</small>` : `<b class="${leader ? 'lead' : ''}">${fmt(au.bid)}</b><small>${leader ? t('auLeader') : PNAME(g, au.by)}</small>`}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${btn(10)}${btn(50)}${btn(100)}</div>
+    <div class="row" style="justify-content:space-between"><span class="muted" style="font-size:12px">${t('youHave', { n: fmt(meP.money) })}</span><button class="btn sm ghost" data-act="auHide">${t('auPass')}</button></div>
+  </div></div>`;
+}
+
 function reactSheet() {
   const all = [...S.reactions.free.map((e) => [e, false]), ...S.reactions.vip.map((e) => [e, !S.me.vip])];
   return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
@@ -901,7 +1060,7 @@ function reactSheet() {
 function menuSheet() {
   const item = (act, icon, label, extra = '') => `<button class="mitem" data-act="${act}" ${extra}><span>${icon}</span>${label}</button>`;
   return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
-    ${item('assets', '🏠', t('myProps'))}${item('historyOpen', '📜', t('history'))}${item('guideOpen', '📘', t('howTo'))}${item('react', '😊', t('reaction'))}
+    ${item('assets', '🏠', t('myProps'))}${item('tradeOpen', '🤝', t('trade'))}${item('historyOpen', '📜', t('history'))}${item('guideOpen', '📘', t('howTo'))}${item('react', '😊', t('reaction'))}
     ${item('resign', '🏳️', t('resign'), 'style="color:#FF7A7E"')}
     <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
 }
@@ -909,7 +1068,7 @@ function menuSheet() {
 // Tarix qatori: vaqt, o'yinchi rangi, matn
 function histRows(list, st) {
   const mmss = (s) => `${String(Math.floor((s || 0) / 60)).padStart(2, '0')}:${String((s || 0) % 60).padStart(2, '0')}`;
-  const ICONS = { buy: '🏛', pay: '💸', card: '🎲', jail: '🔒', jailOut: '🔓', build: '🏠', sellHouse: '🏚', mortgage: '🏦', unmortgage: '🏦', bankrupt: '💥', shield: '🛡', money: '💰' };
+  const ICONS = { buy: '🏛', pay: '💸', card: '🎲', jail: '🔒', jailOut: '🔓', build: '🏠', sellHouse: '🏚', mortgage: '🏦', unmortgage: '🏦', bankrupt: '💥', shield: '🛡', money: '💰', auctionWon: '🔨', tradeOk: '🤝' };
   return list.map((e) => {
     const txt = evText(e, st);
     if (!txt) return '';
@@ -1063,6 +1222,10 @@ function settingsView() {
     <div class="pad chips">${langs.map(([k, l]) => `<button class="chip ${getLang() === k ? 'on' : ''}" data-lang="${k}">${l}</button>`).join('')}</div>
     <div class="pad set-sec">${t('haptics')}</div>
     <div class="pad chips"><button class="chip ${me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="1">${t('on')}</button><button class="chip ${!me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="0">${t('off')}</button></div>
+    <div class="pad set-sec">🔊 ${t('sound')}</div>
+    <div class="pad chips"><button class="chip ${me.sound !== false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="1">${t('on')}</button><button class="chip ${me.sound === false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="0">${t('off')}</button></div>
+    <div class="pad set-sec">${t('sfxPack')}</div>
+    <div class="pad chips"><button class="chip ${me.sfx !== 'gold' ? 'on' : ''}" data-act="pref" data-key="sfx" data-val="classic">${t('sfx.classic')}</button><button class="chip ${me.sfx === 'gold' ? 'on' : ''}" data-act="pref" data-key="sfx" data-val="gold">${t('sfx.gold')} <span class="badge-vip">VIP</span></button></div>
     <div class="pad set-sec row" style="gap:8px"><span>${t('favColor')}</span><span class="badge-vip">VIP</span></div>
     <div class="pad"><div class="card" style="padding:14px">
       <div class="colors">${S.colors.slice(0, 4).map((c, i) => `<button class="${me.color === i ? 'on' : ''}" style="background:${c};${me.vip ? '' : 'opacity:.35'}" data-color="${i}" aria-label="color ${i + 1}"></button>`).join('')}</div>
@@ -1299,6 +1462,7 @@ function onAdmin(m) {
   else if (m.op === 'users') A.users = m;
   else if (m.op === 'user') { A.user = m.user; A.payments = m.payments || []; }
   else if (m.op === 'games' || m.op === 'endGame') A.games = m;
+  else if (m.op === 'ads') A.ads = m.ads;
   else if (m.op === 'images') { A.imgStatus = { mapId: m.mapId, status: m.status }; if (m.imgV) S.imgV = m.imgV; A.imgBust = Date.now(); }
   else if (m.op === 'broadcast') A.bcResult = `Yuborilmoqda… (${m.total} ta)`;
   else if (m.op === 'broadcastDone') A.bcResult = `Tayyor: ${m.ok} ta yetkazildi, ${m.fail} ta xato (jami ${m.total})`;
@@ -1317,7 +1481,7 @@ const ago = (ts) => {
 
 function adminView() {
   const A = S.admin;
-  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['img', 'Rasmlar'], ['bc', 'Xabar']];
+  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['ads', 'Reklama'], ['img', 'Rasmlar'], ['bc', 'Xabar']];
   let body = '';
   if (A.tab === 'stats') {
     const s = A.stats;
@@ -1390,6 +1554,28 @@ function adminView() {
         <div class="row" style="gap:4px"><label class="btn sm gold" style="flex:1;cursor:pointer">Yuklash<input type="file" accept="image/*" data-imgc="${i}" hidden></label><button class="btn sm" data-act="admImgReset" data-c="${i}">Qayta</button></div>
       </div>`).join('')}</div>`}
       <div class="muted" style="font-size:11px;margin-top:10px">Tekshirish: /api/img/debug?m=${mid}&c=15</div>`;
+  } else if (A.tab === 'ads') {
+    const bot = S.links.bot || 'TycoonWorldBot';
+    const pct = (a, b) => (b ? Math.round(((a || 0) / b) * 100) + '%' : '—');
+    body = `<div class="muted" style="font-size:13px">Har bir reklama uchun alohida havola yarating va o'sha havolani reklamaga qo'ying. Kim qaysi havoladan kelganini, o'ynaganini, qaytganini va qancha ⭐ to'laganini shu yerda ko'rasiz.</div>
+      <div class="arow" style="margin-top:10px"><input class="ain" id="adName" placeholder="Nomi, masalan: Kanal1 dekabr"><input class="ain" id="adCost" type="number" min="0" placeholder="Narxi ⭐" style="max-width:96px"><button class="btn sm gold" data-act="adCreate">Yaratish</button></div>
+      ${!A.ads ? '<div class="spinner" style="margin:30px auto"></div>' : A.ads.map((a) => {
+        const link = `https://t.me/${bot}?startapp=ad_${a.id}`;
+        return `<div class="card adcard">
+          <div class="row"><b class="grow">${esc(a.name)}</b><span class="muted" style="font-size:11px">${new Date(a.created).toLocaleDateString()}</span></div>
+          <div class="adlink"><code>${esc(link)}</code><button class="btn sm" data-act="adCopy" data-link="${esc(link)}">Nusxa</button></div>
+          <div class="astats adst">
+            <div class="astat"><b>${a.opens || 0}</b><span>Ochdi</span></div>
+            <div class="astat"><b>${a.users || 0}</b><span>Yangi user</span></div>
+            <div class="astat"><b>${a.played || 0}</b><span>O'ynadi · ${pct(a.played, a.users)}</span></div>
+            <div class="astat"><b>${a.returned || 0}</b><span>3 kundan keyin qaytdi · ${pct(a.returned, a.users)}</span></div>
+            <div class="astat"><b>${a.buyers || 0}</b><span>VIP oldi</span></div>
+            <div class="astat"><b style="color:var(--gold)">${a.stars || 0} ⭐</b><span>Tushum${a.cost ? ` · xarajat ${a.cost} ⭐` : ''}</span></div>
+          </div>
+          ${a.cost ? `<div class="muted" style="font-size:12px;margin-top:6px">1 yangi user narxi: ${a.users ? (a.cost / a.users).toFixed(1) + ' ⭐' : '—'} · ${(a.stars || 0) >= a.cost ? '<span style="color:var(--green)">o\'zini oqladi ✅</span>' : `qoplanishi ${pct(a.stars || 0, a.cost)}`}</div>` : ''}
+          <button class="btn sm ghost" style="margin-top:8px;color:#FF7A7E" data-act="adDelete" data-ad="${esc(a.id)}">O'chirish</button></div>`;
+      }).join('') || '<div class="muted" style="font-size:12px;margin-top:12px">Hali havola yo\'q</div>'}
+      <button class="btn" style="margin-top:12px" data-act="adm" data-op="ads">Yangilash</button>`;
   } else if (A.tab === 'bc') {
     body = `<div class="muted" style="font-size:13px">Bot orqali barcha userlarga xabar yuboriladi (botni bloklaganlarga yetmaydi). Sekundiga ~20 ta yuboriladi.</div>
       <textarea class="ain" id="admBc" rows="6" style="margin-top:10px" placeholder="Masalan: 🎉 Yangi xaritalar qo'shildi! Kirib o'ynab ko'ring">${esc(A.bc)}</textarea>
@@ -1419,7 +1605,13 @@ function render() {
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
     if (inGame && S.game.phase === 'buy' && isMyTurn() && !S.animating && S.sheet?.type !== 'assets') S.sheet = { type: 'buy' };
-    if (S.sheet && inGame) {
+    const g = S.game, me = myIdx();
+    const showAuction = inGame && g.phase === 'auction' && g.auction && S.auHide !== g.auction.cell && !S.animating && !g.players[me]?.bankrupt;
+    const showTradeIn = inGame && g.trade && g.trade.to === me && S.tradeHide !== g.trade.id && S.sheet?.type !== 'trade';
+    if (showAuction) html += auctionSheet();
+    else if (showTradeIn) html += tradeInSheet();
+    else if (S.sheet && inGame) {
+      if (S.sheet.type === 'trade' && S.tb) html += tradeSheet(); else
       if (S.sheet.type === 'buy' && S.game.pending && !S.animating) html += buySheet();
       else if (S.sheet.type === 'assets') html += assetsSheet();
       else if (S.sheet.type === 'cell') html += cellSheet(S.sheet.idx);
@@ -1460,11 +1652,26 @@ function updateClocks() {
   if (!g || g.phase === 'over') return;
   const now = Date.now() + S.clockOff;
   const left = Math.max(0, g.deadline - now);
-  const total = g.phase === 'end' ? 12000 : 30000;
+  const total = g.phase === 'end' ? 12000 : g.phase === 'auction' ? 9000 : 30000;
   const bar = document.getElementById('tbar');
   if (bar) bar.style.width = `${Math.min(100, (left / total) * 100)}%`;
   const tl = document.getElementById('tleft');
   if (tl) tl.textContent = t('secLeft', { n: Math.ceil(left / 1000) });
+  if (g.auction) {
+    const al = Math.max(0, g.auction.ends - now);
+    const ab = document.getElementById('aubar'); if (ab) ab.style.width = `${Math.min(100, (al / 9000) * 100)}%`;
+    const at = document.getElementById('aleft'); if (at) at.textContent = `⏱ ${Math.ceil(al / 1000)}`;
+  }
+  if (g.trade) {
+    const tl2 = Math.max(0, g.trade.ends - now);
+    const tb = document.getElementById('trbar'); if (tb) tb.style.width = `${Math.min(100, (tl2 / 25000) * 100)}%`;
+    const tt = document.getElementById('trleft'); if (tt) tt.textContent = `${Math.ceil(tl2 / 1000)}s`;
+  }
+  // navbatim tugayotganda chiqillash (oxirgi 5 soniya)
+  if (isMyTurn() && ['roll', 'buy'].includes(g.phase) && !g.trade && left <= 5000 && left > 0) {
+    const sec = Math.ceil(left / 1000);
+    if (S.lastTick !== sec) { S.lastTick = sec; sfx('tick'); }
+  } else S.lastTick = null;
   const gc = document.getElementById('gclock');
   if (gc) {
     const s = Math.max(0, Math.floor((g.endsAt - now) / 1000));
@@ -1499,14 +1706,17 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-act],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest('[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
+    if (d.overlay === 'auHide') { S.auHide = S.game?.auction?.cell ?? null; render(); }
+    if (d.overlay === 'tradeHide') { S.tradeHide = S.game?.trade?.id ?? null; render(); }
     return;
   }
+  if (d.bid) { haptic(); return send({ t: 'act', a: 'bid', arg: Number(d.bid) }); }
   if (d.g === 'mortgage') {
     const c = BOARD[Number(d.cell)];
     return ask(t('mortgageQ', { n: Math.round(c.price / 2), r: Math.round(c.price * 0.55) }), () => send({ t: 'act', a: 'mortgage', cell: Number(d.cell) }));
@@ -1558,6 +1768,41 @@ $app.addEventListener('click', (ev) => {
     case 'openBuy': S.sheet = { type: 'buy' }; return render();
     case 'react': S.sheet = { type: 'react' }; return render();
     case 'closeSheet': S.sheet = null; return render();
+    case 'tradeOpen': {
+      const g = S.game; if (!g) return;
+      if (g.trade?.to === myIdx()) { S.tradeHide = null; S.sheet = null; return render(); }
+      const others = g.players.map((p, i) => i).filter((i) => i !== myIdx() && !g.players[i].bankrupt);
+      S.tb = { to: others.length === 1 ? others[0] : null, give: { money: 0, cells: [] }, want: { money: 0, cells: [] }, counter: false };
+      S.sheet = { type: 'trade' }; return render();
+    }
+    case 'tbTo': S.tb.to = Number(d.p); return render();
+    case 'tbCell': {
+      const o = S.tb[d.side], c = Number(d.c);
+      o.cells = o.cells.includes(c) ? o.cells.filter((x) => x !== c) : [...o.cells, c];
+      haptic(); return render();
+    }
+    case 'tbMoney': {
+      const o = S.tb[d.side], owner = d.side === 'give' ? myIdx() : S.tb.to;
+      o.money = Math.max(0, Math.min(S.game.players[owner].money, o.money + Number(d.d)));
+      return render();
+    }
+    case 'tbSend': {
+      const tb = S.tb;
+      if (tb.counter) send({ t: 'act', a: 'tradeCounter', arg: { give: tb.give, want: tb.want } });
+      else send({ t: 'act', a: 'trade', arg: { to: tb.to, give: tb.give, want: tb.want } });
+      haptic('medium'); S.sheet = null; return render();
+    }
+    case 'tradeShow': S.tradeHide = null; S.sheet = null; return render();
+    case 'tradeAccept': haptic('medium'); return send({ t: 'act', a: 'tradeAccept' });
+    case 'tradeReject': S.tradeHide = S.game?.trade?.id; send({ t: 'act', a: 'tradeReject' }); return render();
+    case 'tradeCancel': return send({ t: 'act', a: 'tradeCancel' });
+    case 'tradeCounter': {
+      const tr = S.game?.trade; if (!tr) return;
+      // qarshi taklif: tomonlar almashadi, oldingi taklif asos bo'ladi
+      S.tb = { to: tr.from, give: { money: tr.want.money, cells: [...tr.want.cells] }, want: { money: tr.give.money, cells: [...tr.give.cells] }, counter: true };
+      S.tradeHide = tr.id; S.sheet = { type: 'trade' }; return render();
+    }
+    case 'auHide': S.auHide = S.game?.auction?.cell ?? null; return render();
     case 'resign': return ask(t('resignQ'), () => send({ t: 'act', a: 'resign' }));
     // bonuslar
     case 'claimDaily': haptic(); return send({ t: 'claimDaily' });
@@ -1578,9 +1823,12 @@ $app.addEventListener('click', (ev) => {
     case 'setItem': haptic(); return send({ t: 'setItem', kind: d.kind, id: d.id });
     case 'equip': return send({ t: 'equip', id: d.id, on: d.on === '1' });
     case 'pref': {
-      const v = d.key === 'haptics' ? d.val === '1' : d.val;
+      const v = d.key === 'haptics' || d.key === 'sound' ? d.val === '1' : d.val;
+      if (d.key === 'sfx' && v === 'gold' && !S.me.vip) { S.modal = { type: 'premiumPreview' }; return render(); }
       if (d.key === 'ui' && S.uiThemes.find((x) => x.id === v)?.vip && !S.me.vip) { S.modal = { type: 'premiumPreview' }; return render(); }
       S.me = { ...S.me, [d.key]: v }; applyPrefs(); render();
+      if (d.key === 'sound' && v) setTimeout(() => sfx('coinIn'), 50);
+      if (d.key === 'sfx') setTimeout(() => sfx('buy'), 50);
       return send({ t: 'setPref', key: d.key, value: v });
     }
     case 'goVip':
@@ -1608,6 +1856,7 @@ $app.addEventListener('click', (ev) => {
       if (d.tab === 'stats') adm('stats');
       if (d.tab === 'users') { A.user = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); }
       if (d.tab === 'games') adm('games');
+      if (d.tab === 'ads') adm('ads');
       if (d.tab === 'img') { A.imgStatus = null; adm('images', { mapId: A.imgMap || 'uz' }); }
       return render();
     }
@@ -1619,6 +1868,15 @@ $app.addEventListener('click', (ev) => {
       if (d.on != null) extra.on = d.on === '1';
       if (A.user && d.op !== 'stats' && d.op !== 'games') extra.id = A.user.id;
       return adm(d.op, extra);
+    }
+    case 'adCreate': {
+      const name = (document.getElementById('adName')?.value || '').trim(); if (!name) return;
+      return adm('adCreate', { name, cost: Number(document.getElementById('adCost')?.value) || 0 });
+    }
+    case 'adDelete': return ask("Havola o'chirilsinmi? (statistika userlarda qoladi)", () => adm('adDelete', { ad: d.ad }));
+    case 'adCopy': {
+      try { navigator.clipboard.writeText(d.link); toast('Nusxa olindi'); } catch { prompt('Havola:', d.link); }
+      return;
     }
     case 'admImgMap': S.admin.imgMap = d.mapId; S.admin.imgStatus = null; adm('images', { mapId: d.mapId }); return render();
     case 'admImgReset': return ask('Bu rasmni o\'chirib, Wikipedia\'dan qayta qidirilsinmi?', () => adm('imgReset', { mapId: S.admin.imgMap || 'uz', c: Number(d.c) }));

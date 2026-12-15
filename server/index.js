@@ -78,6 +78,8 @@ wss.on('connection', async (ws, req) => {
   // Taklif havolasi: startapp=ref_123 (initData ichida) yoki ?ref=ref_123
   const ref = [user.start, url.searchParams.get('ref')].find((x) => /^ref_[A-Za-z0-9_]+$/.test(x || '')) || null;
   user.ref = ref;
+  // Reklama havolasi: startapp=ad_kanal1
+  user.ad = [user.start, url.searchParams.get('ad')].find((x) => /^ad_[A-Za-z0-9_]{1,32}$/.test(x || '')) || null;
 
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
