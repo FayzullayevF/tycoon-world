@@ -299,6 +299,91 @@ const EXTRA5 = {
 };
 for (const l of Object.keys(D)) Object.assign(D[l], EXTRA5[l]);
 
+const EXTRA6 = {
+  uz: {
+    lvl: 'Daraja', upgrade: '⬆️ Yangilash', upgradeCost: '⬆️ Yangilash · {n}', maxLevel: '🏨 Maksimal daraja',
+    rentNow: 'Hozirgi ijara: {n}', rentNext: 'Keyingisi: {n}', needGroupHotel: '🏨 Mehmonxona uchun guruhning ikkala joyi kerak ({a} + {b})',
+    mortgageQ: "Garovga qo'yish:\n+{n} pul olasiz.\n\nLekin garovdagi joydan IJARA OLMAYSIZ. Keyin qaytarib olish −{r} turadi.\n\nDavom etasizmi?",
+    mortgageInfo: "🏦 Garov: pul kerak bo'lganda joyni bankka vaqtincha topshirasiz (+{n}). Qaytarib olish −{r}.",
+    mortgagedInfo: "🏦 Garovda — bu joydan ijara kelmaydi. Qaytarib oling: −{r}",
+    notYourTurnBuild: "Yangilash faqat o'z navbatingizda", howTo: "Qanday o'ynaladi?", howToSub: "2 daqiqada o'rganing",
+    errHotel: "Mehmonxona uchun guruhning ikkala joyi ham sizniki bo'lishi kerak",
+    pin: {
+      youPaid: '💸 Siz {to}ga {a} ijara to\'ladingiz · {c}', paidYou: '💰 {p} sizga {a} ijara to\'ladi · {c}', rent: '💸 {p} → {to}: {a} ijara · {c}',
+      youBought: '🏛 Siz {c}ni sotib oldingiz (−{a})', bought: '🏛 {p} {c}ni sotib oldi', youStart: '🏁 START: sizga +{a}',
+      youTax: '💸 Soliq: siz −{a} to\'ladingiz', youJail: '🔒 Siz turmaga tushdingiz', jail: '🔒 {p} turmaga tushdi',
+      youBuild: '⬆️ Siz {c}ni yangiladingiz ({h}-daraja)', build: '⬆️ {p} {c}ni yangiladi ({h}-daraja)', bankrupt: '💥 {p} bankrot bo\'ldi!',
+      youShield: '🛡 Qalqon sizni qutqardi — ijara to\'lanmadi', youCard: '🎲 Sizga karta: {card}', youMortgage: '🏦 Siz {c}ni garovga qo\'ydingiz (+{a})', youGot: '💰 Sizga +{a}', youPaidCard: '💸 Siz −{a} to\'ladingiz',
+    },
+    guide: [
+      ['🎯', 'Maqsad', "Raqiblarni bankrot qiling yoki 20 daqiqa tugaganda eng BOY bo'ling. Boylik = pul + joylaringiz + uylaringiz."],
+      ['🎲', 'Yurish', "Navbatingizda TASHLASH tugmasini bosing — figurangiz kubikdagi son qadar yuradi. Dubl (4+4) tushsa, yana tashlaysiz."],
+      ['🏛', 'Sotib olish', "Hech kimniki bo'lmagan joyga tushsangiz — sotib oling! Joy sizning rangingizga bo'yaladi."],
+      ['💰', 'Ijara', "Raqib sizning joyingizga tushsa, sizga ijara to'laydi. Siz raqibnikiga tushsangiz — siz to'laysiz."],
+      ['⬆️', 'Yangilash', "«Mulklarim» yoki joyni bosing → «Yangilash». Har daraja ijarani ko'paytiradi: ×5 → ×15 → 🏨 ×30. Mehmonxona uchun guruhning ikkala joyi kerak."],
+      ['🎨', 'Guruh', "Bir rangdagi 2 ta joy sizda bo'lsa — ijara ×2 va mehmonxona qurish ochiladi."],
+      ['🏦', 'Garov', "Pul tugasa, joyni garovga qo'yib narxining yarmini olasiz. Lekin u joydan ijara kelmaydi. Keyin 55% ga qaytarib olasiz. Bilmasdan bosmang!"],
+      ['🔒', 'Turma', "«Turmaga bor»ga tushsangiz yoki 3 dubl tashlasangiz — turmaga ketasiz. 50 to'lab yoki dubl tashlab chiqasiz."],
+      ['💡', 'Maslahat', "Boshida ko'p sotib oling, keyin eng ko'p tushiladigan joylarni yangilang. 150–200 pul zaxira qoldiring."],
+    ],
+  },
+  ru: {
+    lvl: 'Уровень', upgrade: '⬆️ Улучшить', upgradeCost: '⬆️ Улучшить · {n}', maxLevel: '🏨 Максимальный уровень',
+    rentNow: 'Аренда сейчас: {n}', rentNext: 'Следующая: {n}', needGroupHotel: '🏨 Для отеля нужны оба места группы ({a} + {b})',
+    mortgageQ: 'Заложить место:\nвы получите +{n}.\n\nНо с заложенного места вы НЕ получаете аренду. Выкуп потом −{r}.\n\nПродолжить?',
+    mortgageInfo: '🏦 Залог: когда нужны деньги, временно отдаёте место банку (+{n}). Выкуп −{r}.',
+    mortgagedInfo: '🏦 В залоге — аренды нет. Выкупить: −{r}',
+    notYourTurnBuild: 'Улучшать можно только в свой ход', howTo: 'Как играть?', howToSub: 'Научитесь за 2 минуты',
+    errHotel: 'Для отеля нужны оба места группы',
+    pin: {
+      youPaid: '💸 Вы заплатили {to} {a} аренды · {c}', paidYou: '💰 {p} заплатил вам {a} аренды · {c}', rent: '💸 {p} → {to}: {a} аренды · {c}',
+      youBought: '🏛 Вы купили {c} (−{a})', bought: '🏛 {p} купил {c}', youStart: '🏁 СТАРТ: вам +{a}',
+      youTax: '💸 Налог: вы заплатили −{a}', youJail: '🔒 Вы попали в тюрьму', jail: '🔒 {p} попал в тюрьму',
+      youBuild: '⬆️ Вы улучшили {c} (ур. {h})', build: '⬆️ {p} улучшил {c} (ур. {h})', bankrupt: '💥 {p} обанкротился!',
+      youShield: '🛡 Щит спас вас — аренда не уплачена', youCard: '🎲 Ваша карточка: {card}', youMortgage: '🏦 Вы заложили {c} (+{a})', youGot: '💰 Вам +{a}', youPaidCard: '💸 Вы заплатили −{a}',
+    },
+    guide: [
+      ['🎯', 'Цель', 'Разорите соперников или будьте самым БОГАТЫМ, когда истекут 20 минут. Капитал = деньги + места + дома.'],
+      ['🎲', 'Ход', 'В свой ход нажмите БРОСИТЬ — фишка пройдёт столько клеток, сколько выпало. Дубль (4+4) — бросаете ещё раз.'],
+      ['🏛', 'Покупка', 'Попали на ничьё место — покупайте! Клетка окрасится в ваш цвет.'],
+      ['💰', 'Аренда', 'Соперник на вашем месте платит вам аренду. Вы на чужом — платите вы.'],
+      ['⬆️', 'Улучшение', '«Имущество» или нажмите на место → «Улучшить». Каждый уровень увеличивает аренду: ×5 → ×15 → 🏨 ×30. Для отеля нужны оба места группы.'],
+      ['🎨', 'Группа', 'Оба места одного цвета у вас — аренда ×2 и открывается отель.'],
+      ['🏦', 'Залог', 'Нет денег — заложите место и получите половину цены. Но аренды с него не будет. Выкуп — 55%. Не нажимайте случайно!'],
+      ['🔒', 'Тюрьма', 'Клетка «В тюрьму» или 3 дубля подряд — тюрьма. Выход: заплатить 50 или выбросить дубль.'],
+      ['💡', 'Совет', 'В начале покупайте больше, потом улучшайте места, куда чаще попадают. Держите 150–200 в запасе.'],
+    ],
+  },
+  en: {
+    lvl: 'Level', upgrade: '⬆️ Upgrade', upgradeCost: '⬆️ Upgrade · {n}', maxLevel: '🏨 Max level',
+    rentNow: 'Rent now: {n}', rentNext: 'Next: {n}', needGroupHotel: '🏨 A hotel needs both places of the group ({a} + {b})',
+    mortgageQ: "Mortgage this place:\nyou get +{n}.\n\nBut you get NO rent from a mortgaged place. Redeeming later costs −{r}.\n\nContinue?",
+    mortgageInfo: '🏦 Mortgage: when you need cash, hand the place to the bank for a while (+{n}). Redeem for −{r}.',
+    mortgagedInfo: '🏦 Mortgaged — no rent. Redeem: −{r}',
+    notYourTurnBuild: 'You can only upgrade on your turn', howTo: 'How to play?', howToSub: 'Learn in 2 minutes',
+    errHotel: 'A hotel needs both places of the group',
+    pin: {
+      youPaid: '💸 You paid {to} {a} rent · {c}', paidYou: '💰 {p} paid you {a} rent · {c}', rent: '💸 {p} → {to}: {a} rent · {c}',
+      youBought: '🏛 You bought {c} (−{a})', bought: '🏛 {p} bought {c}', youStart: '🏁 START: +{a} for you',
+      youTax: '💸 Tax: you paid −{a}', youJail: '🔒 You went to jail', jail: '🔒 {p} went to jail',
+      youBuild: '⬆️ You upgraded {c} (lvl {h})', build: '⬆️ {p} upgraded {c} (lvl {h})', bankrupt: '💥 {p} went bankrupt!',
+      youShield: '🛡 Your shield saved you — no rent paid', youCard: '🎲 Your card: {card}', youMortgage: '🏦 You mortgaged {c} (+{a})', youGot: '💰 +{a} for you', youPaidCard: '💸 You paid −{a}',
+    },
+    guide: [
+      ['🎯', 'Goal', 'Bankrupt your rivals, or be the RICHEST when the 20 minutes are up. Wealth = cash + places + houses.'],
+      ['🎲', 'Moving', 'On your turn tap ROLL — your piece moves as many spaces as the dice show. Doubles (4+4) — roll again.'],
+      ['🏛', 'Buying', "Landed on a free place? Buy it! The space turns your colour."],
+      ['💰', 'Rent', "A rival on your place pays you rent. You on theirs — you pay."],
+      ['⬆️', 'Upgrading', '«My property» or tap the place → «Upgrade». Each level multiplies rent: ×5 → ×15 → 🏨 ×30. A hotel needs both places of the group.'],
+      ['🎨', 'Groups', 'Own both places of one colour — rent ×2 and hotels unlock.'],
+      ['🏦', 'Mortgage', "Out of cash? Mortgage a place for half its price. But it earns no rent. Redeem it later for 55%. Don't tap it by accident!"],
+      ['🔒', 'Jail', '«Go to jail» space or 3 doubles in a row — jail. Get out by paying 50 or rolling doubles.'],
+      ['💡', 'Tip', 'Buy a lot early, then upgrade the places people land on most. Keep 150–200 in reserve.'],
+    ],
+  },
+};
+for (const l of Object.keys(D)) { Object.assign(D[l], EXTRA6[l]); D[l].errors.hotel_group = EXTRA6[l].errHotel; }
+
 let lang = 'uz';
 export function setLang(l) { lang = D[l] ? l : (/^(ru|uk|be|kk|ky)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : 'en'); return lang; }
 export function getLang() { return lang; }

@@ -212,6 +212,31 @@ export class TelegramBot {
     };
   }
 
+  // Mini App ichidagi "Ulashish": tayyor xabar (banner + "O'yinga qo'shilish" tugmasi) — Bot API 8.0 savePreparedInlineMessage
+  async prepareShare(userId, kind, code, user) {
+    const L = pickLang(user?.lang);
+    const nm = String(user?.name || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const T = {
+      uz: { room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
+      ru: { room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
+      en: { room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
+    }[L];
+    const bot = this.username || 'TycoonWorldBot';
+    const url = kind === 'room' ? `https://t.me/${bot}?startapp=${code}` : kind === 'invite' ? `https://t.me/${bot}?startapp=ref_${userId}` : `https://t.me/${bot}?startapp`;
+    const caption = kind === 'room' ? T.room : kind === 'invite' ? T.invite : T.win;
+    const photo = `${this.webAppUrl}/img/banner.jpg?v=3`;
+    const res = await this.api('savePreparedInlineMessage', {
+      user_id: Number(userId),
+      result: {
+        type: 'photo', id: `${kind}_${code || 'x'}_${Date.now() % 1e9}`, photo_url: photo, thumbnail_url: photo,
+        caption, parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: [[{ text: kind === 'room' ? T.join : T.play, url }]] },
+      },
+      allow_user_chats: true, allow_group_chats: true, allow_bot_chats: false, allow_channel_chats: true,
+    });
+    return res.id;
+  }
+
   // /start — 3 tilda salomlashuv, qisqa qoidalar, kanal, guruhga qo'shish
   async sendWelcome(m, fromGameCmd = false) {
     const arg = (m.text || '').split(' ')[1] || '';

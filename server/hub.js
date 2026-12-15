@@ -176,6 +176,18 @@ export class Hub {
       case 'act': return this.act(id, msg.a, msg.cell);
       case 'react': return this.react(id, msg.e);
       case 'chat': return this.chat(id, msg.text);
+      case 'prepareShare': {
+        if (!this.payments?.prepareShare || !/^\d+$/.test(id)) return this.send(id, { t: 'shareFail' });
+        try {
+          const kind = ['room', 'invite', 'win'].includes(msg.kind) ? msg.kind : 'invite';
+          const code = String(msg.code || '').toUpperCase().slice(0, 4);
+          const prepId = await this.payments.prepareShare(id, kind, code, u);
+          return this.send(id, { t: 'shareReady', id: prepId });
+        } catch (e) {
+          console.error('[share]', e.message);
+          return this.send(id, { t: 'shareFail' });
+        }
+      }
       case 'history': {
         const room = this.rooms.get(this.userRoom.get(id));
         if (!room?.game) return;

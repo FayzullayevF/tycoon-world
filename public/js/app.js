@@ -56,7 +56,7 @@ function applyPrefs() {
   const me = S.me;
   if (!me) return;
   document.documentElement.dataset.ui = me.ui || 'night';
-  document.documentElement.dataset.vip = me.vip ? '1' : '0';
+  document.documentElement.dataset.vipUser = me.vip ? '1' : '0';
   const z = { s: 0.9, m: 1, l: 1.12 }[me.font] || 1;
   $app.style.zoom = z === 1 ? '' : String(z);
   try { tg?.setHeaderColor?.(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0E1324'); } catch { /* */ }
@@ -105,8 +105,9 @@ function onMsg(m) {
       S.me = m.me;
       if (first || S.me.lang !== getLang()) setLang(S.me.lang || tg?.initDataUnsafe?.user?.language_code || navigator.language);
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
-      if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room) { S.dailyShown = true; S.modal = { type: 'daily' }; }
+      if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
+      if (first && !S.room && S.me.games === 0 && !ls.get('tw_guide') && !S.pendingCode) { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
       if (first && S.me.admin && new URLSearchParams(location.search).get('screen') === 'admin') {
         S.screen = 'admin'; S.modal = null; send({ t: 'admin', op: 'stats' });
       }
@@ -117,7 +118,7 @@ function onMsg(m) {
     case 'room':
       if ((m.room?.code || null) !== S.chat.code) { S.chat = { code: m.room?.code || null, list: [], open: false, unread: 0 }; chatClose(); }
       S.room = m.room;
-      if (!m.room) { S.game = null; S.disp = null; S.log = []; S.sheet = null; }
+      if (!m.room) { S.game = null; S.disp = null; S.log = []; S.sheet = null; S.pin = null; }
       if (m.room && m.room.status === 'lobby') { S.game = null; S.disp = null; S.log = []; }
       break;
     case 'game': return onGame(m.state, m.events || []);
@@ -136,6 +137,14 @@ function onMsg(m) {
     case 'react': return showBubble(m.p, m.e);
     case 'chatHistory': if (m.code === S.room?.code) { S.chat.code = m.code; S.chat.list = m.list || []; renderChatList(); updateChatFab(); } return;
     case 'chat': return onChat(m.msg);
+    case 'shareReady': {
+      const p = S.sharePending; S.sharePending = null;
+      if (!p) return;
+      clearTimeout(p.timer);
+      try { tg.shareMessage(m.id, () => {}); } catch { openShare(p.fallbackUrl, p.fallbackText); }
+      return;
+    }
+    case 'shareFail': { const p = S.sharePending; S.sharePending = null; if (p) { clearTimeout(p.timer); openShare(p.fallbackUrl, p.fallbackText); } return; }
     case 'history': if (m.code === S.room?.code) { S.histList = m.list; if (S.sheet?.type === 'history') render(); } return;
     case 'myGames': S.archive = m.list; break;
     case 'gameDetail': S.archiveDetail = m.game; break;
@@ -181,6 +190,50 @@ function drawBanner(slot) {
   slot.innerHTML = `<div class="banner ${b.kind}">${b.html}</div>`;
 }
 
+// Ekran tepasidagi "pin" xabar: oxirgi muhim hodisa, keyingisi kelguncha turadi
+function pinFor(e, st, me) {
+  const map = mapById(st.mapId);
+  const N = (i) => `<b style="color:${st.players[i]?.color}">${esc(st.players[i]?.name || '?')}</b>`;
+  const C = (i) => `<b>${esc(cellName(map, i))}</b>`;
+  const mine = e.p === me;
+  switch (e.k) {
+    case 'pay':
+      if (e.r?.t === 'rent') {
+        if (mine) return ['bad', t('pin.youPaid', { to: N(e.to), a: fmt(e.a), c: C(e.r.c) })];
+        if (e.to === me) return ['good', t('pin.paidYou', { p: N(e.p), a: fmt(e.a), c: C(e.r.c) })];
+        return ['info', t('pin.rent', { p: N(e.p), to: N(e.to), a: fmt(e.a), c: C(e.r.c) })];
+      }
+      if (!mine) return null;
+      return ['bad', e.r?.t === 'tax' ? t('pin.youTax', { a: fmt(e.a) }) : t('pin.youPaidCard', { a: fmt(e.a) })];
+    case 'money':
+      if (!mine) return null;
+      return ['good', e.r === 'start' ? t('pin.youStart', { a: fmt(e.a) }) : t('pin.youGot', { a: fmt(e.a) })];
+    case 'buy': return ['info', mine ? t('pin.youBought', { c: C(e.c), a: fmt(e.a) }) : t('pin.bought', { p: N(e.p), c: C(e.c) })];
+    case 'jail': return [mine ? 'bad' : 'info', mine ? t('pin.youJail') : t('pin.jail', { p: N(e.p) })];
+    case 'build': return [mine ? 'good' : 'info', mine ? t('pin.youBuild', { c: C(e.c), h: e.h }) : t('pin.build', { p: N(e.p), c: C(e.c), h: e.h })];
+    case 'bankrupt': return ['bad', e.r?.t === 'resign' ? `🏳️ ${t('ev.resign', { p: N(e.p) })}` : t('pin.bankrupt', { p: N(e.p) })];
+    case 'shield': return mine ? ['good', t('pin.youShield')] : null;
+    case 'card': return mine ? ['info', t('pin.youCard', { card: cardText(e.card, map) })] : null;
+    case 'mortgage': return mine ? ['info', t('pin.youMortgage', { c: C(e.c), a: fmt(e.a) })] : null;
+    default: return null;
+  }
+}
+function setPin(p) {
+  if (!p) return;
+  S.pin = { kind: p[0], html: p[1], id: Math.random() };
+  const el = document.querySelector('.gpin-slot');
+  if (el) drawPin(el);
+  if (p[0] === 'bad') notify('warning');
+}
+function drawPin(el) {
+  const p = S.pin;
+  if (!p || el.dataset.id === String(p.id)) return;
+  const fresh = S.pinAnimated !== p.id;
+  S.pinAnimated = p.id;
+  el.dataset.id = String(p.id);
+  el.innerHTML = `<div class="gpin ${p.kind} ${fresh ? 'new' : ''}">${p.html}</div>`;
+}
+
 function onGame(state, events) {
   const prev = S.game;
   const prevTurn = prev?.turn;
@@ -195,9 +248,16 @@ function onGame(state, events) {
   if (prev && prev.players.length === state.players.length) {
     state.players.forEach((p, i) => { const d = p.money - prev.players[i].money; if (d) S.floats.push({ p: i, d, at: Date.now() }); });
   }
+  if (first) S.pin = null;
+  let cardPinned = false;
   for (const e of events) {
     const line = evText(e, state);
     if (line) S.log.unshift(line);
+    const pin = pinFor(e, state, me);
+    if (pin && !(cardPinned && (e.k === 'pay' || e.k === 'money') && e.r !== 'start' && e.r?.t !== 'rent')) {
+      animQ = animQ.then(() => setPin(pin));
+      if (e.k === 'card' && e.p === me) cardPinned = true;
+    }
     if (e.k === 'roll') {
       S.rollAnim = true; S.lastRoller = e.p; if (e.p === me) haptic('medium');
       if (e.d[0] === e.d[1]) animQ = animQ.then(() => setBanner(t('doubles'), 'dbl', 1200));
@@ -520,7 +580,9 @@ function homeView() {
     ${me.vip ? '' : `<div class="pad" style="margin-top:14px"><button class="vip-banner row" style="width:100%;text-align:left;color:inherit" data-nav="shop">
       ${ICON.crown}<div class="grow"><div style="font-weight:800;font-size:14px">${t('vipBanner')}</div><div style="font-size:12px;color:#B9AEDB">${t('from', { n: S.prices.m1 })}</div></div>
       <span style="color:var(--gold);font-weight:800;font-size:14px">${t('see')}</span></button></div>`}
-    <div class="pad" style="margin-top:14px"><button class="archive-btn" data-act="archiveOpen">
+    <div class="pad" style="margin-top:14px"><button class="archive-btn" data-act="guideOpen">
+      <span style="font-size:24px">📘</span><div class="grow" style="text-align:left"><b>${t('howTo')}</b><div class="muted" style="font-size:12px">${t('howToSub')}</div></div><span class="muted">›</span></button></div>
+    <div class="pad" style="margin-top:10px"><button class="archive-btn" data-act="archiveOpen">
       <span style="font-size:24px">📚</span><div class="grow" style="text-align:left"><b>${t('archive')}</b><div class="muted" style="font-size:12px">${t('archiveSub')}</div></div><span class="muted">›</span></button></div>
     <div style="flex:1;min-height:16px"></div>
   </div>${nav('home')}`;
@@ -697,7 +759,7 @@ function gameView() {
   for (let i = 0; i < 24; i++) cells += cellHtml(i, g, map);
   return `<div class="screen" style="padding-bottom:0">
     <div class="top-bar" style="padding-top:10px">
-      <div class="grow" style="font-weight:800;font-size:14px;padding-left:6px">${esc(map.name[getLang()] || map.name.en)} · ${esc(S.room?.code || '')}</div>
+      <div class="grow gpin-slot">${S.pin ? '' : `<div class="gtitle">${esc(map.name[getLang()] || map.name.en)} · ${esc(S.room?.code || '')}</div>`}</div>
       <div class="pill" style="font-size:13px;padding:6px 10px">${ICON.clock}<span id="gclock">--:--</span></div>
     </div>
     <div class="g-players" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${players}</div>
@@ -756,35 +818,65 @@ function buySheet() {
   </div></div>`;
 }
 
+// Joyning hozirgi ijarasi (server formulasi bilan bir xil)
+function rentOf(g, idx, housesOverride) {
+  const c = BOARD[idx], pr = g.props[idx];
+  if (!pr) return 0;
+  if (c.kind === 'rail') {
+    const n = BOARD.reduce((sum, cc, i) => sum + (cc.kind === 'rail' && g.props[i]?.owner === pr.owner ? 1 : 0), 0);
+    return 25 * 2 ** (n - 1);
+  }
+  const h = housesOverride ?? pr.houses;
+  const base = baseRent(idx);
+  if (h > 0) return base * RENT_MULT[h + 1];
+  const full = BOARD.every((cc, i) => cc.kind !== 'prop' || cc.g !== c.g || (g.props[i]?.owner === pr.owner && !g.props[i]?.mortgaged));
+  return full ? base * 2 : base;
+}
+
+// Bitta mulk uchun boshqaruv: daraja, ijara, yangilash, garov
+function propControls(idx) {
+  const g = S.game, mi = myIdx(), me = g.players[mi], map = mapById(g.mapId);
+  const c = BOARD[idx], pr = g.props[idx];
+  const turnOk = isMyTurn() && ['roll', 'buy', 'end'].includes(g.phase);
+  const group = c.kind === 'prop' ? BOARD.map((cc, i) => (cc.kind === 'prop' && cc.g === c.g ? i : -1)).filter((i) => i >= 0) : [];
+  const ownsAll = c.kind === 'prop' && group.every((i) => g.props[i]?.owner === mi);
+  const groupHouses = group.some((i) => g.props[i]?.houses > 0);
+  const mortVal = Math.round(c.price / 2), redeem = Math.round(c.price * 0.55);
+  let up = '', note = '';
+  if (c.kind === 'prop' && !pr.mortgaged) {
+    if (pr.houses >= 3) up = `<div class="btn sm inuse" style="width:auto">${t('maxLevel')}</div>`;
+    else {
+      const hotelLocked = pr.houses === 2 && (!ownsAll || group.some((i) => g.props[i]?.mortgaged));
+      const cost = houseCost(idx);
+      const dis = !turnOk || hotelLocked || me.money < cost;
+      up = `<button class="btn sm green" data-g="build" data-cell="${idx}" ${dis ? 'disabled' : ''}>${t('upgradeCost', { n: cost })}</button>`;
+      if (hotelLocked) note = t('needGroupHotel', { a: esc(cellName(map, group[0])), b: esc(cellName(map, group[1])) });
+      else if (!turnOk) note = t('notYourTurnBuild');
+      else if (pr.houses < 3) note = `${t('rentNow', { n: rentOf(g, idx) })} → ${t('rentNext', { n: rentOf(g, idx, pr.houses + 1) })}`;
+    }
+  }
+  const btns = [up];
+  if (pr.houses > 0) btns.push(`<button class="btn sm ghost" data-g="sellHouse" data-cell="${idx}">${t('sellH', { n: Math.round(houseCost(idx) / 2) })}</button>`);
+  if (!pr.mortgaged && !groupHouses) btns.push(`<button class="btn sm ghost mortbtn" data-g="mortgage" data-cell="${idx}">🏦 +${mortVal}</button>`);
+  if (pr.mortgaged) btns.push(`<button class="btn sm" data-g="unmortgage" data-cell="${idx}" ${me.money < redeem ? 'disabled' : ''}>${t('unmortgage', { n: redeem })}</button>`);
+  const stars = c.kind === 'prop' ? `<span class="lvl">${[1, 2, 3].map((k) => `<i class="${pr.houses >= k ? 'on' : ''}">${k === 3 ? '🏨' : '★'}</i>`).join('')}</span>` : '';
+  return `<div class="prop-row col" style="align-items:stretch;gap:8px">
+    <div class="row" style="gap:10px"><span class="bar" style="background:${c.kind === 'rail' ? '#9AA3BD' : GROUP_COLORS[c.g]}"></span>
+      <div class="grow"><div style="font-size:14px;font-weight:800">${esc(cellName(map, idx))} ${stars}</div>
+      <div style="font-size:12px" class="muted">${pr.mortgaged ? `<span style="color:#FF9A6A">${t('mortgagedInfo', { r: redeem })}</span>` : `${t('rentNow', { n: rentOf(g, idx) })}${ownsAll ? ' · 🎨×2' : ''}`}</div></div></div>
+    ${note ? `<div class="pnote">${note}</div>` : ''}
+    <div class="btns" style="justify-content:flex-start">${btns.join('')}</div></div>`;
+}
+
 function assetsSheet() {
   const g = S.game;
   const mi = myIdx();
   const me = g.players[mi];
-  const map = mapById(g.mapId);
   const mine = Object.entries(g.props).filter(([, pr]) => pr.owner === mi).map(([k]) => +k).sort((a, b) => a - b);
-  const turnOk = isMyTurn() && ['roll', 'buy', 'end'].includes(g.phase);
-  const rows = mine.map((idx) => {
-    const c = BOARD[idx], pr = g.props[idx];
-    const group = c.kind === 'prop' ? BOARD.map((cc, i) => (cc.kind === 'prop' && cc.g === c.g ? i : -1)).filter((i) => i >= 0) : [];
-    const ownsAll = c.kind === 'prop' && group.every((i) => g.props[i]?.owner === mi);
-    const anyMort = group.some((i) => g.props[i]?.mortgaged);
-    const groupHouses = group.some((i) => g.props[i]?.houses > 0);
-    const btns = [];
-    if (c.kind === 'prop' && ownsAll && !anyMort && pr.houses < 3) {
-      btns.push(`<button class="btn sm green" data-g="build" data-cell="${idx}" ${!turnOk || me.money < houseCost(idx) ? 'disabled' : ''}>${t('build', { n: houseCost(idx) })}</button>`);
-    }
-    if (pr.houses > 0) btns.push(`<button class="btn sm" data-g="sellHouse" data-cell="${idx}">${t('sellH', { n: Math.round(houseCost(idx) / 2) })}</button>`);
-    if (!pr.mortgaged && !groupHouses) btns.push(`<button class="btn sm ghost" data-g="mortgage" data-cell="${idx}">${t('mortgage', { n: c.price / 2 })}</button>`);
-    if (pr.mortgaged) btns.push(`<button class="btn sm" data-g="unmortgage" data-cell="${idx}" ${me.money < Math.round(c.price * 0.55) ? 'disabled' : ''}>${t('unmortgage', { n: Math.round(c.price * 0.55) })}</button>`);
-    return `<div class="prop-row"><span class="bar" style="background:${c.kind === 'rail' ? '#9AA3BD' : GROUP_COLORS[c.g]}"></span>
-      <div class="grow"><div style="font-size:13px;font-weight:800">${esc(cellName(map, idx))}</div>
-      <div style="font-size:11px" class="muted">${pr.mortgaged ? t('mortgaged') : pr.houses ? `<span style="color:var(--green)">${t('houses', { n: pr.houses })}</span>` : ''}</div></div>
-      <div class="btns">${btns.join('')}</div></div>`;
-  });
   return `<div class="overlay" data-overlay="close"><div class="sheet">
     <div class="grab"></div>
     <div class="row" style="justify-content:space-between"><b style="font-size:16px">${t('myProps')} · ${mine.length}</b><span style="font-weight:800;color:var(--gold)">${fmt(me.money)}</span></div>
-    ${rows.join('') || `<div class="muted" style="text-align:center;padding:20px">${t('noProps')}</div>`}
+    ${mine.map(propControls).join('') || `<div class="muted" style="text-align:center;padding:20px">${t('noProps')}</div>`}
     <button class="btn" data-act="closeSheet">${t('close')}</button>
   </div></div>`;
 }
@@ -792,7 +884,9 @@ function assetsSheet() {
 function cellSheet(idx) {
   const c = BOARD[idx];
   if (c.kind !== 'prop' && c.kind !== 'rail') return '';
+  const mineHere = S.game.props[idx]?.owner === myIdx();
   return `<div class="overlay center-modal" data-overlay="close"><div class="sheet">${propCard(idx, S.game)}
+    ${mineHere ? propControls(idx) : ''}
     <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
 }
 
@@ -807,7 +901,7 @@ function reactSheet() {
 function menuSheet() {
   const item = (act, icon, label, extra = '') => `<button class="mitem" data-act="${act}" ${extra}><span>${icon}</span>${label}</button>`;
   return `<div class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
-    ${item('assets', '🏠', t('myProps'))}${item('historyOpen', '📜', t('history'))}${item('react', '😊', t('reaction'))}
+    ${item('assets', '🏠', t('myProps'))}${item('historyOpen', '📜', t('history'))}${item('guideOpen', '📘', t('howTo'))}${item('react', '😊', t('reaction'))}
     ${item('resign', '🏳️', t('resign'), 'style="color:#FF7A7E"')}
     <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
 }
@@ -1112,6 +1206,18 @@ function tasksView() {
   </div>${nav('tasks')}`;
 }
 
+// ---------------- Qanday o'ynaladi ----------------
+function guideView() {
+  const g = tRaw('guide') || [];
+  return `<div class="screen">
+    <div class="top-bar"><button class="icon-btn" data-act="guideBack" aria-label="back">${ICON.back}</button><h1 class="h1 grow">${t('howTo')}</h1></div>
+    <div class="pad col" style="gap:10px;margin-top:10px">${g.map(([ic, title, text], i) => `<div class="guide-card"><span class="gic">${ic}</span><div class="grow"><b>${i + 1}. ${esc(title)}</b><div class="muted" style="font-size:14px;line-height:1.45;margin-top:3px">${esc(text)}</div></div></div>`).join('')}
+      <a class="btn tg" href="https://t.me/tycoon_world_2026" target="_blank" rel="noopener" style="text-decoration:none">📖 @tycoon_world_2026</a>
+      <button class="btn gold" data-act="guideBack">${t('quick').charAt(0) + t('quick').slice(1).toLowerCase()} 🎲</button>
+    </div><div style="flex:1;min-height:20px"></div>
+  </div>`;
+}
+
 // ---------------- o'yin arxivi ----------------
 function archiveView() {
   const lang = getLang();
@@ -1303,11 +1409,12 @@ function render() {
   let html;
   if (!S.me) {
     html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px"><div class="spinner"></div><div class="muted">${t('connecting')}</div></div>`;
-  } else if (S.room && S.room.status === 'lobby') html = roomView();
+  } else if (S.guideInGame) html = guideView();
+  else if (S.room && S.room.status === 'lobby') html = roomView();
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1333,6 +1440,8 @@ function render() {
     S.trails = S.trails.filter((x) => Date.now() - x.at < TRAIL_MS);
     for (const tr of S.trails) layer.appendChild(trailEl(tr));
     placeTokens();
+    const ps = document.querySelector('.gpin-slot');
+    if (ps && S.pin) drawPin(ps);
     const slot = document.querySelector('.banner-slot');
     if (slot) { slot.dataset.id = ''; if (S.banner && Date.now() < S.banner.until) slot.innerHTML = `<div class="banner ${S.banner.kind} still">${S.banner.html}</div>`, slot.dataset.id = String(S.banner.id); }
     spawnFloats();
@@ -1365,9 +1474,20 @@ function updateClocks() {
 setInterval(updateClocks, 250);
 
 // ---------------- tugmalar ----------------
+// Main Mini App yoqilgan: t.me/bot?startapp=KOD o'yinni to'g'ridan-to'g'ri ochadi va xonaga kiritadi
 function shareLink(code) {
   const bot = S.links.bot || 'TycoonWorldBot';
-  return S.links.app ? `https://t.me/${bot}/${S.links.app}?startapp=${code}` : `https://t.me/${bot}?start=${code}`;
+  if (S.links.app) return `https://t.me/${bot}/${S.links.app}?startapp=${code}`;
+  return code ? `https://t.me/${bot}?startapp=${code}` : `https://t.me/${bot}?startapp`;
+}
+// Telegram'ning o'z "ulashish" oynasi: tayyor rasm + "O'yinga qo'shilish" tugmali xabar.
+// Ishlamasa (eski Telegram) — oddiy havola bilan ulashamiz.
+function shareRich(kind, code, fallbackUrl, fallbackText) {
+  const canRich = !!(tg?.shareMessage && tg.isVersionAtLeast?.('8.0') && tg.initData);
+  if (!canRich) return openShare(fallbackUrl, fallbackText);
+  clearTimeout(S.sharePending?.timer);
+  S.sharePending = { fallbackUrl, fallbackText, timer: setTimeout(() => { const p = S.sharePending; S.sharePending = null; if (p) openShare(p.fallbackUrl, p.fallbackText); }, 4000) };
+  send({ t: 'prepareShare', kind, code });
 }
 function openShare(url, text) {
   const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
@@ -1380,12 +1500,16 @@ function ask(text, cb) {
 
 $app.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
-  if (!el) return;
+  if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
     return;
+  }
+  if (d.g === 'mortgage') {
+    const c = BOARD[Number(d.cell)];
+    return ask(t('mortgageQ', { n: Math.round(c.price / 2), r: Math.round(c.price * 0.55) }), () => send({ t: 'act', a: 'mortgage', cell: Number(d.cell) }));
   }
   if (d.g) {
     haptic();
@@ -1427,8 +1551,8 @@ $app.addEventListener('click', (ev) => {
     case 'start': haptic('medium'); return send({ t: 'start' });
     case 'roomMap': S.screen = 'map'; S.room = { ...S.room }; S.selMap = S.room.mapId; return renderMapForRoom();
     case 'copy': try { navigator.clipboard.writeText(S.room.code); } catch { /* */ } return toast(t('copied'));
-    case 'share': return openShare(shareLink(S.room.code), t('shareText', { c: S.room.code }));
-    case 'shareWin': return openShare(shareLink(''), t('shareWin', { p: d.place }));
+    case 'share': return shareRich('room', S.room.code, shareLink(S.room.code), t('shareText', { c: S.room.code }));
+    case 'shareWin': return shareRich('win', String(d.place || ''), shareLink(''), t('shareWin', { p: d.place }));
     case 'rematch': return send({ t: 'rematch' });
     case 'assets': S.sheet = { type: 'assets' }; return render();
     case 'openBuy': S.sheet = { type: 'buy' }; return render();
@@ -1440,9 +1564,7 @@ $app.addEventListener('click', (ev) => {
     case 'spin': if (S.wheelSpin?.busy) return; haptic('medium'); S.wheelSpin = { ...(S.wheelSpin || { deg: 0 }), busy: true }; render(); return send({ t: 'spin' });
     case 'claimQuest': haptic(); return send({ t: 'claimQuest', id: d.q });
     case 'invite': {
-      const bot = S.links.bot || 'TycoonWorldBot';
-      const link = S.links.app ? `https://t.me/${bot}/${S.links.app}?startapp=ref_${S.me.id}` : `https://t.me/${bot}?start=ref_${S.me.id}`;
-      return openShare(link, t('inviteText'));
+      return shareRich('invite', '', shareLink(`ref_${S.me.id}`), t('inviteText'));
     }
     case 'topBy': S.topBy = d.by; S.top = null; send({ t: 'top', by: d.by }); return render();
     case 'board':
@@ -1474,6 +1596,11 @@ $app.addEventListener('click', (ev) => {
     case 'archiveGame': S.archiveDetail = { loading: true }; send({ t: 'gameDetail', id: Number(d.id) }); return render();
     case 'archiveBack': S.archiveDetail = null; return render();
     case 'goHome': S.screen = 'home'; return render();
+    case 'guideOpen': S.sheet = null; S.guideFrom = S.room ? 'game' : 'home'; S.screen = 'guide'; if (S.room) { S.guideInGame = true; } return render();
+    case 'guideBack':
+      S.guideInGame = false; S.screen = 'home'; ls.set('tw_guide', '1');
+      if (!S.room && !S.dailyShown && S.me.daily && !S.me.daily.claimed) { S.dailyShown = true; S.modal = { type: 'daily' }; }
+      return render();
     // admin
     case 'openAdmin': S.screen = 'admin'; adm('stats'); return render();
     case 'admTab': {

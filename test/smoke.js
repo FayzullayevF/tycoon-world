@@ -54,7 +54,7 @@ try {
   st = a.last.game.state;
   const owned = Object.keys(st.props).length;
   assert(owned > 0, 'kimdir mulk sotib olgan');
-  const errs = [...a.msgs, ...b.msgs].filter((m) => m.t === 'error' && !['cant_build', 'not_your_turn', 'phase', 'money'].includes(m.code));
+  const errs = [...a.msgs, ...b.msgs].filter((m) => m.t === 'error' && !['cant_build', 'not_your_turn', 'phase', 'money', 'hotel_group'].includes(m.code));
   assert(!errs.length, 'kutilmagan xatolar: ' + JSON.stringify(errs.slice(0, 3)));
   // reaksiya
   b.send({ t: 'react', e: '😂' });

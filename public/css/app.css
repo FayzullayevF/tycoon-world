@@ -372,7 +372,7 @@ html[data-ui=royal] .nav{border-top-color:#5A4520;box-shadow:0 -6px 20px rgba(24
 html[data-ui=royal] .nav button.on{color:var(--gold)}
 html[data-ui=royal] .card,html[data-ui=royal] .tile{border-color:#3E3020}
 html[data-ui=amethyst] .nav button.on{color:#C9A2FF}
-html[data-vip="1"] .badge-vip{box-shadow:0 0 8px rgba(245,185,66,.5)}
+html[data-vip-user="1"] .badge-vip{box-shadow:0 0 8px rgba(245,185,66,.5)}
 
 /* admin rasmlar */
 .imggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -458,3 +458,22 @@ html[data-vip="1"] .badge-vip{box-shadow:0 0 8px rgba(245,185,66,.5)}
 .lobby-chat{position:static}
 .lobby-chat .rbtn{width:46px;height:46px}
 .lobby-chat .rbtn svg{width:22px;height:22px}
+
+/* ================= v5: pin-xabar, mulk boshqaruvi, qo'llanma ================= */
+.gpin-slot{min-height:44px;display:flex;align-items:center;padding-left:4px;min-width:0}
+.gtitle{font-weight:800;font-size:14px;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpin{width:100%;padding:8px 12px;border-radius:14px;font-size:13.5px;font-weight:700;line-height:1.3;background:#232C4A;border:1px solid var(--line);border-left:4px solid #9AA3BD;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.gpin.good{background:#123A2C;border-color:#1E6B4F;border-left-color:#2BC48A}
+.gpin.bad{background:#3E1820;border-color:#6E2A33;border-left-color:#FF6B70}
+.gpin.info{border-left-color:var(--gold)}
+.gpin.new{animation:pinIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pinIn{0%{transform:translateY(-14px) scale(.96);opacity:0}100%{transform:none;opacity:1}}
+.prop-row .lvl{display:inline-flex;gap:2px;margin-left:6px;vertical-align:1px}
+.prop-row .lvl i{font-style:normal;font-size:11px;color:#3A4466}
+.prop-row .lvl i.on{color:var(--gold)}
+.prop-row .lvl i:last-child{filter:grayscale(1);opacity:.35}
+.prop-row .lvl i.on:last-child{filter:none;opacity:1}
+.pnote{font-size:12px;color:var(--muted);background:rgba(255,255,255,.04);border-radius:10px;padding:6px 10px}
+.mortbtn{color:#FF9A6A;border-color:#5A3A2A}
+.guide-card{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.gic{font-size:26px;line-height:1;flex:none;width:34px;text-align:center}

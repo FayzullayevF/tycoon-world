@@ -392,18 +392,27 @@ export class Game {
     }
   }
 
-  canBuild(pi, idx) {
+  // Yangilash (uy qurish): 1- va 2-uyni istalgan o'z joyingizga qurasiz,
+  // 3-bino (mehmonxona) uchun esa guruhning ikkala joyi ham sizda bo'lishi kerak.
+  buildBlock(pi, idx) {
     const c = BOARD[idx], pr = this.props[idx];
-    if (!c || c.kind !== 'prop' || !pr || pr.owner !== pi || pr.mortgaged) return false;
-    if (pr.houses >= MAX_HOUSES) return false;
-    if (!this.ownsGroup(pi, c.g)) return false;
-    if (this.groupCells(c.g).some((i) => this.props[i].mortgaged)) return false;
-    return this.players[pi].money >= houseCost(idx);
+    if (!c || c.kind !== 'prop' || !pr || pr.owner !== pi) return 'cant';
+    if (pr.mortgaged) return 'mortgaged';
+    if (pr.houses >= MAX_HOUSES) return 'max';
+    if (pr.houses === MAX_HOUSES - 1) {
+      if (!this.ownsGroup(pi, c.g)) return 'hotel_group';
+      if (this.groupCells(c.g).some((i) => this.props[i].mortgaged)) return 'mortgaged';
+    }
+    if (this.players[pi].money < houseCost(idx)) return 'money';
+    return null;
   }
+
+  canBuild(pi, idx) { return this.buildBlock(pi, idx) === null; }
 
   build(pi, idx) {
     if (!['roll', 'end', 'buy'].includes(this.phase)) return { err: 'phase' };
-    if (!this.canBuild(pi, idx)) return { err: 'cant_build' };
+    const block = this.buildBlock(pi, idx);
+    if (block) return { err: block === 'money' ? 'money' : block === 'hotel_group' ? 'hotel_group' : 'cant_build' };
     const cost = houseCost(idx);
     this.players[pi].money -= cost;
     this.props[idx].houses++;
