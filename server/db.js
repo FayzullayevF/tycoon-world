@@ -43,6 +43,18 @@ class MemoryStore {
     for (const [k, v] of Object.entries(fields)) u[k] = (u[k] || 0) + v;
     return clone(u);
   }
+  // O'yin bo'yicha reyting (Dengiz Jangi, Durak): meta.<game>.rating, faqat kamida 1 o'yin o'ynaganlar
+  async topGame(game, limit = 50) {
+    const list = [...this.users.values()].filter((u) => !u.banned && (u.meta?.[game]?.games || 0) > 0);
+    return list.map((u) => ({ ...this.pub(u), grating: u.meta[game].rating ?? 1000, ggames: u.meta[game].games || 0, gwins: u.meta[game].wins || 0 }))
+      .sort((a, b) => b.grating - a.grating).slice(0, limit);
+  }
+  async rankGame(game, id) {
+    const me = this.users.get(String(id));
+    if (!me || !(me.meta?.[game]?.games > 0)) return null;
+    const r = me.meta[game].rating ?? 1000;
+    return 1 + [...this.users.values()].filter((u) => !u.banned && (u.meta?.[game]?.games || 0) > 0 && (u.meta[game].rating ?? 1000) > r).length;
+  }
   pub(u) { return { id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, rating: u.rating, wins: u.wins, games: u.games, vip_until: u.vip_until, weekly: u.weekly, diamonds: u.diamonds, banned: u.banned, last_seen: u.last_seen, created_at: u.created_at }; }
   async top(limit = 50, by = 'rating', week = null) {
     let list = [...this.users.values()].filter((u) => !u.banned);
@@ -298,6 +310,21 @@ class PgStore {
       FROM payments p JOIN users u ON u.id = p.user_id WHERE u.meta ? 'src' GROUP BY 1`);
     for (const row of p.rows) Object.assign(get(row.id), { buyers: row.buyers, stars: row.stars });
     return r;
+  }
+  async topGame(game, limit = 50) {
+    const g = game === 'sea' ? 'sea' : 'durak';
+    const { rows } = await this.q(`SELECT ${this.pubCols()}, COALESCE((meta->'${g}'->>'rating')::int, 1000) AS grating,
+      COALESCE((meta->'${g}'->>'games')::int, 0) AS ggames, COALESCE((meta->'${g}'->>'wins')::int, 0) AS gwins
+      FROM users WHERE NOT banned AND COALESCE((meta->'${g}'->>'games')::int, 0) > 0 ORDER BY grating DESC LIMIT $1`, [limit]);
+    return rows;
+  }
+  async rankGame(game, id) {
+    const g = game === 'sea' ? 'sea' : 'durak';
+    const { rows } = await this.q(`SELECT CASE WHEN COALESCE((u.meta->'${g}'->>'games')::int,0) = 0 THEN NULL ELSE
+      1 + (SELECT count(*) FROM users x WHERE NOT x.banned AND COALESCE((x.meta->'${g}'->>'games')::int,0) > 0
+        AND COALESCE((x.meta->'${g}'->>'rating')::int,1000) > COALESCE((u.meta->'${g}'->>'rating')::int,1000)) END::int AS r
+      FROM users u WHERE u.id = $1`, [String(id)]);
+    return rows[0]?.r ?? null;
   }
   async allUserIds() { return (await this.q('SELECT id FROM users WHERE NOT banned')).rows.map((r) => r.id); }
   async resetWeekly() { await this.q('UPDATE users SET weekly=0 WHERE weekly<>0'); }

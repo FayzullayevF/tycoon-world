@@ -162,6 +162,7 @@ export function onMsg(m) {
   switch (m.t) {
     case 'seaRoom':
       s.room = m.room;
+      C.syncChat(m.room?.code || null);
       if (m.room) { C.S.screen = 'sea'; if (m.room.status === 'lobby') { s.game = null; s.rewards = null; } }
       else { s.game = null; s.rewards = null; s.ships = null; s.power = null; }
       break;
@@ -367,6 +368,7 @@ function homeView() {
       ${s.codeOpen ? `<div class="arow"><input class="ain" id="seaCode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;font-weight:800;letter-spacing:.2em;text-align:center"><button class="btn sm gold" data-sea="joinCode">${T('join')}</button></div>` : ''}
       <div class="card row" style="padding:12px 14px;gap:12px">
         <div class="grow"><div class="muted" style="font-size:12px">${T('myPowers')}</div><div style="font-weight:800;font-size:16px;margin-top:2px">${powers.map((p) => `${pe[p]} ${pr.inv?.[p] || 0}`).join('&nbsp;&nbsp; ')}</div></div>
+        <button class="btn sm" style="width:auto;padding:0 12px" data-act="lookOpen" data-game="sea">🎨</button>
         <button class="btn sm gold" style="width:auto;padding:0 16px" data-sea="shop">🛒 ${T('shop')}</button>
       </div>
       <button class="archive-btn" data-sea="rules"><span style="font-size:24px">📘</span><div class="grow" style="text-align:left"><b>${T('rules')}</b></div><span class="muted">›</span></button>
@@ -385,7 +387,7 @@ function lobbyView() {
     return `<div class="seat">${C.avatar(p, 44)}<div class="grow"><b>${C.esc(p.name)}</b> ${p.vip ? '<span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${p.id === r.hostId ? T('host') + ' · ' : ''}${p.rating}</div></div></div>`;
   });
   return `<div class="screen">
-    <div class="top-bar"><button class="icon-btn" data-sea="leave" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">⚓ ${T('room')}</h1></div>
+    <div class="top-bar"><button class="icon-btn" data-sea="leave" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">⚓ ${T('room')}</h1><span class="lobby-chat">${C.chatBtnHtml()}</span></div>
     <div class="pad" style="margin-top:12px"><div class="code-box">
       <div class="muted" style="font-size:12px;font-weight:700">${T('roomCode')}</div>
       <div class="code">${C.esc(r.code)}</div>
@@ -416,7 +418,8 @@ function placeView() {
   const g = st().game;
   const meReady = g.players[g.me].ready;
   const opReady = g.players[1 - g.me].ready;
-  return `<div class="screen">
+  const sc = C.S.me?.scenes?.sea || 'classic';
+  return `<div class="screen g-sea scene-${sc}">${C.sceneFx(sc)}
     ${headerHtml(g, T('place'))}
     <div class="pad muted" style="font-size:12px;margin-top:8px">${T('placeHint')}</div>
     <div class="pad" style="margin-top:8px">${boardHtml({ kind: 'place', g })}</div>
@@ -444,7 +447,8 @@ function battleView() {
   };
   const pin = s.power ? ['info', s.power === 'torpedo' ? T('torpedoHint') : T('powerHint', { p: pe[s.power] + ' ' + T(s.power) })] : s.pin;
   const react = s.react && Date.now() - s.react.at < 2200 ? `<div class="sreact ${s.react.p === g.me ? 'mine' : ''}">${s.react.e}</div>` : '';
-  return `<div class="screen" style="padding-bottom:8px">
+  const sc = C.S.me?.scenes?.sea || 'classic';
+  return `<div class="screen g-sea scene-${sc}" style="padding-bottom:8px">${C.sceneFx(sc)}
     ${headerHtml(g, myTurn ? T('yourTurn') : T('enemyTurn'))}
     <div class="pad"><div class="spin ${pin ? pin[0] : 'info'} ${myTurn ? 'my' : ''}">${pin ? pin[1] : myTurn ? T('yourTurn') : T('enemyTurn')}</div></div>
     <div class="pad" style="margin-top:6px;position:relative">
@@ -456,7 +460,7 @@ function battleView() {
       <div style="width:46%">${boardHtml({ kind: 'mine', g, size: 'mini' })}</div>
       <div class="grow col" style="gap:8px">
         <b style="font-size:13px">🛡 ${T('mySea')}</b>${fleetBar(g.myFleet, C.S.me?.sea?.skin || 'classic')}
-        <div class="sreacts">${['👍', '😂', '😮', '😡', '🔥', '🏴‍☠️'].map((e) => `<button data-sea="react" data-e="${e}">${e}</button>`).join('')}</div>
+        <div class="sreacts">${['👍', '😂', '😮', '😡', '🔥'].map((e) => `<button data-sea="react" data-e="${e}">${e}</button>`).join('')}${C.chatBtnHtml()}</div>
       </div>
     </div>
     ${menuSheet()}
@@ -575,7 +579,7 @@ export function click(d) {
       if (!/^[A-Z0-9]{4}$/.test(v)) return C.toast(C.t('errors.room_not_found'), true);
       s.codeOpen = false; return C.send({ t: 'seaJoin', code: v });
     }
-    case 'leave': s.room = null; s.game = null; s.rewards = null; s.view = 'home'; C.send({ t: 'seaLeave' }); return C.render();
+    case 'leave': s.room = null; s.game = null; s.rewards = null; s.view = 'home'; C.send({ t: 'seaLeave' }); C.syncChat(null); return C.render();
     case 'copy': try { navigator.clipboard.writeText(s.room.code); C.toast(C.t('copied')); } catch { /* */ } return;
     case 'share': {
       const url = C.shareLink('sea_' + s.room.code);

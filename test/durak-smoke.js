@@ -52,7 +52,7 @@ try {
   assert(a.last.hello?.durak?.backs?.length && a.last.me.me.durak?.rating === 1000, 'katalog va profil');
 
   // 1) bot bilan 2 kishi
-  a.send({ t: 'dkBot', level: 'easy', n: 2 }); await sleep(300);
+  a.send({ t: 'dkBot', level: 'easy', set: { n: 2, deck: 36 } }); await sleep(300);
   let g = a.last.dkGame?.state;
   assert(g && g.hand.length === 6 && g.players.length === 2 && g.deck === 24, 'bot o\'yini boshlandi');
   assert(!JSON.stringify(a.last.dkGame).includes('"hand":[{', JSON.stringify(a.last.dkGame).indexOf('"players"')), 'raqib kartalari yashirin');
@@ -62,18 +62,40 @@ try {
   assert(a.last.dkRewards && a.last.me.me.durak.games === 1, 'mukofot va statistika');
 
   // 2) bot bilan 4 kishi
-  a.send({ t: 'dkBot', level: 'hard', n: 4 }); await sleep(300);
-  assert(a.last.dkGame.state.players.length === 4 && a.last.dkGame.state.deck === 12, '4 kishilik');
+  a.send({ t: 'dkBot', level: 'hard', set: { n: 6, deck: 52, mode: 'perevodnoy' } }); await sleep(300);
+  assert(a.last.dkGame.state.players.length === 6 && a.last.dkGame.state.deck === 16 && a.last.dkGame.state.mode === 'perevodnoy', '6 kishilik, 52 karta, perevodnoy');
+  a.send({ t: 'dkResign' }); await sleep(300);
+  assert(a.last.dkGame.state.phase === 'over', '6 kishilik — taslim');
+  a.send({ t: 'dkBot', level: 'hard', set: { n: 3, deck: 24, mode: 'perevodnoy' } }); await sleep(300);
   await playOut(a);
   assert(a.last.dkGame.state.phase === 'over', '4 kishilik tugadi');
 
-  // 3) do'stlar xonasi (2 odam + 1 bot)
-  a.send({ t: 'dkCreate' }); await sleep(200);
+  // 3) onlayn stol: A ochadi (stavka 100, 3 kishi), B ro'yxatda ko'radi va "O'ynash" bilan shu stolga tushadi
+  b.send({ t: 'dkTables' }); await sleep(100);
+  a.send({ t: 'dkPlay', set: { stake: 100, n: 3, deck: 24, mode: 'podkidnoy' } }); await sleep(1000);
+  assert(b.last.dkTables?.list?.some((tb) => tb.code === a.last.dkRoom.room.code && tb.set.stake === 100), 'stol ro\'yxatda ko\'rindi');
+  const coinsA0 = a.last.me.me.durak.coins, coinsB0 = b.last.me.me.durak.coins;
+  b.send({ t: 'dkPlay', set: { stake: 100, n: 3, deck: 24, mode: 'podkidnoy' } }); await sleep(300);
+  assert(b.last.dkRoom?.room?.code === a.last.dkRoom.room.code, 'mos stolga tushdi');
+  // chat
+  a.send({ t: 'chat', text: 'Salom durak!' }); await sleep(200);
+  assert(b.msgs.some((m) => m.t === 'chat' && m.msg.text === 'Salom durak!'), 'durak xonasida chat');
+  a.send({ t: 'dkFill' }); await sleep(400);
+  assert(a.last.dkGame?.state?.players.length === 3 && a.last.dkGame.state.deckSize === 24, 'bot bilan to\'ldirildi');
+  assert(a.last.me.me.durak.coins === coinsA0 - 100 && b.last.me.me.durak.coins === coinsB0 - 100, 'stavka yechildi');
+  await Promise.all([playOut(a), playOut(b)]);
+  await sleep(500);
+  const ga = a.last.dkGame.state;
+  assert(ga.phase === 'over', 'stavkali o\'yin tugadi');
+  const totalDelta = (a.last.dkRewards.rewards.coins || 0) + (b.last.dkRewards.rewards.coins || 0);
+  assert(Number.isFinite(totalDelta), 'tanga natijasi');
+  a.send({ t: 'dkLeave' }); b.send({ t: 'dkLeave' }); await sleep(200);
+
+  // 3b) do'stlar xonasi (maxfiy, 2 odam + 1 bot)
+  a.send({ t: 'dkCreate', set: { n: 3 } }); await sleep(200);
   const code = a.last.dkRoom?.room?.code;
   b.send({ t: 'dkJoin', code }); await sleep(200);
-  a.send({ t: 'dkAddBot' }); await sleep(150);
-  assert(a.last.dkRoom.room.players.length === 3, 'xonada 3 kishi');
-  a.send({ t: 'dkStart' }); await sleep(300);
+  a.send({ t: 'dkAddBot' }); await sleep(500);
   assert(b.last.dkGame?.state?.players.length === 3, 'do\'stlar o\'yini');
   // navbati bo'lmagan himoyachi bo'lmagan o'yinchi urolmaydi
   await Promise.all([playOut(a), playOut(b)]);

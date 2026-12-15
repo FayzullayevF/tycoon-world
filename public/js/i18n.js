@@ -505,6 +505,20 @@ EXTRA8.ru.errors = { ...EXTRA8.ru.errors, dk_card: 'У вас нет такой 
 EXTRA8.en.errors = { ...EXTRA8.en.errors, dk_card: "You don't have that card", dk_cant: "You can't do that now", dk_beat: "That card can't beat it" };
 for (const l of Object.keys(D)) { const { errors, ...rest } = EXTRA8[l]; Object.assign(D[l], rest); D[l].errors = { ...D[l].errors, ...errors }; }
 
+// v9: xona ko'rinishlari (mavsumiy) va o'yinlar bo'yicha reyting
+const EXTRA9 = {
+  uz: { look: "Xona ko'rinishi", lookSub: "Standart va O'rta — hamma uchun. Premium (qishki, Yangi yil) — faqat VIP ❄️", tierStd: 'Standart', tierMed: "O'rta", tierVip: 'Premium · VIP',
+    sceneN: { classic: 'Klassik', slate: 'Kulrang tun', aurora: "Shimol shafag'i", sunset: 'Shom', snow: 'Qishki kecha', newyear: 'Yangi yil' }, ratingBy: "O'yin bo'yicha reyting", noRated: "Hali hech kim o'ynamagan — birinchi bo'ling!", gamesW: "{w} g'alaba / {g} o'yin" },
+  ru: { look: 'Оформление комнаты', lookSub: 'Стандарт и Средний — для всех. Премиум (зима, Новый год) — только VIP ❄️', tierStd: 'Стандарт', tierMed: 'Средний', tierVip: 'Премиум · VIP',
+    sceneN: { classic: 'Классика', slate: 'Серая ночь', aurora: 'Северное сияние', sunset: 'Закат', snow: 'Зимняя ночь', newyear: 'Новый год' }, ratingBy: 'Рейтинг по играм', noRated: 'Пока никто не играл — будьте первым!', gamesW: '{w} побед / {g} игр' },
+  en: { look: 'Room look', lookSub: 'Standard and Medium — for everyone. Premium (winter, New Year) — VIP only ❄️', tierStd: 'Standard', tierMed: 'Medium', tierVip: 'Premium · VIP',
+    sceneN: { classic: 'Classic', slate: 'Grey night', aurora: 'Northern lights', sunset: 'Sunset', snow: 'Winter night', newyear: 'New Year' }, ratingBy: 'Rating by game', noRated: 'No one has played yet — be the first!', gamesW: '{w} wins / {g} games' },
+};
+for (const l of Object.keys(D)) Object.assign(D[l], EXTRA9[l]);
+D.uz.errors.dk_coins = 'Tanga yetmaydi — stavkani kamaytiring yoki bepul tanga oling';
+D.ru.errors.dk_coins = 'Не хватает монет — уменьшите ставку или возьмите бесплатные';
+D.en.errors.dk_coins = 'Not enough coins — lower the stake or get free coins';
+
 // Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)
 export const LANGS = [
   { id: 'uz', flag: 'uz', label: "O'zbekcha" }, { id: 'ru', flag: 'ru', label: 'Русский' }, { id: 'en', flag: 'gb', label: 'English' },

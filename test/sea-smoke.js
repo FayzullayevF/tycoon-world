@@ -66,6 +66,8 @@ try {
   assert(code && a.last.seaRoom.room.status === 'lobby', 'xona ochildi');
   b.send({ t: 'seaJoin', code }); await sleep(200);
   assert(a.last.seaRoom.room.players.length === 2, 'do\'st qo\'shildi');
+  a.send({ t: 'chat', text: 'Dengizda salom' }); await sleep(200);
+  assert(b.msgs.some((m) => m.t === 'chat' && m.msg.text === 'Dengizda salom'), 'dengiz xonasida chat');
   a.send({ t: 'seaStart' }); await sleep(300);
   assert(a.last.seaGame.state.phase === 'place' && b.last.seaGame.state.phase === 'place', 'ikkalasida joylashtirish');
   // noto'g'ri flot rad etiladi

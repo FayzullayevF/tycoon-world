@@ -5,16 +5,22 @@ export const SUITS = ['S', 'H', 'D', 'C'];
 export const TURN_MS = 30_000;    // birinchi karta / himoya uchun
 export const PASS_MS = 12_000;    // hammasi urilgandan keyin "Bito"/qo'shish uchun
 export const TAKE_MS = 8_000;     // "Olaman" dan keyin qo'shimcha tashlash uchun
+// Koloda: 24 (9–A), 36 (6–A), 52 (2–A). Kolodada kamida 1 karta qolishi uchun o'yinchilar soni cheklanadi.
+export const DECKS = { 24: 9, 36: 6, 52: 2 };
+export const MAX_PLAYERS = { 24: 3, 36: 5, 52: 6 };
+export const MODES = ['podkidnoy', 'perevodnoy'];
 
 const cid = (c) => `${c.r}-${c.s}`;
 const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export class DurakGame {
   /** players: [{id,name,isBot,vip,level,skin}] */
-  constructor({ players, rnd = Math.random, now = Date.now }) {
+  constructor({ players, rnd = Math.random, now = Date.now, deckSize = 36, mode = 'podkidnoy' }) {
     this.rnd = rnd; this.now = now;
+    this.deckSize = DECKS[deckSize] ? deckSize : 36;
+    this.mode = MODES.includes(mode) ? mode : 'podkidnoy';
     let deck = [];
-    for (let s = 0; s < 4; s++) for (let r = 6; r <= 14; r++) deck.push({ s, r });
+    for (let s = 0; s < 4; s++) for (let r = DECKS[this.deckSize]; r <= 14; r++) deck.push({ s, r });
     deck = shuffle(deck, rnd);
     this.players = players.map((p) => ({ id: p.id, name: p.name, isBot: !!p.isBot, vip: !!p.vip, level: p.level || 'normal', skin: p.skin || 'classic',
       hand: [], out: false, place: 0, timeouts: 0, auto: false, connected: true, passed: false }));
@@ -117,6 +123,31 @@ export class DurakGame {
     for (const p of this.players) p.passed = false;
     this.emit({ k: 'take', p: pi });
     this.deadline = this.now() + TAKE_MS;
+    return { ok: true };
+  }
+
+  // Perevodnoy: himoyachi hali hech narsani urmagan bo'lsa, xuddi shu qiymatli karta tashlab hujumni keyingi o'yinchiga o'tkazadi
+  canTransfer(pi, c) {
+    if (this.mode !== 'perevodnoy' || this.phase !== 'attack' || pi !== this.defender || this.taking) return false;
+    if (!this.table.length || this.table.some((t) => t.d) || this.table.some((t) => t.a.r !== c.r)) return false;
+    const nd = this.nextActive(pi);
+    if (nd === pi) return false;
+    const cnt = this.table.length + 1;
+    return cnt <= 6 && this.players[nd].hand.length >= cnt;
+  }
+  transfer(pi, card) {
+    const c = this.players[pi].hand.find((x) => x.s === card?.s && x.r === card?.r);
+    if (!c) return { err: 'dk_card' };
+    if (!this.canTransfer(pi, c)) return { err: 'dk_cant' };
+    this.takeCard(pi, c);
+    this.table.push({ a: c, d: null, by: pi });
+    const nd = this.nextActive(pi);
+    this.attacker = pi;
+    this.defender = nd;
+    this.limit = Math.min(6, this.table.length + this.players[nd].hand.length - this.table.length);
+    for (const p of this.players) p.passed = false;
+    this.emit({ k: 'transfer', p: pi, to: nd, c });
+    this.deadline = this.now() + TURN_MS;
     return { ok: true };
   }
 
@@ -238,6 +269,9 @@ export class DurakGame {
     const lvl = p.level;
     if (pi === this.defender) {
       if (this.taking || !this.unbeaten()) return false;
+      // o'tkazish (kozir bo'lmagan karta bilan) — eng foydali
+      const tr = p.hand.filter((c) => c.s !== this.trump && this.canTransfer(pi, c));
+      if (tr.length && lvl !== 'easy') { this.transfer(pi, tr[0]); return true; }
       const slot = this.table.findIndex((t) => !t.d);
       const a = this.table[slot].a;
       const options = p.hand.filter((c) => this.beats(c, a)).sort((x, y) => this.val(x) - this.val(y));
@@ -270,7 +304,7 @@ export class DurakGame {
   view(pi) {
     const me = this.players[pi];
     return {
-      phase: this.phase, me: pi, attacker: this.attacker, defender: this.defender, taking: this.taking, limit: this.limit,
+      phase: this.phase, me: pi, mode: this.mode, deckSize: this.deckSize, attacker: this.attacker, defender: this.defender, taking: this.taking, limit: this.limit,
       trump: this.trump, trumpCard: this.deck.length ? this.trumpCard : null, deck: this.deck.length, discard: this.discard,
       table: this.table.map((t) => ({ a: t.a, d: t.d, by: t.by })),
       hand: me.hand, deadline: this.deadline, serverNow: this.now(), waiting: this.waitingFor(),

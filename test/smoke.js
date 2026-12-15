@@ -125,6 +125,14 @@ try {
   assert(c3.last.room.room.status === 'over', 'admin endGame');
   adm.send({ t: 'admin', op: 'ban', id: 'dev_solo', on: true }); await sleep(300);
   assert(c3.msgs.some((m) => m.t === 'error' && m.code === 'banned'), 'ban');
+  b.send({ t: 'top', game: 'durak' }); await sleep(200);
+  assert(b.last.top.game === 'durak' && Array.isArray(b.last.top.list), 'durak reytingi');
+  b.send({ t: 'setScene', game: 'durak', id: 'aurora' }); await sleep(200);
+  assert(b.last.me.me.scenes.durak === 'aurora', 'xona ko\'rinishi');
+  a.send({ t: 'setScene', game: 'sea', id: 'newyear' }); await sleep(200);
+  assert(a.msgs.some((m) => m.t === 'error' && m.code === 'need_vip'), 'premium ko\'rinish faqat VIP');
+  b.send({ t: 'setScene', game: 'sea', id: 'newyear' }); await sleep(200);
+  assert(b.last.me.me.scenes.sea === 'newyear', 'VIP premium ko\'rinish');
   b.send({ t: 'top', by: 'weekly' }); await sleep(200);
   assert(b.last.top.by === 'weekly' && b.last.top.list.length >= 1, 'weekly top');
   // reklama havolasi

@@ -1,7 +1,21 @@
 // Xonalar, tezkor o'yin navbati, botlar, mukofotlar, vazifalar, admin — WebSocket orqali boshqariladi
 import { Game } from './engine.js';
 import { SeaHub, seaProfile } from './seahub.js';
-import { DurakHub, durakProfile, DK_BACKS, DK_TABLES } from './durakhub.js';
+import { DurakHub, durakProfile, DK_BACKS, DK_TABLES, DK_FACES, STAKES } from './durakhub.js';
+
+// Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
+export const SCENES = [{ id: 'classic', tier: 'std' }, { id: 'slate', tier: 'std' }, { id: 'aurora', tier: 'med' }, { id: 'sunset', tier: 'med' }, { id: 'snow', tier: 'vip' }, { id: 'newyear', tier: 'vip' }];
+const SCENE_GAMES = ['tycoon', 'sea', 'durak'];
+function scenesOf(u, vip) {
+  const m = (u.meta || {}).scenes || {};
+  const out = {};
+  for (const g of SCENE_GAMES) {
+    let id = m[g] || (vip ? 'newyear' : 'classic');
+    if (SCENES.find((x) => x.id === id)?.tier === 'vip' && !vip) id = 'classic';
+    out[g] = id;
+  }
+  return out;
+}
 import { SEA_SKINS, SEA_ITEMS } from './sea.js';
 import { STAR_PACKS } from './telegram.js';
 import { MAPS, BOARD, publicMaps } from './maps.js';
@@ -71,6 +85,7 @@ export class Hub {
       refs: (u.stats || {}).refs || 0,
       sea: seaProfile(u, vip),
       durak: durakProfile(u, vip),
+      scenes: scenesOf(u, vip),
     };
   }
 
@@ -92,7 +107,7 @@ export class Hub {
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
-      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES }, packs: STAR_PACKS,
+      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, scenes: SCENES, packs: STAR_PACKS,
     });
     if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
     this.sendMe(user.id);
@@ -211,6 +226,7 @@ export class Hub {
       case 'act': return this.act(id, msg.a, msg.cell, msg.arg);
       case 'react': return this.react(id, msg.e);
       case 'chat': return this.chat(id, msg.text);
+      case 'chatHist': { const cr = this.chatRoom(id); if (cr) this.sendChatHistory(cr.room, id); return; }
       case 'prepareShare': {
         if (!this.payments?.prepareShare || !/^\d+$/.test(id)) return this.send(id, { t: 'shareFail' });
         try {
@@ -238,10 +254,22 @@ export class Hub {
         return this.send(id, { t: 'gameDetail', game: g });
       }
       case 'top': {
+        if (msg.game === 'sea' || msg.game === 'durak') {
+          const list = (await this.store.topGame(msg.game, 50)).map((r) => ({ ...r, vip: (r.vip_until || 0) > Date.now() }));
+          const myRank = await this.store.rankGame(msg.game, id);
+          return this.send(id, { t: 'top', game: msg.game, by: 'rating', list, myRank });
+        }
         const by = msg.by === 'weekly' ? 'weekly' : 'rating';
         const list = (await this.store.top(50, by, weekKey())).map((r) => ({ ...r, vip: (r.vip_until || 0) > Date.now(), league: leagueOf(r.rating) }));
         const myRank = by === 'rating' ? await this.store.rankOf(id) : null;
-        return this.send(id, { t: 'top', by, list, myRank, week: weekKey() });
+        return this.send(id, { t: 'top', game: 'tycoon', by, list, myRank, week: weekKey() });
+      }
+      case 'setScene': {
+        const sc = SCENES.find((x) => x.id === msg.id);
+        if (!sc || !SCENE_GAMES.includes(msg.game)) return;
+        if (sc.tier === 'vip' && !this.isVip(u)) return this.err(id, 'need_vip');
+        await this.setUser(id, { meta: { ...(u.meta || {}), scenes: { ...((u.meta || {}).scenes || {}), [msg.game]: sc.id } } });
+        return this.sendMe(id);
       }
       case 'setLang': if (['uz', 'ru', 'en', 'kk', 'ky', 'tg'].includes(msg.lang)) await this.setUser(id, { lang: msg.lang }); return this.sendMe(id);
       case 'buyItem': return this.buyItem(id, msg.kind, msg.id);
@@ -664,8 +692,19 @@ export class Hub {
     return [...ids].filter((x) => this.userRoom.get(x) === room.code);
   }
 
+  // Chat har uchala o'yinda: Tycoon, Dengiz Jangi, Durak xonalari
+  chatRoom(id) {
+    const tr = this.rooms.get(this.userRoom.get(id));
+    if (tr) return { room: tr, members: () => this.chatMembers(tr) };
+    for (const h of [this.sea, this.durak]) {
+      const r = h.roomOf(id);
+      if (r) return { room: r, members: () => r.players.filter((p) => !p.isBot && h.userRoom.get(p.id) === r.code).map((p) => p.id) };
+    }
+    return null;
+  }
   chat(id, text) {
-    const room = this.rooms.get(this.userRoom.get(id));
+    const cr = this.chatRoom(id);
+    const room = cr?.room;
     const u = this.clients.get(id)?.user;
     if (!room || !u) return;
     const clean = String(text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -683,7 +722,7 @@ export class Hub {
     room.chat ||= [];
     room.chat.push(msg);
     if (room.chat.length > 60) room.chat.shift();
-    for (const m of this.chatMembers(room)) this.send(m, { t: 'chat', msg });
+    for (const m of cr.members()) this.send(m, { t: 'chat', msg, code: room.code });
   }
 
   sendChatHistory(room, id) {

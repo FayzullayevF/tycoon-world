@@ -84,6 +84,32 @@ const FLAGS = {
   tj: '<rect width="16" height="16" fill="#fff"/><rect width="16" height="4.8" fill="#CC0000"/><rect y="11.2" width="16" height="4.8" fill="#006600"/><path d="M6.2 9.2h3.6l-.45-1.5-1.35.8-1.35-.8z" fill="#F8C300"/><circle cx="6" cy="6.6" r=".35" fill="#F8C300"/><circle cx="7.3" cy="6" r=".35" fill="#F8C300"/><circle cx="8.7" cy="6" r=".35" fill="#F8C300"/><circle cx="10" cy="6.6" r=".35" fill="#F8C300"/>',
 };
 const flagSvg = (id, size = 22) => `<span class="flagc" style="--fs:${size}px"><svg viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="geometricPrecision" aria-hidden="true">${FLAGS[id] || ''}</svg></span>`;
+// ---------- xona ko'rinishlari (mavsumiy) ----------
+const SCENE_IDS = ['classic', 'slate', 'aurora', 'sunset', 'snow', 'newyear'];
+const SCENE_TIER = { classic: 'std', slate: 'std', aurora: 'med', sunset: 'med', snow: 'vip', newyear: 'vip' };
+function sceneFx(id) {
+  if (id === 'snow' || id === 'newyear') {
+    const bulbs = id === 'newyear' ? `<div class="garland">${Array.from({ length: 14 }, (_, i) => `<i style="--d:${(i % 4) * 0.35}s"></i>`).join('')}</div>
+      <svg class="xtree" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 2l8 12h-4l9 12h-5l10 14H2l10-14H7l9-12h-4z" fill="#1F7A3E"/><rect x="17" y="40" width="6" height="8" fill="#6B3A12"/><circle cx="20" cy="3" r="2.5" fill="#F5C542"/><circle cx="15" cy="20" r="1.6" fill="#E5484D"/><circle cx="25" cy="26" r="1.6" fill="#4FB3E8"/><circle cx="13" cy="33" r="1.6" fill="#F5C542"/><circle cx="27" cy="35" r="1.6" fill="#E5484D"/></svg>` : '';
+    return `<div class="scenefx fx-${id}" data-keep aria-hidden="true"><i class="snow s1"></i><i class="snow s2"></i>${bulbs}</div>`;
+  }
+  if (id === 'aurora') return `<div class="scenefx fx-aurora" data-keep aria-hidden="true"><i class="aur"></i></div>`;
+  return '';
+}
+function openLook(game) { S.look = game; S.sheet = null; render(); }
+function lookSheet() {
+  const game = S.look;
+  const cur = S.me.scenes?.[game] || 'classic';
+  const tiers = [['std', t('tierStd')], ['med', t('tierMed')], ['vip', '👑 ' + t('tierVip')]];
+  const faces = game === 'durak' ? `<b style="font-size:15px;margin-top:4px">${Dk.dkT('face')}</b>
+    <div class="faces">${['classic', 'elegant', 'frost'].map((f) => `<button class="facebtn ${(S.me.durak?.face || 'classic') === f ? 'on' : ''}" data-act="setFace" data-id="${f}">${Dk.faceSample(f)}<span>${Dk.dkT('faceN.' + f)}</span>${f === 'frost' ? '<span class="badge-vip">VIP</span>' : ''}</button>`).join('')}</div>` : '';
+  return `<div data-k="look${game}" class="overlay" data-overlay="look"><div class="sheet"><div class="grab"></div>
+    <b style="font-size:17px">🎨 ${t('look')}</b><div class="muted" style="font-size:12px">${t('lookSub')}</div>
+    ${tiers.map(([tier, label]) => `<div class="tierh">${label}</div><div class="scenes">${SCENE_IDS.filter((id) => SCENE_TIER[id] === tier).map((id) => `<button class="scenebtn ${cur === id ? 'on' : ''}" data-act="setScene" data-game="${game}" data-id="${id}"><span class="sprev g-${game} scene-${id}">${sceneFx(id).replace(' data-keep', '')}</span><b>${t('sceneN.' + id)}</b>${tier === 'vip' && !S.me.vip ? '<span class="lock">🔒</span>' : ''}</button>`).join('')}</div>`).join('')}
+    ${faces}
+    <button class="btn" data-overlay-close="1" data-act="lookClose">${t('close')}</button></div></div>`;
+}
+
 function langBtn() {
   const cur = LANGS.find((l) => l.id === getLang()) || LANGS[0];
   return `<button class="langbtn" data-act="langOpen" aria-label="${t('language')}">${flagSvg(cur.flag)}<b>${cur.id.toUpperCase()}</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
@@ -168,7 +194,7 @@ function onMsg(m) {
       break;
     case 'game': return onGame(m.state, m.events || []);
     case 'queue': S.queue = m.on; break;
-    case 'top': if (m.by === S.topBy) { S.top = m.list; S.myRank = m.myRank; } break;
+    case 'top': if ((m.game || 'tycoon') === (S.topGame || 'tycoon') && (m.game !== 'tycoon' || m.by === S.topBy)) { S.top = m.list; S.myRank = m.myRank; } break;
     case 'reward': toast(`+${m.n} 💎`); notify(); if (S.modal?.type === 'daily') S.modal = null; break;
     case 'badges': S.modal = { type: 'badges', ids: m.ids, n: m.n }; notify(); break;
     case 'toast': toast(m.key ? t('toastKeys.' + m.key, m) : esc(m.text)); return;
@@ -180,7 +206,7 @@ function onMsg(m) {
       else window.open(m.link, '_blank');
       return;
     case 'react': return showBubble(m.p, m.e);
-    case 'chatHistory': if (m.code === S.room?.code) { S.chat.code = m.code; S.chat.list = m.list || []; renderChatList(); updateChatFab(); } return;
+    case 'chatHistory': if (m.code === S.room?.code || m.code === S.chat.code) { S.chat.code = m.code; S.chat.list = m.list || []; renderChatList(); updateChatFab(); } return;
     case 'chat': return onChat(m.msg);
     case 'shareReady': {
       const p = S.sharePending; S.sharePending = null;
@@ -500,6 +526,13 @@ function showBubble(p, e, isText = false) {
 }
 
 // ---------------- chat ----------------
+// Sea / Durak xonalari uchun chatni xonaga bog'lash
+function syncChat(code) {
+  if (code === S.chat.code) return;
+  S.chat = { code, list: [], open: false, unread: 0 };
+  chatClose();
+  if (code) send({ t: 'chatHist' });
+}
 const chatTime = (ts) => { const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 let chatEl = null;
 function chatPanel() {
@@ -577,7 +610,7 @@ function onChat(msg) {
     S.chat.unread++;
     notify('success');
   }
-  if (S.game) {
+  if (S.game && S.room) {
     const pi = S.game.players.findIndex((p) => p.id === msg.id);
     if (pi >= 0 && !S.chat.open) showBubble(pi, msg.text.length > 40 ? msg.text.slice(0, 38) + '…' : msg.text, true);
   }
@@ -846,7 +879,8 @@ function gameView() {
     </div>`).join('');
   let cells = '';
   for (let i = 0; i < 24; i++) cells += cellHtml(i, g, map);
-  return `<div class="screen" style="padding-bottom:0">
+  const scene = S.me?.scenes?.tycoon || 'classic';
+  return `<div class="screen scene-${scene} g-tycoon" style="padding-bottom:0">${sceneFx(scene)}
     <div class="top-bar" style="padding-top:10px">
       <div class="grow gpin-slot" data-keep>${S.pin ? '' : `<div class="gtitle">${esc(mapName(map))} · ${esc(S.room?.code || '')}</div>`}</div>
       <div class="pill" style="font-size:13px;padding:6px 10px">${ICON.clock}<span id="gclock">--:--</span></div>
@@ -1114,7 +1148,7 @@ function reactSheet() {
 function menuSheet() {
   const item = (act, icon, label, extra = '') => `<button class="mitem" data-act="${act}" ${extra}><span>${icon}</span>${label}</button>`;
   return `<div data-k="menu" class="overlay" data-overlay="close"><div class="sheet"><div class="grab"></div>
-    ${item('assets', '🏠', t('myProps'))}${item('tradeOpen', '🤝', t('trade'))}${item('historyOpen', '📜', t('history'))}${item('guideOpen', '📘', t('howTo'))}${item('react', '😊', t('reaction'))}
+    ${item('assets', '🏠', t('myProps'))}${item('tradeOpen', '🤝', t('trade'))}${item('lookOpen', '🎨', t('look'), 'data-game="tycoon"')}${item('historyOpen', '📜', t('history'))}${item('guideOpen', '📘', t('howTo'))}${item('react', '😊', t('reaction'))}
     ${item('resign', '🏳️', t('resign'), 'style="color:#FF7A7E"')}
     <button class="btn" data-act="closeSheet">${t('close')}</button></div></div>`;
 }
@@ -1279,6 +1313,8 @@ function settingsView() {
     <div class="pad chips">${langs.map(([k, l]) => `<button class="chip ${getLang() === k ? 'on' : ''}" data-lang="${k}">${l}</button>`).join('')}</div>
     <div class="pad set-sec">${t('haptics')}</div>
     <div class="pad chips"><button class="chip ${me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="1">${t('on')}</button><button class="chip ${!me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="0">${t('off')}</button></div>
+    <div class="pad set-sec">🎨 ${t('look')}</div>
+    <div class="pad chips"><button class="chip" data-act="lookOpen" data-game="tycoon">🏙 Tycoon</button><button class="chip" data-act="lookOpen" data-game="durak">🃏 ${Dk.dkT('name')}</button><button class="chip" data-act="lookOpen" data-game="sea">⚓ ${Sea.seaT('sea')}</button></div>
     <div class="pad set-sec">🔊 ${t('sound')}</div>
     <div class="pad chips"><button class="chip ${me.sound !== false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="1">${t('on')}</button><button class="chip ${me.sound === false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="0">${t('off')}</button></div>
     <div class="pad set-sec">${t('sfxPack')}</div>
@@ -1296,18 +1332,26 @@ const leagueChip = (id, small) => `<span class="lchip ${small ? 'sm' : ''}" styl
 
 function topView() {
   const list = S.top;
-  const weekly = S.topBy === 'weekly';
+  const game = S.topGame || 'tycoon';
+  const weekly = game === 'tycoon' && S.topBy === 'weekly';
   const [a, b, c] = S.weeklyPrizes;
-  return `<div class="screen">
-    <div class="pad" style="padding-top:18px"><h1 class="h1" style="font-size:22px">${t('top')}</h1></div>
-    <div class="pad chips" style="margin-top:12px"><button class="chip ${!weekly ? 'on' : ''}" data-act="topBy" data-by="rating">${t('overall')}</button><button class="chip ${weekly ? 'on' : ''}" data-act="topBy" data-by="weekly">${t('weeklyTab')}</button></div>
-    <div class="pad muted" style="font-size:12px;margin-top:8px">${weekly ? t('weeklyHint', { a, b, c }) + ` · ${t('weeklyTab')}: <b style="color:var(--text)">${S.me.weekly} ${t('pts')}</b>` : S.myRank ? t('yourRank', { n: S.myRank }) + ' · ' + leagueChip(S.me.league, true) : ''}</div>
-    <div class="pad col" style="gap:8px;margin-top:10px">
-      ${!list ? '<div class="spinner" style="align-self:center;margin-top:30px"></div>' : list.length === 0 ? '<div class="muted" style="text-align:center;padding:30px">—</div>' : list.map((u, i) => `<div class="top-row ${u.id === S.me.id ? 'me' : ''}">
-        <span class="pos" style="${i < 3 ? 'color:var(--gold)' : ''}">${i + 1}</span>${avatar(u, 36)}
+  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')]];
+  const mine = game === 'tycoon' ? null : game === 'durak' ? S.me.durak : S.me.sea;
+  const row = (u, i) => {
+    const val = game === 'tycoon' ? (weekly ? u.weekly : u.rating) : u.grating;
+    const sub = game === 'tycoon' ? `${leagueChip(u.league, true)} ${t('wins')}: ${u.wins}` : t('gamesW', { w: u.gwins, g: u.ggames });
+    return `<div class="top-row ${u.id === S.me.id ? 'me' : ''}">
+        <span class="pos" style="${i < 3 ? 'color:var(--gold)' : ''}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>${avatar(u, 36)}
         <div class="grow"><div style="font-weight:800;font-size:14px">${esc(u.name)} ${u.vip ? '<span class="badge-vip">VIP</span>' : ''}</div>
-        <div class="muted" style="font-size:12px">${leagueChip(u.league, true)} ${t('wins')}: ${u.wins}</div></div>
-        <b>${weekly ? u.weekly : u.rating}</b></div>`).join('')}
+        <div class="muted" style="font-size:12px">${sub}</div></div><b>${val}</b></div>`;
+  };
+  return `<div class="screen">
+    <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('top')}</h1>${langBtn()}</div>
+    <div class="pad gtabs">${games.map(([g, l]) => `<button class="gtab ${game === g ? 'on' : ''}" data-act="topGame" data-tg="${g}">${l}</button>`).join('')}</div>
+    ${game === 'tycoon' ? `<div class="pad chips" style="margin-top:10px"><button class="chip ${!weekly ? 'on' : ''}" data-act="topBy" data-by="rating">${t('overall')}</button><button class="chip ${weekly ? 'on' : ''}" data-act="topBy" data-by="weekly">${t('weeklyTab')}</button></div>` : ''}
+    <div class="pad muted" style="font-size:12px;margin-top:8px">${game !== 'tycoon' ? `${t('rating')}: <b style="color:var(--text)">${mine?.rating ?? 1000}</b>${S.myRank ? ' · ' + t('yourRank', { n: S.myRank }) : ''}` : weekly ? t('weeklyHint', { a, b, c }) + ` · ${t('weeklyTab')}: <b style="color:var(--text)">${S.me.weekly} ${t('pts')}</b>` : S.myRank ? t('yourRank', { n: S.myRank }) + ' · ' + leagueChip(S.me.league, true) : ''}</div>
+    <div class="pad col" style="gap:8px;margin-top:10px">
+      ${!list ? '<div class="spinner" style="align-self:center;margin-top:30px"></div>' : list.length === 0 ? `<div class="muted" style="text-align:center;padding:30px">${t('noRated')}</div>` : list.map(row).join('')}
     </div><div style="flex:1;min-height:16px"></div>
   </div>${nav('top')}`;
 }
@@ -1681,9 +1725,10 @@ function render() {
     if (S.queue && !S.room) html += queueOverlay();
     if (S.modal && !(inGame && S.modal.type === 'daily')) html += modalHtml();
     if (S.langOpen && !inGame) html += langMenu();
+    if (S.look) html += lookSheet();
   }
   if (!S.conn && S.everConnected) html += `<div class="conn">${t('reconnect')}</div>`;
-  if (S.chat.open && (!S.room || (S.room.status === 'over' && S.game?.phase === 'over'))) chatClose();
+  if (S.chat.open && !S.chat.code) chatClose();
   const scrollY = window.scrollY;
   // Ekranni qayta chizmaymiz — faqat o'zgargan joylar yangilanadi (morph.js)
   morph($app, html);
@@ -1778,6 +1823,7 @@ $app.addEventListener('click', (ev) => {
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
+    if (d.overlay === 'look') { S.look = null; render(); }
     if (d.overlay === 'auHide') { S.auHide = S.game?.auction?.cell ?? null; render(); }
     if (d.overlay === 'tradeHide') { S.tradeHide = S.game?.trade?.id ?? null; render(); }
     return;
@@ -1793,7 +1839,7 @@ $app.addEventListener('click', (ev) => {
     if (d.g === 'buy' || d.g === 'skip') S.sheet = null;
     return;
   }
-  if (d.nav) { S.screen = d.nav; S.sheet = null; if (d.nav === 'top') { S.top = null; send({ t: 'top', by: S.topBy }); } return render(); }
+  if (d.nav) { S.screen = d.nav; S.sheet = null; if (d.nav === 'top') { S.top = null; send({ t: 'top', game: S.topGame || 'tycoon', by: S.topBy }); } return render(); }
   if (d.go) { S.screen = d.go; return render(); }
   if (d.map) {
     const m = mapById(d.map);
@@ -1835,6 +1881,18 @@ $app.addEventListener('click', (ev) => {
     case 'react': S.sheet = { type: 'react' }; return render();
     case 'closeSheet': S.sheet = null; return render();
     case 'langOpen': S.langOpen = !S.langOpen; return render();
+    case 'lookClose': S.look = null; return render();
+    case 'lookOpen': return openLook(d.game);
+    case 'setScene': {
+      if (SCENE_TIER[d.id] === 'vip' && !S.me.vip) { S.look = null; S.modal = { type: 'premiumPreview' }; return render(); }
+      S.me = { ...S.me, scenes: { ...(S.me.scenes || {}), [d.game]: d.id } };
+      haptic(); send({ t: 'setScene', game: d.game, id: d.id }); return render();
+    }
+    case 'setFace': {
+      if (d.id === 'frost' && !S.me.vip) { S.look = null; S.modal = { type: 'premiumPreview' }; return render(); }
+      S.me = { ...S.me, durak: { ...(S.me.durak || {}), face: d.id } };
+      haptic(); send({ t: 'dkUse', kind: 'face', id: d.id }); return render();
+    }
     case 'langClose': S.langOpen = false; return render();
     case 'setMinutes': haptic(); return send({ t: 'setMinutes', m: Number(d.m) });
     case 'offerBuy': {
@@ -1887,6 +1945,7 @@ $app.addEventListener('click', (ev) => {
       return shareRich('invite', '', shareLink(`ref_${S.me.id}`), t('inviteText'));
     }
     case 'topBy': S.topBy = d.by; S.top = null; send({ t: 'top', by: d.by }); return render();
+    case 'topGame': S.topGame = d.tg; S.top = null; send({ t: 'top', game: d.tg, by: S.topBy }); return render();
     case 'board':
       if (!S.me.vip && d.board === 'premium') { S.modal = { type: 'premiumPreview' }; return render(); }
       return send({ t: 'setItem', kind: 'theme', id: d.board === 'premium' ? 'gold' : 'classic' });
@@ -2018,8 +2077,9 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
-  Dk.init({ S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn });
-  Sea.init({ S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn });
+  const ctx = { S, send, render, t, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook };
+  Dk.init(ctx);
+  Sea.init(ctx);
   if (tg) {
     try {
       tg.ready(); tg.expand();
