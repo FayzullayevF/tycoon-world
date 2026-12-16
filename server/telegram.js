@@ -100,16 +100,28 @@ const TEXT = {
 // Bot profilidagi matnlar ("Bu bot nima qila oladi?" va qisqa tavsif)
 const ABOUT = {
   uz: {
-    desc: "🎲 Tycoon World — do'stlar bilan biznes o'yini!\n\n🏙 Mashhur joylarni sotib oling: Registon, Qizil maydon, Burj Khalifa va boshqalar\n💰 Ijara yig'ing, uy va mehmonxona quring\n🔥 Raqiblarni bankrot qiling va reytingda 1-o'ringa chiqing\n🎁 Kunlik bonus, omad g'ildiragi, vazifalar va nishonlar\n👑 VIP: premium stol, 13 ta xarita, eksklyuziv figuralar\n\n👇 START tugmasini bosing va o'ynang!",
-    short: "🎲 Shaharlarni sotib ol, ijara yig', do'stlarni bankrot qil! 13 xarita, kunlik bonuslar.",
+    desc: "🎲 Tycoon World — 3 ta o'yin bitta ilovada!\n\n🏙 Tycoon World: Registon, Burj Khalifa kabi joylarni sotib ol, ijara yig', raqiblarni bankrot qil\n🃏 Durak: 3D stol, 2–6 o'yinchi, podkidnoy va perevodnoy\n⚓ Dengiz Jangi+: bomba, radar va torpeda bilan\n\n👥 Do'stlar bilan yoki botlarga qarshi\n🏆 Har bir o'yinda alohida reyting\n🎁 Kunlik bonus va omad g'ildiragi\n👑 Bitta VIP — hamma o'yinda\n\n👇 START ni bosing!",
+    short: "🎲 3 o'yin bitta joyda: Tycoon World, Durak va Dengiz Jangi+. Do'stlar bilan o'ynang!",
   },
   ru: {
-    desc: '🎲 Tycoon World — бизнес-игра с друзьями!\n\n🏙 Скупайте знаменитые места: Регистан, Красная площадь, Бурдж-Халифа и другие\n💰 Собирайте аренду, стройте дома и отели\n🔥 Разоряйте соперников и поднимайтесь на 1-е место в рейтинге\n🎁 Ежедневный бонус, колесо удачи, задания и значки\n👑 VIP: премиум-стол, 13 карт, эксклюзивные фишки\n\n👇 Нажмите СТАРТ и играйте!',
-    short: '🎲 Покупай города, собирай аренду, разоряй друзей! 13 карт, ежедневные бонусы.',
+    desc: "🎲 Tycoon World — 3 игры в одном приложении!\n\n🏙 Tycoon World: покупай Регистан, Бурдж-Халифу, собирай аренду и разоряй соперников\n🃏 Дурак: 3D стол, 2–6 игроков, подкидной и переводной\n⚓ Морской бой+: с бомбами, радаром и торпедами\n\n👥 С друзьями или против ботов\n🏆 Отдельный рейтинг в каждой игре\n🎁 Ежедневный бонус и колесо удачи\n👑 Один VIP — во всех играх\n\n👇 Нажмите СТАРТ!",
+    short: "🎲 3 игры в одном: Tycoon World, Дурак и Морской бой+. Играйте с друзьями!",
   },
   en: {
-    desc: '🎲 Tycoon World — a business board game with friends!\n\n🏙 Buy famous landmarks: Registan, Red Square, Burj Khalifa and more\n💰 Collect rent, build houses and hotels\n🔥 Bankrupt your rivals and climb to #1 on the leaderboard\n🎁 Daily bonus, lucky wheel, quests and badges\n👑 VIP: premium board, 13 maps, exclusive pieces\n\n👇 Tap START and play!',
-    short: '🎲 Buy cities, collect rent, bankrupt your friends! 13 maps, daily bonuses.',
+    desc: "🎲 Tycoon World — 3 games in one app!\n\n🏙 Tycoon World: buy Registan and Burj Khalifa, collect rent, bankrupt your rivals\n🃏 Durak: 3D table, 2–6 players, classic and passing modes\n⚓ Sea Battle+: with bombs, radar and torpedoes\n\n👥 Play with friends or against bots\n🏆 A separate leaderboard for each game\n🎁 Daily bonus and lucky wheel\n👑 One VIP — every game\n\n👇 Tap START!",
+    short: "🎲 3 games in one: Tycoon World, Durak and Sea Battle+. Play with friends!",
+  },
+  kk: {
+    desc: "🎲 Tycoon World — бір қосымшада 3 ойын!\n\n🏙 Tycoon World: Регистан, Бурдж-Халифаны сатып ал, жалдау ақысын жина, қарсыластарды банкрот қыл\n🃏 Дурак: 3D үстел, 2–6 ойыншы, подкидной және переводной\n⚓ Теңіз шайқасы+: бомба, радар және торпедамен\n\n👥 Достармен немесе боттарға қарсы\n🏆 Әр ойында жеке рейтинг\n🎁 Күнделікті бонус және сәттілік дөңгелегі\n👑 Бір VIP — барлық ойында\n\n👇 START басыңыз!",
+    short: "🎲 Бір жерде 3 ойын: Tycoon World, Дурак және Теңіз шайқасы+. Достармен ойнаңыз!",
+  },
+  ky: {
+    desc: "🎲 Tycoon World — бир тиркемеде 3 оюн!\n\n🏙 Tycoon World: Регистан, Бурж-Халифаны сатып ал, ижара чогулт, атаандаштарды банкрот кыл\n🃏 Дурак: 3D стол, 2–6 оюнчу, подкидной жана переводной\n⚓ Деңиз салгылашы+: бомба, радар жана торпеда менен\n\n👥 Достор менен же ботторго каршы\n🏆 Ар бир оюнда өзүнчө рейтинг\n🎁 Күнүмдүк бонус жана ийгилик дөңгөлөгү\n👑 Бир VIP — бардык оюнда\n\n👇 START басыңыз!",
+    short: "🎲 Бир жерде 3 оюн: Tycoon World, Дурак жана Деңиз салгылашы+. Достор менен ойноңуз!",
+  },
+  tg: {
+    desc: "🎲 Tycoon World — 3 бозӣ дар як барнома!\n\n🏙 Tycoon World: Регистон, Бурҷ-Халифаро харед, иҷора ҷамъ кунед, рақибонро муфлис созед\n🃏 Дурак: мизи 3D, 2–6 бозингар, подкидной ва переводной\n⚓ Ҷанги баҳрӣ+: бо бомба, радар ва торпеда\n\n👥 Бо дӯстон ё зидди ботҳо\n🏆 Рейтинги алоҳида дар ҳар бозӣ\n🎁 Бонуси ҳаррӯза ва чархи бахт\n👑 Як VIP — дар ҳамаи бозиҳо\n\n👇 START-ро пахш кунед!",
+    short: "🎲 3 бозӣ дар як ҷо: Tycoon World, Дурак ва Ҷанги баҳрӣ+. Бо дӯстон бозӣ кунед!",
   },
 };
 
