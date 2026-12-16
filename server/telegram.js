@@ -128,16 +128,17 @@ const ABOUT = {
 const CHANNEL = (process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '');
 
 // /start xabari — 3 tilda (rasm ostidagi matn 1024 belgidan oshmasligi kerak)
-const WELCOME = `🎲 <b>TYCOON WORLD</b>
-
-🇺🇿 <b>Xush kelibsiz!</b> Kubik tashlang, Registon va Tashkent City kabi joylarni sotib oling, uy quring va ijara yig'ing. Raqiblarni bankrot qiling yoki 20 daqiqada eng boy bo'ling!
-
-🇷🇺 <b>Добро пожаловать!</b> Бросайте кубики, покупайте Регистан и Москва-Сити, стройте дома и собирайте аренду. Разорите соперников или станьте богаче всех за 20 минут!
-
-🇬🇧 <b>Welcome!</b> Roll the dice, buy landmarks like Registan and Burj Khalifa, build houses and collect rent. Bankrupt your rivals or be the richest in 20 minutes!
-
-📖 Qoidalar · Правила · Rules: @${(process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '')}
-👥 Guruhda · В группе · In groups: /game`;
+const WELCOME_PARTS = {
+  uz: "🇺🇿 <b>Xush kelibsiz!</b> Bitta ilovada 3 ta o'yin: 🏙 <b>Tycoon World</b> — joylarni sotib oling va ijara yig'ing, 🃏 <b>Durak</b> — 3D stolda 2–6 kishi, ⚓ <b>Dengiz Jangi+</b> — bomba va radar bilan. Do'stlar bilan yoki botlarga qarshi o'ynang!",
+  ru: "🇷🇺 <b>Добро пожаловать!</b> 3 игры в одном приложении: 🏙 <b>Tycoon World</b> — покупайте места и собирайте аренду, 🃏 <b>Дурак</b> — 3D стол на 2–6 игроков, ⚓ <b>Морской бой+</b> — с бомбами и радаром. Играйте с друзьями или против ботов!",
+  en: "🇬🇧 <b>Welcome!</b> 3 games in one app: 🏙 <b>Tycoon World</b> — buy landmarks and collect rent, 🃏 <b>Durak</b> — a 3D card table for 2–6 players, ⚓ <b>Sea Battle+</b> — with bombs and radar. Play with friends or against bots!",
+};
+// Foydalanuvchi tili birinchi; boshqa tillar uchun ingliz tili birinchi
+function welcomeText(langCode) {
+  const l = String(langCode || '').slice(0, 2);
+  const order = l === 'uz' ? ['uz', 'ru', 'en'] : ['ru', 'kk', 'ky', 'tg', 'be', 'uk'].includes(l) ? ['ru', 'uz', 'en'] : ['en', 'ru', 'uz'];
+  return `🎲 <b>TYCOON WORLD</b>\n\n${order.map((k) => WELCOME_PARTS[k]).join('\n\n')}\n\n📖 Rules · Qoidalar · Правила: @${CHANNEL}\n👥 In groups · Guruhda · В группе: /game`;
+}
 const GAME_HINT = "guruhda yozing · пишите в группе · use it in a group";
 const GROUP_WELCOME = `🎲 <b>Tycoon World</b> guruhga qo'shildi! · добавлен в группу! · joined the group!
 
@@ -321,7 +322,7 @@ export class TelegramBot {
     const ref = /^ref_\d+$/.test(arg) ? arg : null;
     const url = this.webAppUrl ? this.webAppUrl + (valid ? `/?code=${code}` : ref ? `/?ref=${ref}` : '') : null;
     const L = this.links('');
-    const caption = WELCOME + (valid ? `\n\n🔑 <b>${code}</b> — 🎮 Play` : '') + (fromGameCmd ? `\n\n👥 /game — ${GAME_HINT}` : '');
+    const caption = welcomeText(m.from?.language_code) + (valid ? `\n\n🔑 <b>${code}</b> — 🎮 Play` : '') + (fromGameCmd ? `\n\n👥 /game — ${GAME_HINT}` : '');
     const kb = [];
     if (url) kb.push([{ text: '🎮 O\'ynash · Играть · Play', web_app: { url } }]);
     kb.push([{ text: '📖 Qoidalar · Правила · Rules', url: L.channel }]);

@@ -990,3 +990,4 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .faceitem .fsample .dc{--cw:40px}
 .prow .ain.pin{width:76px}
 .vipall.inline{max-height:none}.vipall.inline .vsecs{overflow:visible}
+.legal button{background:none;border:0;color:var(--muted,#9C98BF);font-size:12px;text-decoration:underline;padding:4px}

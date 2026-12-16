@@ -1344,6 +1344,7 @@ function settingsView() {
     <div class="pad"><div class="card" style="padding:14px">
       <div class="colors">${S.colors.slice(0, 4).map((c, i) => `<button class="${me.color === i ? 'on' : ''}" style="background:${c};${me.vip ? '' : 'opacity:.35'}" data-color="${i}" aria-label="color ${i + 1}"></button>`).join('')}</div>
       <div class="muted" style="font-size:12px;margin-top:10px">${t('favColorHint')}</div></div></div>
+    <div class="pad row legal" style="gap:16px;justify-content:center;margin-top:18px"><button data-act="openDoc" data-doc="privacy">Privacy Policy</button><button data-act="openDoc" data-doc="terms">Terms of Use</button></div>
     <div style="flex:1;min-height:20px"></div>
   </div>`;
 }
@@ -2028,6 +2029,7 @@ $app.addEventListener('click', (ev) => {
     case 'vipAll': S.modal = { type: 'vipAll', game: d.game || 'tycoon' }; S.sheet = null; return render();
     case 'shopTab': S.shopTab = d.tab; return render();
     case 'shopSub': S.shopSub = d.tab; return render();
+    case 'openDoc': { const u = location.origin + '/' + (d.doc === 'terms' ? 'terms' : 'privacy') + '#' + ({ ru: 'ru', uz: 'uz' }[getLang()] || 'en'); if (tg?.openLink) tg.openLink(u); else window.open(u, '_blank'); return; }
     case 'buyGems': {
       const cu = S.prices?.custom || { min: 100 };
       const n = Math.floor(Number(document.getElementById('gemN')?.value));

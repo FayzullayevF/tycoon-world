@@ -47,6 +47,16 @@ if (BOT_TOKEN) {
 const images = new ImageService(store);
 hub.images = images;
 
+// Telegram Mini Apps Analytics SDK (katalog reytingi uchun) — faqat Render'da TMA_ANALYTICS_TOKEN va TMA_ANALYTICS_APP qo'yilsa yoqiladi
+const ANALYTICS = process.env.TMA_ANALYTICS_TOKEN && process.env.TMA_ANALYTICS_APP
+  ? `<script defer src="https://tganalytics.xyz/index.js" onload='try{window.telegramAnalytics.init(${JSON.stringify({ token: process.env.TMA_ANALYTICS_TOKEN, appName: process.env.TMA_ANALYTICS_APP }).replace(/'/g, '&#39;')})}catch(e){}'></script>\n`
+  : '';
+let INDEX = null;
+function indexHtml() {
+  if (!INDEX || DEV_MODE) INDEX = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8').replace('<script type="module"', ANALYTICS + '<script type="module"');
+  return INDEX;
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/img')) return images.handle(req, res, url).catch(() => { res.writeHead(500); res.end(); });
@@ -55,7 +65,12 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify({ ok: true, ...hub.stats(), db: store.kind, uptime: Math.round(process.uptime()) }));
   }
   let file = decodeURIComponent(url.pathname);
+  if (file === '/privacy' || file === '/terms') file += '.html';
   if (file === '/' || !path.extname(file)) file = '/index.html';
+  if (file === '/index.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    return res.end(indexHtml());
+  }
   const full = path.normalize(path.join(PUBLIC_DIR, file));
   if (!full.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(full, (err, data) => {
