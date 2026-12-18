@@ -12,7 +12,7 @@ export const SETS = {
 };
 const L = {
   uz: {
-    name: 'Animal Match', tag: "Bir xil rasmlarni to'g'ri yoki bitta burilishli chiziq bilan ulang!", play: "▶ O'ynash", cont: '▶ Davom etish', newGame: '🔄 Yangi o\'yin',
+    name: 'Animal Match', tag: "Bir xil rasmlarni ko'pi bilan 2 burilishli chiziq bilan ulang!", play: "▶ O'ynash", cont: '▶ Davom etish', newGame: '🔄 Yangi o\'yin',
     best: 'Rekord', games: "O'yinlar", maxLevel: 'Eng yuqori bosqich', level: 'Bosqich {n}/{m}', hint: 'Maslahat', shuffle: 'Aralashtirish', pause: 'Pauza', paused: 'Pauza', resume: '▶ Davom etish', quit: "O'yinni tugatish",
     levelUp: '{n}-bosqich!', bonus: 'Vaqt bonusi +{n}', noPath: "Bu ikkisini ulab bo'lmaydi", autoShuffle: "🔀 Yurish qolmadi — rasmlar aralashtirildi", overT: 'Vaqt tugadi', wonT: "Barcha bosqichlar o'tildi!", record: '🏆 Yangi rekord!',
     again: '🔁 Yana o\'ynash', toMenu: 'Menyuga', reward: 'Mukofot', score: 'Ochko', reached: 'Bosqich', combo: 'Combo ×{n}',
@@ -23,8 +23,8 @@ const L = {
     skinN: { pink: 'Pushti', mint: 'Yalpiz', wood: "Yog'och", night: 'Tun', gold: 'Oltin', frost: 'Ayoz', royal: 'Qirollik' },
     setN: { animals: 'Hayvonlar', food: 'Ovqatlar', sea: 'Dengiz', garden: "Bog'", fantasy: 'Sehrli olam', xmas: 'Yangi yil' },
     rulesList: [
-      ['👆', 'Juftlik', "Ikkita bir xil rasmni ketma-ket bosing. Ular orasida bo'sh kataklardan to'g'ri chiziq yoki bitta burilishli chiziq o'tsa — ikkalasi o'chadi."],
-      ['🔲', 'Chet', "Chetdagi rasmlar maydon tashqarisidan aylanib ham ulanadi (tashqaridan o'tganda 2 tagacha burilish mumkin)."],
+      ['👆', 'Juftlik', "Ikkita bir xil rasmni ketma-ket bosing. Ular orasida bo'sh kataklardan ko'pi bilan 2 ta burilishli chiziq (3 bo'lak) o'tsa — ikkalasi o'chadi."],
+      ['🔲', 'Chet', "Chiziq maydon tashqarisidan ham o'tishi mumkin — chetdagi rasmlar tashqaridan aylanib ulanadi."],
       ['⏱', 'Vaqt', "Har bosqichga vaqt beriladi. Hamma rasmlarni o'chirsangiz — keyingi bosqich va qolgan vaqt uchun bonus. 7 bosqich."],
       ['⬇️', 'Surilish', "2-bosqichdan boshlab rasmlar o'chganda qolganlari pastga, yuqoriga, chapga yoki o'ngga suriladi."],
       ['💡', 'Yordam', "💡 Maslahat — mos juftlikni ko'rsatadi. 🔀 Aralashtirish — rasmlarni aralashtiradi. Yurish qolmasa — avtomatik aralashadi."],
@@ -32,7 +32,7 @@ const L = {
     ],
   },
   ru: {
-    name: 'Animal Match', tag: 'Соединяйте одинаковые картинки прямой линией или линией с одним поворотом!', play: '▶ Играть', cont: '▶ Продолжить', newGame: '🔄 Новая игра',
+    name: 'Animal Match', tag: 'Соединяйте одинаковые картинки линией максимум с 2 поворотами!', play: '▶ Играть', cont: '▶ Продолжить', newGame: '🔄 Новая игра',
     best: 'Рекорд', games: 'Игры', maxLevel: 'Лучший уровень', level: 'Уровень {n}/{m}', hint: 'Подсказка', shuffle: 'Перемешать', pause: 'Пауза', paused: 'Пауза', resume: '▶ Продолжить', quit: 'Закончить игру',
     levelUp: 'Уровень {n}!', bonus: 'Бонус за время +{n}', noPath: 'Эти две не соединить', autoShuffle: '🔀 Ходов нет — картинки перемешаны', overT: 'Время вышло', wonT: 'Все уровни пройдены!', record: '🏆 Новый рекорд!',
     again: '🔁 Ещё раз', toMenu: 'В меню', reward: 'Награда', score: 'Очки', reached: 'Уровень', combo: 'Комбо ×{n}',
@@ -43,8 +43,8 @@ const L = {
     skinN: { pink: 'Розовые', mint: 'Мята', wood: 'Дерево', night: 'Ночь', gold: 'Золото', frost: 'Мороз', royal: 'Королевские' },
     setN: { animals: 'Животные', food: 'Еда', sea: 'Море', garden: 'Сад', fantasy: 'Волшебный мир', xmas: 'Новый год' },
     rulesList: [
-      ['👆', 'Пара', 'Нажмите две одинаковые картинки. Если между ними по пустым клеткам проходит прямая или линия с одним поворотом — обе исчезают.'],
-      ['🔲', 'Край', 'Картинки у края соединяются и в обход снаружи поля (снаружи можно до 2 поворотов).'],
+      ['👆', 'Пара', 'Нажмите две одинаковые картинки. Если между ними по пустым клеткам проходит линия максимум с 2 поворотами (3 отрезка) — обе исчезают.'],
+      ['🔲', 'Край', 'Линия может проходить и снаружи поля — картинки у края соединяются в обход.'],
       ['⏱', 'Время', 'На каждый уровень дано время. Очистите поле — следующий уровень и бонус за оставшееся время. Всего 7 уровней.'],
       ['⬇️', 'Сдвиг', 'Со 2-го уровня оставшиеся картинки сдвигаются вниз, вверх, влево или вправо.'],
       ['💡', 'Помощь', '💡 Подсказка покажет пару. 🔀 Перемешать — перетасует картинки. Если ходов нет — перемешается само.'],
@@ -52,7 +52,7 @@ const L = {
     ],
   },
   en: {
-    name: 'Animal Match', tag: 'Connect identical pictures with a straight line or a line with one turn!', play: '▶ Play', cont: '▶ Continue', newGame: '🔄 New game',
+    name: 'Animal Match', tag: 'Connect identical pictures with a line of at most 2 turns!', play: '▶ Play', cont: '▶ Continue', newGame: '🔄 New game',
     best: 'Best', games: 'Games', maxLevel: 'Best level', level: 'Level {n}/{m}', hint: 'Hint', shuffle: 'Shuffle', pause: 'Pause', paused: 'Paused', resume: '▶ Resume', quit: 'End game',
     levelUp: 'Level {n}!', bonus: 'Time bonus +{n}', noPath: "These two can't be connected", autoShuffle: '🔀 No moves left — tiles shuffled', overT: "Time's up", wonT: 'All levels cleared!', record: '🏆 New record!',
     again: '🔁 Play again', toMenu: 'Menu', reward: 'Reward', score: 'Score', reached: 'Level', combo: 'Combo ×{n}',
@@ -63,8 +63,8 @@ const L = {
     skinN: { pink: 'Pink', mint: 'Mint', wood: 'Wood', night: 'Night', gold: 'Gold', frost: 'Frost', royal: 'Royal' },
     setN: { animals: 'Animals', food: 'Food', sea: 'Sea', garden: 'Garden', fantasy: 'Fantasy', xmas: 'New Year' },
     rulesList: [
-      ['👆', 'Pairs', 'Tap two identical pictures. If a straight line or a line with one turn runs between them through empty cells, both disappear.'],
-      ['🔲', 'Edges', 'Tiles on the edge can also connect around the outside of the board (up to 2 turns when the line goes outside).'],
+      ['👆', 'Pairs', 'Tap two identical pictures. If a line with at most 2 turns (3 segments) runs between them through empty cells, both disappear.'],
+      ['🔲', 'Edges', 'The line may also run outside the board — edge tiles connect around it.'],
       ['⏱', 'Time', 'Each level has a time limit. Clear the board for the next level and a bonus for the time left. 7 levels.'],
       ['⬇️', 'Sliding', 'From level 2 the remaining tiles slide down, up, left or right.'],
       ['💡', 'Help', '💡 Hint shows a pair. 🔀 Shuffle mixes the tiles. With no moves left they shuffle automatically.'],
@@ -72,21 +72,21 @@ const L = {
     ],
   },
   kk: {
-    tag: 'Бірдей суреттерді түзу сызықпен немесе бір бұрылыспен қосыңыз!', play: '▶ Ойнау', cont: '▶ Жалғастыру', newGame: '🔄 Жаңа ойын', best: 'Рекорд', games: 'Ойындар', maxLevel: 'Ең жоғары деңгей', level: 'Деңгей {n}/{m}',
+    tag: 'Бірдей суреттерді ең көбі 2 бұрылысты сызықпен қосыңыз!', play: '▶ Ойнау', cont: '▶ Жалғастыру', newGame: '🔄 Жаңа ойын', best: 'Рекорд', games: 'Ойындар', maxLevel: 'Ең жоғары деңгей', level: 'Деңгей {n}/{m}',
     hint: 'Кеңес', shuffle: 'Араластыру', pause: 'Үзіліс', paused: 'Үзіліс', resume: '▶ Жалғастыру', quit: 'Ойынды аяқтау', levelUp: '{n}-деңгей!', bonus: 'Уақыт бонусы +{n}', noPath: 'Бұл екеуін қосу мүмкін емес',
     autoShuffle: '🔀 Жүріс қалмады — суреттер араласты', overT: 'Уақыт бітті', wonT: 'Барлық деңгей өтілді!', record: '🏆 Жаңа рекорд!', again: '🔁 Тағы ойнау', toMenu: 'Мәзірге', reward: 'Сыйлық', score: 'Ұпай', reached: 'Деңгей',
     shop: 'Дүкен', look: 'Безендіру', rules: 'Ережелер', skins: 'Плиткалар', sets: 'Жиынтықтар', boosts: 'Күшейткіштер', using: 'Таңдалған', use: 'Таңдау', owned: 'Бар', vipPerk: 'VIP артықшылығы', vipPerkD: '+2 кеңес, +1 араластыру, әр деңгейге +20 секунд',
     setN: { animals: 'Жануарлар', food: 'Тағамдар', sea: 'Теңіз', garden: 'Бақ', fantasy: 'Сиқырлы әлем', xmas: 'Жаңа жыл' },
   },
   ky: {
-    tag: 'Бирдей сүрөттөрдү түз сызык же бир бурулуш менен туташтырыңыз!', play: '▶ Ойноо', cont: '▶ Улантуу', newGame: '🔄 Жаңы оюн', best: 'Рекорд', games: 'Оюндар', maxLevel: 'Эң жогорку деңгээл', level: 'Деңгээл {n}/{m}',
+    tag: 'Бирдей сүрөттөрдү эң көп 2 бурулуштуу сызык менен туташтырыңыз!', play: '▶ Ойноо', cont: '▶ Улантуу', newGame: '🔄 Жаңы оюн', best: 'Рекорд', games: 'Оюндар', maxLevel: 'Эң жогорку деңгээл', level: 'Деңгээл {n}/{m}',
     hint: 'Кеңеш', shuffle: 'Аралаштыруу', pause: 'Тыныгуу', paused: 'Тыныгуу', resume: '▶ Улантуу', quit: 'Оюнду бүтүрүү', levelUp: '{n}-деңгээл!', bonus: 'Убакыт бонусу +{n}', noPath: 'Бул экөөнү туташтырууга болбойт',
     autoShuffle: '🔀 Жүрүш калбады — сүрөттөр аралашты', overT: 'Убакыт бүттү', wonT: 'Бардык деңгээлдер өтүлдү!', record: '🏆 Жаңы рекорд!', again: '🔁 Дагы ойноо', toMenu: 'Менюга', reward: 'Сыйлык', score: 'Упай', reached: 'Деңгээл',
     shop: 'Дүкөн', look: 'Көрүнүш', rules: 'Эрежелер', skins: 'Плиткалар', sets: 'Топтомдор', boosts: 'Күчөткүчтөр', using: 'Тандалган', use: 'Тандоо', owned: 'Бар', vipPerk: 'VIP артыкчылыгы', vipPerkD: '+2 кеңеш, +1 аралаштыруу, ар деңгээлге +20 секунд',
     setN: { animals: 'Жаныбарлар', food: 'Тамак-аш', sea: 'Деңиз', garden: 'Бак', fantasy: 'Сыйкырдуу дүйнө', xmas: 'Жаңы жыл' },
   },
   tg: {
-    tag: 'Расмҳои якхеларо бо хати рост ё бо як гардиш пайваст кунед!', play: '▶ Бозӣ', cont: '▶ Идома', newGame: '🔄 Бозии нав', best: 'Рекорд', games: 'Бозиҳо', maxLevel: 'Сатҳи баландтарин', level: 'Сатҳ {n}/{m}',
+    tag: 'Расмҳои якхеларо бо хати то 2 гардиш пайваст кунед!', play: '▶ Бозӣ', cont: '▶ Идома', newGame: '🔄 Бозии нав', best: 'Рекорд', games: 'Бозиҳо', maxLevel: 'Сатҳи баландтарин', level: 'Сатҳ {n}/{m}',
     hint: 'Маслиҳат', shuffle: 'Омехтан', pause: 'Таваққуф', paused: 'Таваққуф', resume: '▶ Идома', quit: 'Бозиро тамом кардан', levelUp: 'Сатҳи {n}!', bonus: 'Бонуси вақт +{n}', noPath: 'Ин дуро пайваст кардан мумкин нест',
     autoShuffle: '🔀 Гардиш намонд — расмҳо омехта шуданд', overT: 'Вақт тамом шуд', wonT: 'Ҳамаи сатҳҳо гузашт!', record: '🏆 Рекорди нав!', again: '🔁 Боз бозӣ', toMenu: 'Ба меню', reward: 'Мукофот', score: 'Хол', reached: 'Сатҳ',
     shop: 'Мағоза', look: 'Намуд', rules: 'Қоидаҳо', skins: 'Плиткаҳо', sets: 'Маҷмӯаҳо', boosts: 'Тақвиятдиҳандаҳо', using: 'Интихобшуда', use: 'Интихоб', owned: 'Дорад', vipPerk: 'Имтиёзи VIP', vipPerkD: '+2 маслиҳат, +1 омехтан, ба ҳар сатҳ +20 сония',

@@ -24,9 +24,10 @@ async function req(c, m, t = 'mtState') { const n = c.msgs.length; c.send(m); aw
   // yo'l qoidasi: 2 burilish kerak bo'lsa — yo'q, 1 burilish — bor
   const b = [[1, 2, 1], [3, 3, 2]];
   assert(findPath(b, [0, 0], [0, 2])?.length === 4, 'chetdagilar tashqaridan ulanadi');
-  assert(findPath([[9, 9, 9, 9, 9], [9, 1, 2, 0, 9], [9, 3, 0, 1, 9], [9, 9, 9, 9, 9]], [1, 1], [2, 3]) === null, 'ichkarida 2 burilish — yo\'q');
+  assert(findPath([[9, 0, 0, 0, 9], [9, 1, 2, 1, 9], [9, 9, 9, 9, 9]], [1, 1], [1, 3])?.length === 4, 'ichkarida bo\'sh qator orqali 2 burilish (rasmdagi holat)');
+  assert(findPath([[9, 9, 9, 9, 9], [9, 1, 2, 0, 9], [9, 3, 0, 1, 9], [9, 9, 9, 9, 9]], [1, 1], [2, 3]) === null, '3 burilish — yo\'q');
   assert(findPath([[1, 0], [2, 1]], [0, 0], [1, 1])?.length === 3, '1 burilish');
-  assert(findPath([[1, 2], [3, 4], [5, 1]], [0, 0], [2, 1]) === null, 'qarama-qarshi chetlar (3 burilish) — yo\'q');
+  assert(findPath([[1, 2], [3, 4], [5, 1]], [0, 0], [2, 1]) === null, '3 burilish — yo\'q');
   assert(findPath([[1], [2], [1]], [0, 0], [2, 0])?.length === 4 && findPath([[1, 2], [3, 1]], [0, 0], [1, 1]) === null, 'chetdan aylanib');
   assert(findPath([[9, 9, 9, 9], [9, 1, 2, 9], [9, 3, 1, 9], [9, 9, 9, 9]], [1, 1], [2, 2]) === null, 'ichkarida to\'siq');
   assert(findPath([[1, 3], [2, 1]], [0, 0], [1, 1]) === null, 'ikki burchak ham band');

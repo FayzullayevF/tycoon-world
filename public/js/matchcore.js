@@ -1,8 +1,8 @@
 // Animal Match — o'yin mantiqi (server va klient umumiy).
-// Bir xil ikkita rasmni tanlaysiz; ular orasida bo'sh kataklardan to'g'ri chiziq yoki BITTA burilishli chiziq
+// Bir xil ikkita rasmni tanlaysiz; ular orasida bo'sh kataklardan ko'pi bilan 2 burilishli chiziq
 // (maydon chetidan tashqarida ham) o'tsa — ikkalasi o'chadi. 7 bosqich; yuqori bosqichlarda rasmlar suriladi (gravitatsiya).
 
-export const MAX_TURNS = 1;
+export const MAX_TURNS = 2; // klassik Onet: chiziq ko'pi bilan 3 bo'lak (2 burilish), maydon ichida ham, tashqarisida ham
 // bosqichlar: o'lcham, rasm turlari soni, vaqt (soniya), gravitatsiya
 export const LEVELS = [
   { rows: 8, cols: 6, kinds: 12, time: 150, grav: null },
@@ -18,8 +18,7 @@ export const KINDS_MAX = 24;
 const shuffleArr = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // yo'l qidirish: chet bilan kengaytirilgan maydonda.
-// Maydon ichida — to'g'ri chiziq yoki bitta burilish; chiziq maydon tashqarisidan (chet orqali) o'tsa — 2 tagacha burilish,
-// shunda chetdagi rasmlar ham bir-biriga tashqaridan aylanib ulanadi.
+// Chiziq bo'sh kataklardan (va maydon tashqarisidan) o'tadi, ko'pi bilan 2 burilish.
 export function findPath(board, a, b, maxTurns = MAX_TURNS) {
   const R = board.length, Cn = board[0].length;
   const [ar, ac] = a, [br, bc] = b;
@@ -29,7 +28,7 @@ export function findPath(board, a, b, maxTurns = MAX_TURNS) {
   const free = (r, c) => r < 0 || c < 0 || r >= H || c >= W ? false : (outside(r, c) ? true : !board[r - 1][c - 1]);
   const D = [[-1, 0], [1, 0], [0, -1], [0, 1]];
   const sr = ar + 1, sc = ac + 1, tr = br + 1, tc = bc + 1;
-  const outMax = maxTurns + 1;
+  const outMax = maxTurns;
   const best = new Map();
   const q = [];
   for (let d = 0; d < 4; d++) q.push([sr, sc, d, 0, false, [[sr, sc]]]);
