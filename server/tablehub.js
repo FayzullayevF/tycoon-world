@@ -281,6 +281,7 @@ export class TableHub {
       seats.push(seat);
     }
     r.status = 'playing';
+    r.startedAt = Date.now();
     r.rewarded = false;
     r.again = null;
     r.game = new this.cfg.Game({ players: seats });
@@ -342,6 +343,7 @@ export class TableHub {
     const n = g.players.length;
     const vsBot = g.players.some((p) => p.isBot);
     const rewards = {};
+    this.hub.recordPlay(this.cfg.key, r, g.players.map((p) => ({ id: p.id, name: p.name, bot: !!p.isBot, place: p.place, win: p.place === 1 && !p.resigned, resigned: !!p.resigned })), { info: { stake: r.set?.stake || 0, bot: r.bot || null } });
     // stavka: g'olib hammaning stavkasini oladi (yutqazganlar o'z stavkasini yo'qotadi). Durang — hammaga qaytadi.
     const stake = r.set?.stake || 0;
     for (let i = 0; i < n; i++) {

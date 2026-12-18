@@ -119,7 +119,7 @@ export class Hub {
     const created = !!user._created;
     delete user._created;
     let c = this.clients.get(user.id);
-    if (!c) { c = { sockets: new Set(), user }; this.clients.set(user.id, c); }
+    if (!c) { c = { sockets: new Set(), user, since: Date.now() }; this.clients.set(user.id, c); }
     c.user = user;
     c.sockets.add(ws);
     ws.userId = user.id;
@@ -274,6 +274,11 @@ export class Hub {
       case 'myGames': {
         const list = await this.store.listUserGames(id, 30, Number(msg.offset) || 0);
         return this.send(id, { t: 'myGames', offset: Number(msg.offset) || 0, list });
+      }
+      case 'where': { // admin uchun: foydalanuvchi ilovaning qaysi ekranida
+        const c = this.clients.get(id);
+        if (c) c.where = { s: String(msg.s || '').slice(0, 20), at: Date.now() };
+        return;
       }
       case 'gameDetail': {
         const g = await this.store.getGame(msg.id);
@@ -875,6 +880,7 @@ export class Hub {
     g.result.rewards = rewards;
     this.sendRoom(room);
     if (room.group && this.payments?.postGroupResult) this.payments.postGroupResult(room).catch((e) => console.error('[group result]', e.message));
+    this.recordPlay('tycoon', room, g.players.map((p, i) => { const r = g.result.ranking.find((x) => x.p === i); return { id: p.id, name: p.name, bot: !!p.isBot, place: r?.place, win: r?.place === 1, score: r?.worth ?? 0 }; }), { mode: room.mapId, private: privateGame, reason: g.result.reason, info: { group: !!room.group, quick: !!room.quick } });
     try {
       await this.store.addGame({
         code: room.code, map_id: room.mapId, private: privateGame, reason: g.result.reason,
@@ -962,6 +968,61 @@ export class Hub {
   }
 
   // ---------- admin ----------
+  // Tugagan o'yinni umumiy tarixga yozish (admin → O'yinlar)
+  recordPlay(game, r, players, o = {}) {
+    const now = Date.now();
+    this.store.addPlay({
+      game, code: r?.code || null, mode: o.mode || null, private: !!(o.private ?? (r?.set?.priv || r?.priv)), reason: o.reason || null,
+      players, info: o.info || {}, started_at: r?.startedAt || r?.createdAt || now, ended_at: now,
+    }).catch((e) => console.error('[play save]', e.message));
+  }
+
+  // Admin: hozir kim qayerda va qaysi o'yinda
+  activity() {
+    const now = Date.now();
+    const pl = (p) => ({ id: p.id, name: p.name, bot: !!p.isBot, online: !p.isBot && this.clients.has(p.id) });
+    const live = [];
+    for (const r of this.rooms.values()) {
+      live.push({ game: 'tycoon', code: r.code, status: r.status, mode: r.mapId, quick: !!r.quick, group: !!r.group, bot: (r.game ? r.game.players : r.players).some((p) => p.isBot),
+        players: (r.game ? r.game.players : r.players).map((p) => ({ ...pl(p), money: p.money, bankrupt: p.bankrupt })), startedAt: r.startedAt || null, createdAt: r.createdAt || null, endsAt: r.game?.endsAt || null });
+    }
+    const roomHubs = [[this.sea, 'sea'], [this.durak, 'durak'], [this.boom, 'boom'], [this.caravan, 'caravan']];
+    for (const [h, key] of roomHubs) for (const r of h.rooms.values()) {
+      const ps = r.game ? r.game.players : r.players;
+      live.push({ game: key, code: r.code, status: r.status, mode: r.set?.mode || null, quick: !!r.quick, bot: ps.some((p) => p.isBot), botLevel: r.bot || null, stake: r.set?.stake || 0, priv: !!(r.set?.priv || r.priv),
+        players: ps.map(pl), startedAt: r.startedAt || null, createdAt: r.createdAt || null });
+    }
+    for (const [h, key] of [[this.blast, 'blast'], [this.match, 'match']]) for (const [uid, sess] of h.games) {
+      if (sess.rewarded) continue;
+      const u = this.clients.get(uid)?.user;
+      const g = sess.game;
+      live.push({ game: key, code: null, status: g.phase === 'paused' ? 'paused' : 'playing', players: [{ id: uid, name: u?.name || uid, bot: false, online: this.clients.has(uid) }],
+        score: g.score || 0, level: g.level != null ? g.level + 1 : null, startedAt: sess.at });
+    }
+    const gameOf = (uid) => {
+      if (this.userRoom.has(uid)) return 'tycoon';
+      for (const [h, key] of roomHubs) if (h.userRoom.has(uid)) return key;
+      for (const [h, key] of [[this.blast, 'blast'], [this.match, 'match']]) { const ss = h.games.get(uid); if (ss && !ss.rewarded) return key; }
+      return null;
+    };
+    const queues = {};
+    if (this.queue.length) queues.tycoon = this.queue.length;
+    for (const [h, key] of roomHubs) if (h.queue?.length) queues[key] = h.queue.length;
+    const online = [...this.clients.entries()].map(([uid, c]) => ({
+      id: uid, name: c.user?.name, username: c.user?.username, vip: this.isVip(c.user || {}), since: c.since || now,
+      where: c.where || null, game: gameOf(uid),
+    })).sort((a, b) => (b.game ? 1 : 0) - (a.game ? 1 : 0) || a.since - b.since);
+    return { live, online, queues, now };
+  }
+
+  async gamesData(msg) {
+    const game = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match'].includes(msg.game) ? msg.game : null;
+    const offset = Math.max(0, Number(msg.offset) || 0);
+    const t0 = Date.now() - ((Date.now() + 5 * 36e5) % 864e5); // bugun (Toshkent vaqti)
+    const [history, today] = await Promise.all([this.store.listPlays(game, 30, offset), this.store.playsSummary(t0)]);
+    return { ...this.activity(), history, today, game, offset };
+  }
+
   liveGames() {
     return [...this.rooms.values()].map((r) => ({
       code: r.code, mapId: r.mapId, status: r.status, quick: r.quick,
@@ -1065,8 +1126,7 @@ export class Hub {
         return reply({ ok: !!ok });
       }
       case 'games': {
-        const history = await this.store.listGames(40, Number(msg.offset) || 0);
-        return reply({ live: this.liveGames(), history });
+        return reply(await this.gamesData(msg));
       }
       case 'endGame': {
         const room = this.rooms.get(String(msg.code));
@@ -1075,7 +1135,7 @@ export class Hub {
           for (const p of room.players) if (this.userRoom.get(p.id) === room.code) { this.userRoom.delete(p.id); this.send(p.id, { t: 'room', room: null }); }
           this.rooms.delete(room.code);
         }
-        return reply({ live: this.liveGames(), history: await this.store.listGames(40, 0) });
+        return reply(await this.gamesData(msg));
       }
       case 'broadcast': {
         const text = String(msg.text || '').slice(0, 3500);

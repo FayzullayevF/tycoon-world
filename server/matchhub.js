@@ -118,6 +118,7 @@ export class MatchHub {
     const g = s.game;
     const won = g.phase === 'won';
     const levelsDone = won ? LEVELS.length : g.level;
+    this.hub.recordPlay('match', { startedAt: s.at }, [{ id, name: u.name, score: g.score, win: won }], { info: { score: g.score, level: levelsDone, won } });
     const vip = this.hub.isVip(u);
     const meta = { ...(u.meta || {}) };
     const d = { ...(meta.match || {}) };

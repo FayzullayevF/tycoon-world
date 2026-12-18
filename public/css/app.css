@@ -1289,3 +1289,19 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .bgoal.done{background:rgba(43,196,138,.14);border-color:rgba(43,196,138,.5)}
 .bbar{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
 .bbar i{display:block;height:100%;background:linear-gradient(90deg,#F5B942,#FFD978);border-radius:99px}
+
+/* v20: admin → O'yinlar (batafsil) */
+.gsum{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.gsum b{display:block;font-size:20px;font-weight:900}.gsum span{font-size:10.5px;color:var(--muted)}
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gcard{display:flex;flex-direction:column;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:inherit}
+.gcard.on{border-color:var(--gold);background:rgba(245,185,66,.1)}
+.gnow{background:var(--green);color:#04131C;font-weight:900;font-size:11px;border-radius:99px;padding:1px 7px}
+.gcardlive{padding:10px 12px;margin-bottom:8px}
+.gst{font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 7px;background:rgba(255,255,255,.08);color:var(--muted);margin-left:4px}
+.gst.on{background:rgba(43,196,138,.18);color:var(--green)}.gst.wait{background:rgba(245,185,66,.15);color:var(--gold)}
+.gpls{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}
+.gpl{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.06);border-radius:8px;padding:3px 7px;color:inherit}
+.gpl.bot{color:var(--muted)}
+.ghist{border-bottom:1px solid var(--line);padding:8px 0}
+.gonl{width:100%;color:var(--muted);align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}

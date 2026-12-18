@@ -216,6 +216,7 @@ export class SeaHub {
 
   begin(r) {
     r.status = 'playing';
+    r.startedAt = Date.now();
     r.rewarded = false;
     r.game = new SeaGame({
       players: r.players.map((p) => {
@@ -299,6 +300,7 @@ export class SeaHub {
     const g = r.game;
     const vsBot = g.players.some((p) => p.isBot);
     const rewards = {};
+    this.hub.recordPlay('sea', r, g.players.map((p, i) => ({ id: p.id, name: p.name, bot: !!p.isBot, win: g.winner === i, lose: g.winner != null && g.winner !== i })), { info: { bot: r.bot || null } });
     for (let i = 0; i < 2; i++) {
       const p = g.players[i];
       if (p.isBot) continue;

@@ -1728,16 +1728,54 @@ function adminView() {
       <div class="arow" style="margin-top:10px;justify-content:center">${A.offset > 0 ? '<button class="btn sm" data-act="admPage" data-d="-30">← Oldingi</button>' : ''}${A.offset + 30 < r.total ? '<button class="btn sm" data-act="admPage" data-d="30">Keyingi →</button>' : ''}</div>`}`;
   } else if (A.tab === 'games') {
     const G = A.games;
-    body = !G ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="asec" style="margin-top:0">Hozirgi xonalar (${G.live.length})</div>
-      ${G.live.length ? G.live.map((r) => `<div class="card" style="padding:10px 12px;margin-bottom:8px">
-        <div class="row"><b class="grow">${esc(r.code)} · ${esc(mapById(r.mapId)?.name?.uz || r.mapId)} · ${r.status === 'playing' ? "<span style='color:var(--green)'>o'ynalmoqda</span>" : esc(r.status)}${r.quick ? ' · tezkor' : ''}</b>
-        <button class="btn sm" style="border-color:#E5484D;color:#FF7A7E" data-act="admEnd" data-code="${esc(r.code)}">To'xtatish</button></div>
-        <div class="muted" style="font-size:12px;margin-top:4px">${r.players.map((p) => `${p.online ? '●' : p.bot ? '🤖' : '○'} ${esc(p.name)}${p.money != null ? ' ' + (p.bankrupt ? '(bankrot)' : fmt(p.money)) : ''}`).join(' · ')}</div>
-        <div class="muted" style="font-size:11px">${ago(r.startedAt)} boshlangan</div></div>`).join('') : '<div class="muted" style="font-size:12px">Hozir xona yo\'q</div>'}
-      <div class="asec">Tarix (oxirgi 40 ta)</div>
-      ${G.history.map((h) => `<div class="arow2" style="align-items:flex-start"><span style="flex:none">${new Date(h.ended_at).toLocaleString()}</span>
-        <span class="grow" style="text-align:left;padding:0 8px">${esc(h.map_id)} · ${h.players.slice().sort((x, y) => (x.place || 99) - (y.place || 99)).map((p) => `${p.place}. ${esc(p.name)}`).join(', ')}</span><span>${Math.round((h.ended_at - h.started_at) / 60000)} daq</span></div>`).join('') || '<div class="muted" style="font-size:12px">Hali o\'yin yo\'q</div>'}
-      <button class="btn" style="margin-top:12px" data-act="adm" data-op="games">Yangilash</button>`;
+    const GL = { tycoon: ['🏙', 'Tycoon'], durak: ['🃏', 'Durak'], sea: ['⚓', 'Dengiz Jangi'], boom: ['💣', 'Portla!'], caravan: ['🐪', 'Karvon'], blast: ['🧱', 'Blok Master'], match: ['🐼', 'Animal Match'] };
+    const WL = { games: "O'yinlar ro'yxati", home: 'Tycoon menyusi', tycoonRoom: 'Tycoon xonasi (kutmoqda)', tycoonGame: "Tycoon o'yinida", sea: 'Dengiz Jangi', durak: 'Durak', boom: 'Portla!', caravan: 'Karvon', blast: 'Blok Master', match: 'Animal Match', tasks: 'Bonuslar', shop: "Do'kon", top: 'Reyting', profile: 'Profil', settings: 'Sozlamalar', admin: 'Admin panel', guide: "Qo'llanma", archive: 'Arxiv' };
+    const dur = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? "<1 daq" : m < 60 ? `${m} daq` : `${Math.floor(m / 60)} soat ${m % 60} daq`; };
+    const who = (p, extra = '') => p.bot ? `<span class="gpl bot">🤖 ${esc(p.name)}${extra}</span>` : `<button class="gpl" data-act="admUser" data-id="${esc(p.id)}">${p.online === false ? '○' : '<i style="color:var(--green);font-style:normal">●</i>'} ${esc(p.name)}${extra}</button>`;
+    const modeTxt = (g, mode) => g === 'tycoon' ? esc(mapById(mode)?.name?.uz || mode || '') : g === 'durak' ? (mode === 'perevodnoy' ? '↻ Perevodnoy' : '⇄ Podkidnoy') : '';
+    const st = { lobby: '<span class="gst wait">Kutmoqda</span>', playing: "<span class=\"gst on\">O'ynalmoqda</span>", paused: '<span class="gst wait">Pauza</span>', over: '<span class="gst">Tugadi</span>' };
+    const filt = A.gFilter || '';
+    if (!G) body = '<div class="spinner" style="margin:30px auto"></div>';
+    else {
+      const liveF = G.live.filter((r) => !filt || r.game === filt);
+      const inGame = G.online.filter((u) => u.game).length;
+      const cards = Object.entries(GL).map(([k, [e, n]]) => {
+        const now = G.live.filter((r) => r.game === k).reduce((x, r) => x + r.players.filter((p) => !p.bot).length, 0);
+        const td = G.today?.[k] || { games: 0, players: 0 };
+        return `<button class="gcard ${filt === k ? 'on' : ''}" data-act="admGFilter" data-gf="${filt === k ? '' : k}"><div class="row" style="gap:6px"><span style="font-size:20px">${e}</span><b class="grow" style="font-size:12.5px;text-align:left">${n}</b>${now ? `<span class="gnow">${now}</span>` : ''}</div>
+          <div class="muted" style="font-size:11px;text-align:left;margin-top:4px">Bugun: ${td.games} o'yin · ${td.players} kishi${G.queues?.[k] ? ` · navbatda ${G.queues[k]}` : ''}</div></button>`;
+      }).join('');
+      const liveHtml = liveF.length ? liveF.map((r) => {
+        const [e, n] = GL[r.game] || ['🎮', r.game];
+        const tags = [modeTxt(r.game, r.mode), r.code ? `#${esc(r.code)}` : '', r.quick ? 'tezkor' : '', r.group ? 'guruhda' : '', r.priv && !r.bot ? 'shaxsiy' : '', r.bot ? `bot${r.botLevel ? ' (' + esc(r.botLevel) + ')' : ''}` : '', r.stake ? `stavka ${r.stake}` : '', r.score != null ? `ochko ${fmt(r.score)}` : '', r.level ? `${r.level}-bosqich` : ''].filter(Boolean).join(' · ');
+        const time = r.status === 'lobby' ? `${ago(r.createdAt)} ochilgan` : r.startedAt ? `${dur(G.now - r.startedAt)} davom etmoqda` : '';
+        return `<div class="card gcardlive"><div class="row" style="gap:8px"><span style="font-size:22px">${e}</span><div class="grow"><b style="font-size:14px">${n}</b> ${st[r.status] || esc(r.status)}<div class="muted" style="font-size:11px">${tags}</div></div>
+          ${r.game === 'tycoon' && r.code ? `<button class="btn sm" style="border-color:#E5484D;color:#FF7A7E" data-act="admEnd" data-code="${esc(r.code)}">To'xtatish</button>` : ''}</div>
+          <div class="gpls">${r.players.map((p) => who(p, p.money != null ? ` · ${p.bankrupt ? 'bankrot' : fmt(p.money)}` : '')).join('')}</div>
+          <div class="muted" style="font-size:11px">${time}</div></div>`;
+      }).join('') : `<div class="muted" style="font-size:12px">Hozir ${filt ? GL[filt][1] + "da " : ''}o'yin yo'q</div>`;
+      const onl = G.online.filter((u) => !filt || u.game === filt);
+      const onlHtml = onl.length ? onl.map((u) => {
+        const place = u.game ? `${GL[u.game][0]} ${GL[u.game][1]} o'ynayapti` : (WL[u.where?.s] || u.where?.s || '—');
+        return `<button class="arow2 gonl" data-act="admUser" data-id="${esc(u.id)}"><span class="grow" style="text-align:left"><b style="color:var(--text)">${esc(u.name || u.id)}</b>${u.vip ? ' <span class="badge-vip">VIP</span>' : ''}<br><span class="muted" style="font-size:11px">${place}</span></span><span style="font-size:11px">${dur(G.now - u.since)} onlayn</span></button>`;
+      }).join('') : '<div class="muted" style="font-size:12px">Hech kim yo\'q</div>';
+      const histHtml = G.history.length ? G.history.map((h) => {
+        const [e, n] = GL[h.game] || ['🎮', h.game];
+        const ps = h.players.slice().sort((x, y) => (y.win ? 1 : 0) - (x.win ? 1 : 0) || (x.place || 99) - (y.place || 99));
+        const info = h.info || {};
+        const tags = [modeTxt(h.game, h.mode), h.private && !info.bot ? 'shaxsiy' : '', info.bot ? `bot (${esc(info.bot)})` : '', info.stake ? `stavka ${info.stake}` : '', h.game === 'match' ? (info.won ? 'hammasi o\'tildi ✅' : `${info.level || 0}/7 bosqich o'tildi`) : '', h.game === 'blast' && info.record ? '🏆 yangi rekord' : '', h.reason === 'draw' ? 'durang' : '', h.reason === 'admin' ? "admin to'xtatgan" : ''].filter(Boolean).join(' · ');
+        const pl = ps.map((p) => who(p, `${p.win ? ' 🏆' : ''}${p.lose && h.game === 'durak' ? ' (durak)' : ''}${p.place && h.game !== 'durak' && h.game !== 'sea' && ps.length > 2 ? ` · ${p.place}-o'rin` : ''}${p.score != null && h.game !== 'tycoon' ? ` · ${fmt(p.score)}` : p.score && h.game === 'tycoon' ? ` · ${fmt(p.score)}` : ''}${p.resigned ? ' · chiqib ketgan' : ''}`)).join('');
+        return `<div class="ghist"><div class="row" style="gap:8px"><span style="font-size:18px">${e}</span><b class="grow" style="font-size:13px">${n}${tags ? `<span class="muted" style="font-weight:600;font-size:11px"> · ${tags}</span>` : ''}</b><span class="muted" style="font-size:11px;text-align:right">${ago(h.ended_at)}<br>${dur(h.ended_at - (h.started_at || h.ended_at))}</span></div><div class="gpls">${pl}</div></div>`;
+      }).join('') : '<div class="muted" style="font-size:12px">Hali o\'yin yo\'q</div>';
+      body = `<div class="row" style="gap:8px;margin-bottom:10px"><div class="gsum"><b>${G.online.length}</b><span>onlayn</span></div><div class="gsum"><b>${inGame}</b><span>hozir o'yinda</span></div><div class="gsum"><b>${Object.values(G.today || {}).reduce((x, v) => x + v.games, 0)}</b><span>bugun o'yin</span></div></div>
+        <div class="muted" style="font-size:11px;margin-bottom:6px">O'yinni bossangiz, pastdagi ro'yxatlar shu o'yin bo'yicha filtrlanadi. Har 10 soniyada o'zi yangilanadi.</div>
+        <div class="ggrid">${cards}</div>
+        <div class="asec">Hozir o'ynayapti (${liveF.length})</div>${liveHtml}
+        <div class="asec">Onlayn foydalanuvchilar (${onl.length})</div><div class="col" style="gap:4px">${onlHtml}</div>
+        <div class="asec">Tugagan o'yinlar${filt ? ' · ' + GL[filt][1] : ''}</div>${histHtml}
+        <div class="arow" style="margin-top:10px;justify-content:center">${G.offset > 0 ? '<button class="btn sm" data-act="admGPage" data-d="-30">← Yangiroq</button>' : ''}${G.history.length === 30 ? '<button class="btn sm" data-act="admGPage" data-d="30">Eskiroq →</button>' : ''}</div>
+        <button class="btn" style="margin-top:12px" data-act="admGRefresh">Yangilash</button>`;
+    }
   } else if (A.tab === 'img') {
     const mid = A.imgMap || 'uz';
     const map = mapById(mid);
@@ -1806,7 +1844,24 @@ function adminView() {
 }
 
 // ---------------- render ----------------
+// Admin → O'yinlar: ma'lumot so'rash va ochiq turganda har 10 soniyada yangilash
+let admGT = null;
+function admGames() {
+  const A = S.admin;
+  send({ t: 'admin', op: 'games', game: A.gFilter || '', offset: A.gOff || 0 });
+  clearInterval(admGT);
+  admGT = setInterval(() => {
+    if (S.screen === 'admin' && S.admin?.tab === 'games' && !document.hidden) send({ t: 'admin', op: 'games', game: S.admin.gFilter || '', offset: S.admin.gOff || 0 });
+    else if (S.screen !== 'admin' || S.admin?.tab !== 'games') { clearInterval(admGT); admGT = null; }
+  }, 10000);
+}
+let lastWhere = '';
 function render() {
+  // admin panel uchun: hozir qaysi ekrandaman (faqat o'zgarganda yuboriladi)
+  if (S.me) {
+    const w = S.room ? (S.game ? 'tycoonGame' : 'tycoonRoom') : Sea.active() ? 'sea' : Dk.active() ? 'durak' : Bm.active() ? 'boom' : Cv.active() ? 'caravan' : S.screen;
+    if (w !== lastWhere) { lastWhere = w; send({ t: 'where', s: w }); }
+  }
   let html;
   if (!S.me) {
     html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px"><div class="spinner"></div><div class="muted">${t('connecting')}</div></div>`;
@@ -2122,7 +2177,7 @@ $app.addEventListener('click', (ev) => {
       const A = S.admin; A.tab = d.tab;
       if (d.tab === 'stats') adm('stats');
       if (d.tab === 'users') { A.user = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); }
-      if (d.tab === 'games') adm('games');
+      if (d.tab === 'games') { A.gOff = 0; admGames(); }
       if (d.tab === 'ads') adm('ads');
       if (d.tab === 'price') adm('prices');
       if (d.tab === 'img') { A.imgStatus = null; adm('images', { mapId: A.imgMap || 'uz' }); }
@@ -2159,12 +2214,15 @@ $app.addEventListener('click', (ev) => {
     case 'admSearch': { const A = S.admin; A.q = document.getElementById('admQ')?.value || ''; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
     case 'admSet': { const A = S.admin; A[d.k] = d.v; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
     case 'admPage': { const A = S.admin; A.offset = Math.max(0, A.offset + Number(d.d)); adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); return; }
-    case 'admUser': S.admin.user = null; S.admin.payments = []; adm('user', { id: d.id }); return;
+    case 'admUser': S.admin.tab = 'users'; S.admin.user = null; S.admin.payments = []; adm('user', { id: d.id }); return render();
     case 'admBack': S.admin.user = null; adm('users', { q: S.admin.q, filter: S.admin.filter, sort: S.admin.sort, offset: S.admin.offset }); return render();
     case 'admRating': return adm('rating', { id: S.admin.user.id, value: Number(document.getElementById('admRating')?.value) });
     case 'admMsg': { const text = (document.getElementById('admMsg')?.value || '').trim(); if (!text) return; S.admin.msg = text; return adm('message', { id: S.admin.user.id, text }); }
     case 'admBan': return ask("Rostdan bloklaysizmi?", () => adm('ban', { id: S.admin.user.id, on: true }));
     case 'admEnd': return ask(`${d.code} xonasini to'xtatasizmi?`, () => adm('endGame', { code: d.code }));
+    case 'admGFilter': { const A = S.admin; A.gFilter = d.gf || ''; A.gOff = 0; admGames(); return render(); }
+    case 'admGPage': { const A = S.admin; A.gOff = Math.max(0, (A.gOff || 0) + Number(d.d)); admGames(); return; }
+    case 'admGRefresh': admGames(); return;
     case 'admBc': {
       const text = (document.getElementById('admBc')?.value || '').trim();
       if (!text) return;

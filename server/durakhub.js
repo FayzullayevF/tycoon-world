@@ -281,6 +281,7 @@ export class DurakHub {
       for (const p of r.players.filter((x) => !x.isBot)) await this.addCoins(p.id, -r.set.stake);
     }
     r.status = 'playing';
+    r.startedAt = Date.now();
     r.rewarded = false;
     r.again = null;
     r.game = new DurakGame({ deckSize: r.set.deck, mode: r.set.mode, players: r.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, vip: p.vip, skin: p.skin, level: p.level })) });
@@ -330,6 +331,7 @@ export class DurakHub {
     const g = r.game;
     const vsBot = g.players.some((p) => p.isBot);
     const rewards = {};
+    this.hub.recordPlay('durak', r, g.players.map((p, i) => ({ id: p.id, name: p.name, bot: !!p.isBot, win: g.durak != null && i !== g.durak, lose: i === g.durak })), { mode: r.set?.mode, reason: g.durak == null ? 'draw' : null, info: { stake: r.set?.stake || 0, bot: r.bot || null } });
     // Stavka: durak o'z stavkasini yo'qotadi, u boshqalarga teng bo'linadi; qolganlarga o'z stavkasi qaytadi. Durangda — hammaga qaytadi.
     const stake = r.set?.stake || 0;
     const coinsDelta = {};

@@ -102,6 +102,7 @@ export class BlastHub {
     const meta = { ...(u.meta || {}) };
     const d = { ...(meta.blast || {}) };
     const record = g.score > (d.best || 0);
+    this.hub.recordPlay('blast', { startedAt: s.at }, [{ id, name: u.name, score: g.score, win: record }], { info: { score: g.score, record, best: Math.max(d.best || 0, g.score) } });
     d.games = (d.games || 0) + 1;
     d.lines = (d.lines || 0) + g.lines;
     d.best = Math.max(d.best || 0, g.score);

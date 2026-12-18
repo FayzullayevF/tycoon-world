@@ -19,7 +19,7 @@ const todayStart = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); retu
 
 class MemoryStore {
   constructor() {
-    this.users = new Map(); this.payments = []; this.games = []; this.settings = new Map(); this.images = new Map();
+    this.users = new Map(); this.payments = []; this.games = []; this.plays = []; this.settings = new Map(); this.images = new Map();
     this.kind = 'memory';
   }
   async init() {}
@@ -95,6 +95,19 @@ class MemoryStore {
     return this.payments.filter((p) => !userId || p.user_id === String(userId)).slice(-limit).reverse();
   }
   async addGame(g) { this.games.push({ id: this.games.length + 1, ...clone(g) }); }
+  // Barcha o'yinlar tarixi (admin uchun): game = tycoon | durak | sea | boom | caravan | blast | match
+  async addPlay(p) { this.plays.push({ id: this.plays.length + 1, ...clone(p) }); if (this.plays.length > 5000) this.plays.splice(0, 1000); }
+  async listPlays(game, limit = 40, offset = 0) {
+    return this.plays.filter((p) => !game || p.game === game).reverse().slice(offset, offset + limit).map(clone);
+  }
+  async playsSummary(since) {
+    const r = {};
+    for (const p of this.plays) if (p.ended_at >= since) {
+      const x = (r[p.game] ||= { games: 0, players: new Set() });
+      x.games++; for (const q of p.players) if (!q.bot) x.players.add(q.id);
+    }
+    return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, { games: v.games, players: v.players.size }]));
+  }
   async listGames(limit = 30, offset = 0) { return this.games.slice().reverse().slice(offset, offset + limit).map(({ log, ...r }) => r); }
   async listUserGames(userId, limit = 30, offset = 0) {
     return this.games.filter((g) => g.players.some((p) => p.id === String(userId))).reverse().slice(offset, offset + limit).map(({ log, ...r }) => r);
@@ -189,6 +202,14 @@ class PgStore {
       CREATE INDEX IF NOT EXISTS games_ended_idx ON games (ended_at DESC);
       ALTER TABLE games ADD COLUMN IF NOT EXISTS log JSONB;
       CREATE INDEX IF NOT EXISTS games_players_idx ON games USING GIN (players jsonb_path_ops);
+      CREATE TABLE IF NOT EXISTS plays (
+        id SERIAL PRIMARY KEY,
+        game TEXT NOT NULL, code TEXT, mode TEXT, private BOOLEAN, reason TEXT,
+        players JSONB NOT NULL DEFAULT '[]', info JSONB,
+        started_at BIGINT, ended_at BIGINT
+      );
+      CREATE INDEX IF NOT EXISTS plays_ended_idx ON plays (ended_at DESC);
+      CREATE INDEX IF NOT EXISTS plays_game_idx ON plays (game, ended_at DESC);
       CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB);
       CREATE TABLE IF NOT EXISTS images (key TEXT PRIMARY KEY, url TEXT);
       ALTER TABLE images ALTER COLUMN url DROP NOT NULL;
@@ -198,6 +219,10 @@ class PgStore {
       ALTER TABLE images ADD COLUMN IF NOT EXISTS source TEXT;
       ALTER TABLE images ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
     `);
+    // bir martalik: eski Tycoon o'yinlarini umumiy tarixga ko'chirish
+    await this.q(`INSERT INTO plays (game, code, mode, private, reason, players, info, started_at, ended_at)
+      SELECT 'tycoon', code, map_id, private, reason, players, jsonb_build_object('gameId', id), started_at, ended_at FROM games
+      WHERE NOT EXISTS (SELECT 1 FROM plays LIMIT 1)`);
   }
   row(r) {
     if (!r) return null;
@@ -282,6 +307,22 @@ class PgStore {
   async addGame(g) {
     await this.q('INSERT INTO games (code, map_id, private, reason, players, started_at, ended_at, log) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
       [g.code, g.map_id, g.private, g.reason, JSON.stringify(g.players), g.started_at, g.ended_at, JSON.stringify(g.log || [])]);
+  }
+  async addPlay(p) {
+    await this.q('INSERT INTO plays (game, code, mode, private, reason, players, info, started_at, ended_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [p.game, p.code || null, p.mode || null, !!p.private, p.reason || null, JSON.stringify(p.players || []), JSON.stringify(p.info || {}), p.started_at || null, p.ended_at || Date.now()]);
+  }
+  async listPlays(game, limit = 40, offset = 0) {
+    const { rows } = game
+      ? await this.q('SELECT * FROM plays WHERE game=$1 ORDER BY ended_at DESC LIMIT $2 OFFSET $3', [game, limit, offset])
+      : await this.q('SELECT * FROM plays ORDER BY ended_at DESC LIMIT $1 OFFSET $2', [limit, offset]);
+    return rows.map((r) => ({ ...r, started_at: Number(r.started_at), ended_at: Number(r.ended_at) }));
+  }
+  async playsSummary(since) {
+    const { rows } = await this.q(`SELECT game, count(*)::int AS games,
+      (SELECT count(DISTINCT e->>'id')::int FROM plays p2, jsonb_array_elements(p2.players) e WHERE p2.game = p.game AND p2.ended_at >= $1 AND NOT COALESCE((e->>'bot')::boolean, false)) AS players
+      FROM plays p WHERE ended_at >= $1 GROUP BY game`, [since]);
+    return Object.fromEntries(rows.map((r) => [r.game, { games: r.games, players: r.players }]));
   }
   gameRow(r) { return r ? { ...r, started_at: Number(r.started_at), ended_at: Number(r.ended_at) } : null; }
   async listGames(limit = 30, offset = 0) {
