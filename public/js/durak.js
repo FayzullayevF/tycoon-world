@@ -573,6 +573,7 @@ function resultView() {
     <div style="flex:1;min-height:12px"></div>
     <div class="pad col" style="gap:10px;padding-bottom:16px">
       ${againTxt ? `<div class="pnote" style="text-align:center">${againTxt}</div>` : ''}
+      ${first ? C.storyBtn('durak', 'win') : ''}
       <button class="btn gold" data-dk="again">${T('again')}</button>
       <button class="btn" data-dk="leave">${T('toMenu')}</button>
     </div></div>`;

@@ -1267,3 +1267,17 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 @keyframes mtshuf{0%{transform:scale(1)}40%{transform:scale(.55) rotate(12deg);opacity:.6}100%{transform:scale(1)}}
 
 .mtflash.auto b{font-size:16px;padding:12px 18px;background:linear-gradient(180deg,#2E7BFF,#1747B8);box-shadow:0 0 0 2px #9CC9FF,0 10px 24px rgba(0,0,0,.5);animation:blpop 2.2s ease-out forwards}
+
+/* v18: virus funksiyalar — Story tugmasi, taklif banneri, bosh ekran */
+.btn.story-btn{background:linear-gradient(135deg,#F15BB5 0%,#9B5DE5 50%,#4FB3E8 100%);color:#fff;border:0;box-shadow:0 6px 18px rgba(155,93,229,.35)}
+.invban,.homeban{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:16px;color:inherit}
+.invban{background:linear-gradient(120deg,rgba(43,196,138,.22),rgba(79,179,232,.18));border:1px solid rgba(43,196,138,.45);text-align:left}
+.invban .ibg{font-size:26px;animation:ibgBob 2.2s ease-in-out infinite}
+@keyframes ibgBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-8deg)}}
+.invban b,.homeban b{display:block;font-size:14px;font-weight:800}
+.invban span:not(.ibg):not(.ibtn),.homeban div span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.ibtn{flex:none;background:var(--green,#2BC48A);color:#04131C;font-weight:800;font-size:12.5px;padding:7px 12px;border-radius:999px}
+.homeban{background:var(--card,#161D33);border:1px solid var(--line);padding-right:6px}
+.homeban .ibtn{background:var(--blue)}
+.homeban .hx{flex:none;width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:13px}
+.homeban>button{background:none;border:0;padding:0;font:inherit}

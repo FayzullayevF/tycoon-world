@@ -209,7 +209,7 @@ function overView() {
     <div class="pad sres ${o.record ? 'win' : 'lose'}"><div class="sresi">${o.record ? '🏆' : '🧱'}</div><h1>${o.record ? T('record') : T('overT')}</h1><div class="blscore big">${C.fmt(o.score)}</div></div>
     <div class="pad"><div class="sstats"><div><b style="color:var(--gold)">+${o.diamonds} 💎</b><span>${T('reward')}</span></div><div><b>👑 ${C.fmt(o.best)}</b><span>${T('best')}</span></div><div><b>${o.lines}</b><span>${T('lines')}</span></div></div></div>
     <div style="flex:1;min-height:12px"></div>
-    <div class="pad col" style="gap:10px;padding-bottom:16px"><button class="btn gold" data-bl="start">${T('again')}</button><button class="btn" data-bl="home">${T('toMenu')}</button></div></div>`;
+    <div class="pad col" style="gap:10px;padding-bottom:16px">${o.score > 0 ? C.storyBtn('blast', 'score', o.score) : ''}<button class="btn gold" data-bl="start">${T('again')}</button><button class="btn" data-bl="home">${T('toMenu')}</button></div></div>`;
 }
 function rulesView() {
   return `<div class="screen"><div class="top-bar"><button class="icon-btn" data-bl="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">📘 ${T('name')} — ${T('rules')}</h1></div>

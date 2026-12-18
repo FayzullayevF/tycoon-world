@@ -327,6 +327,7 @@ export function gamesView() {
     <div class="gside">${opts.soon ? `<span class="gplay">${T('soon')}</span>` : `<button class="gplay" data-sea="${opts.act}">${T('play')} ›</button><button class="grules" data-sea="rulesOf" data-g="${id}">📘 ${T('rules')}</button>`}</div></div>`;
   return `<div class="screen launcher">
     <div class="pad row" style="padding-top:16px;gap:10px">${C.avatar(me, 44)}<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${C.esc(me.name)} ${me.vip ? '<span class="badge-vip">VIP</span>' : ''}</div><div class="muted" style="font-size:12px">${T('gamesSub')}</div></div>${C.langBtn()}${C.diamondPill()}</div>
+    ${C.launcherBanners()}
     <div class="pad"><h1 class="h1 lch">🎮 ${T('allGames')}</h1></div>
     <div class="pad col" style="gap:10px;margin-top:8px">
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon' })}
@@ -505,6 +506,7 @@ function resultView() {
     <div style="flex:1;min-height:12px"></div>
     <div class="pad col" style="gap:10px;padding-bottom:16px">
       ${againTxt ? `<div class="pnote" style="text-align:center">${againTxt}</div>` : ''}
+      ${win ? C.storyBtn('sea', 'win') : ''}
       <button class="btn gold" data-sea="again">${T('again')}</button>
       <button class="btn" data-sea="leave">${T('toSea')}</button>
     </div>

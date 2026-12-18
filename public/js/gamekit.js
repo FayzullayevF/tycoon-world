@@ -287,6 +287,7 @@ export function makeGame(cfg) {
       <div style="flex:1;min-height:12px"></div>
       <div class="pad col" style="gap:10px;padding-bottom:16px">
         ${againTxt ? `<div class="pnote" style="text-align:center">${againTxt}</div>` : ''}
+        ${win ? C.storyBtn(cfg.key, 'win') : ''}
         <button class="btn gold" data-${A}="again">${T('again')}</button>
         <button class="btn" data-${A}="leave">${T('toMenu')}</button>
       </div></div>`;

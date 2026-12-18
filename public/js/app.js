@@ -9,6 +9,7 @@ import * as Bm from './boom.js';
 import * as Cv from './caravan.js';
 import * as Bl from './blast.js';
 import * as Mt from './match.js';
+import * as Vi from './viral.js';
 import { morph } from './morph.js';
 
 const tg = window.Telegram?.WebApp;
@@ -1235,6 +1236,7 @@ function resultsView() {
     ${badges}${teaser}
     <div style="flex:1"></div>
     <div class="pad col" style="gap:10px;padding-top:12px">
+      ${iWon ? Vi.storyBtn('tycoon', 'win') : ''}
       <button class="btn gold" data-act="rematch">${t('rematch')}</button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <button class="btn tg" data-act="shareWin" data-place="${myRank?.place || ''}">${t('shareResult')}</button>
@@ -2041,6 +2043,9 @@ $app.addEventListener('click', (ev) => {
     case 'claimDaily': haptic(); return send({ t: 'claimDaily' });
     case 'spin': if (S.wheelSpin?.busy) return; haptic('medium'); S.wheelSpin = { ...(S.wheelSpin || { deg: 0 }), busy: true }; render(); return send({ t: 'spin' });
     case 'claimQuest': haptic(); return send({ t: 'claimQuest', id: d.q });
+    case 'story': return Vi.story(d);
+    case 'homeAdd': return Vi.homeAdd();
+    case 'homeHide': return Vi.homeHide();
     case 'invite': {
       return shareRich('invite', '', shareLink(`ref_${S.me.id}`), t('inviteText'));
     }
@@ -2203,13 +2208,14 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
-  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml, nav };
+  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml, nav, storyBtn: Vi.storyBtn, launcherBanners: Vi.launcherBanners };
   Dk.init(ctx);
   Sea.init(ctx);
   Bm.init(ctx);
   Cv.init(ctx);
   Bl.init(ctx);
   Mt.init(ctx);
+  Vi.init(ctx);
   if (tg) {
     try {
       tg.ready(); tg.expand();
