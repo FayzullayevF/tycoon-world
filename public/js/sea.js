@@ -322,9 +322,9 @@ export function gamesView() {
     <div class="pad col" style="gap:12px;margin-top:14px">
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon', badge: T('current') })}
       ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
-      ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak', badge: T('isNew') })}
-      ${card('boom', '💣', T('boomName'), T('boomSub'), { soon: true })}
-      ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { soon: true })}
+      ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak' })}
+      ${card('boom', '💣', T('boomName'), T('boomSub'), { act: 'openBoom', badge: T('isNew') })}
+      ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { act: 'openCaravan', badge: T('isNew') })}
     </div>
     <div style="flex:1;min-height:20px"></div>
   </div>`;
@@ -560,10 +560,13 @@ export function click(d) {
     case 'openSea': C.S.screen = 'sea'; s.view = 'home'; return C.render();
     case 'openTycoon': C.S.screen = 'home'; return C.render();
     case 'openDurak': C.S.screen = 'durak'; C.S.durak.view = 'home'; return C.render();
+    case 'openBoom': C.S.screen = 'boom'; C.S.boom.view = 'home'; return C.render();
+    case 'openCaravan': C.S.screen = 'caravan'; C.S.caravan.view = 'home'; return C.render();
     case 'rulesOf':
       if (d.g === 'tycoon') { C.S.screen = 'guide'; return C.render(); }
       if (d.g === 'sea') { C.S.screen = 'sea'; s.view = 'rules'; s.rulesFrom = 'games'; return C.render(); }
       if (d.g === 'durak') { C.S.screen = 'durak'; C.S.durak.view = 'rules'; return C.render(); }
+      if (d.g === 'boom' || d.g === 'caravan') { C.S.screen = d.g; C.S[d.g].view = 'rules'; return C.render(); }
       return;
     case 'toGames': C.S.screen = 'games'; return C.render();
     case 'home': s.view = 'home'; return C.render();

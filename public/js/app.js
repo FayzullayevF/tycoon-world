@@ -5,6 +5,8 @@ import { FACTS } from './facts.js';
 import { sfx, setSound } from './sound.js';
 import * as Sea from './sea.js';
 import * as Dk from './durak.js';
+import * as Bm from './boom.js';
+import * as Cv from './caravan.js';
 import { morph } from './morph.js';
 
 const tg = window.Telegram?.WebApp;
@@ -158,14 +160,18 @@ function connect() {
 function onMsg(m) {
   if (typeof m.t === 'string' && m.t.startsWith('sea')) return Sea.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('dk')) return Dk.onMsg(m);
+  if (typeof m.t === 'string' && m.t.startsWith('bm')) return Bm.onMsg(m);
+  if (typeof m.t === 'string' && m.t.startsWith('cv')) return Cv.onMsg(m);
   switch (m.t) {
     case 'hello':
       Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
         catalog: m.catalog, uiThemes: m.uiThemes || [], imgV: m.imgV || 1,
         wheel: m.wheel || [], badgesAll: m.badges || [], dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25,
-        seaCat: m.sea || { skins: [], items: [] }, dkCat: m.durak || { backs: [], tables: [] }, packs: m.packs || [] });
+        seaCat: m.sea || { skins: [], items: [] }, dkCat: m.durak || { backs: [], tables: [] }, partyCat: m.party || {}, packs: m.packs || [] });
       if (S.pendingDk) { send({ t: 'dkJoin', code: S.pendingDk }); S.pendingDk = null; }
       if (S.pendingSea) { send({ t: 'seaJoin', code: S.pendingSea }); S.pendingSea = null; }
+      if (S.pendingBm) { send({ t: 'bmJoin', code: S.pendingBm }); S.pendingBm = null; }
+      if (S.pendingCv) { send({ t: 'cvJoin', code: S.pendingCv }); S.pendingCv = null; }
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
@@ -181,7 +187,7 @@ function onMsg(m) {
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
       if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
-      if (first && !S.room && S.me.games === 0 && !ls.get('tw_guide') && !S.pendingCode && !S.pendingSea && !S.pendingDk && S.screen === 'home') { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
+      if (first && !S.room && S.me.games === 0 && !ls.get('tw_guide') && !S.pendingCode && !S.pendingSea && !S.pendingDk && !S.pendingBm && !S.pendingCv && S.screen === 'home') { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
       if (first && S.me.admin && new URLSearchParams(location.search).get('screen') === 'admin') {
         S.screen = 'admin'; S.modal = null; send({ t: 'admin', op: 'stats' });
       }
@@ -1281,7 +1287,7 @@ function shopView() {
   const me = S.me;
   const old = { skin: 1, dice: 1, theme: 1, booster: 1 };
   if (old[S.shopTab]) { S.shopSub = S.shopTab; S.shopTab = 'tycoon'; }
-  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')]];
+  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')]];
   const tab = tabs.some(([k]) => k === S.shopTab) ? S.shopTab : 'vip';
   let body = '';
   if (tab === 'vip') {
@@ -1308,6 +1314,8 @@ function shopView() {
     } else inner = shopItems(sub);
     body = `<div class="chips sub">${subs.map(([k, l]) => `<button class="chip ${sub === k ? 'on' : ''}" data-act="shopSub" data-tab="${k}">${l}</button>`).join('')}</div><div style="margin-top:12px">${inner}</div>`;
   } else if (tab === 'durak') body = Dk.shopBody();
+  else if (tab === 'boom') body = Bm.shopBody();
+  else if (tab === 'caravan') body = Cv.shopBody();
   else body = Sea.shopBody();
   return `<div class="screen">
     <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('shop')}</h1>${diamondPill()}</div>
@@ -1335,7 +1343,7 @@ function settingsView() {
     <div class="pad set-sec">${t('haptics')}</div>
     <div class="pad chips"><button class="chip ${me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="1">${t('on')}</button><button class="chip ${!me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="0">${t('off')}</button></div>
     <div class="pad set-sec">🎨 ${t('look')}</div>
-    <div class="pad chips"><button class="chip" data-act="lookOpen" data-game="tycoon">🏙 Tycoon</button><button class="chip" data-act="lookOpen" data-game="durak">🃏 ${Dk.dkT('name')}</button><button class="chip" data-act="lookOpen" data-game="sea">⚓ ${Sea.seaT('sea')}</button></div>
+    <div class="pad chips"><button class="chip" data-act="lookOpen" data-game="tycoon">🏙 Tycoon</button><button class="chip" data-act="lookOpen" data-game="durak">🃏 ${Dk.dkT('name')}</button><button class="chip" data-act="lookOpen" data-game="sea">⚓ ${Sea.seaT('sea')}</button><button class="chip" data-act="lookOpen" data-game="boom">💣 ${Bm.bmT('name')}</button><button class="chip" data-act="lookOpen" data-game="caravan">🐪 ${Cv.cvT('name')}</button></div>
     <div class="pad set-sec">🔊 ${t('sound')}</div>
     <div class="pad chips"><button class="chip ${me.sound !== false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="1">${t('on')}</button><button class="chip ${me.sound === false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="0">${t('off')}</button></div>
     <div class="pad set-sec">${t('sfxPack')}</div>
@@ -1357,8 +1365,8 @@ function topView() {
   const game = S.topGame || 'tycoon';
   const weekly = game === 'tycoon' && S.topBy === 'weekly';
   const [a, b, c] = S.weeklyPrizes;
-  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')]];
-  const mine = game === 'tycoon' ? null : game === 'durak' ? S.me.durak : S.me.sea;
+  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')]];
+  const mine = game === 'tycoon' ? null : S.me[game];
   const row = (u, i) => {
     const val = game === 'tycoon' ? (weekly ? u.weekly : u.rating) : u.grating;
     const sub = game === 'tycoon' ? `${leagueChip(u.league, true)} ${t('wins')}: ${u.wins}` : t('gamesW', { w: u.gwins, g: u.ggames });
@@ -1600,8 +1608,11 @@ function vipAllHtml(game, inline = false) {
     tycoon: ['🏙', 'Tycoon World', tPrev, 'vipT'],
     durak: ['🃏', Dk.dkT('name'), dPrev, 'vipD'],
     sea: ['⚓', Sea.seaT('sea'), sPrev, 'vipS'],
+    boom: ['💣', Bm.bmT('name'), `<div class="vprev pkv">${Bm.vipBoomPreview()}</div>`, 'vipB'],
+    caravan: ['🐪', Cv.cvT('name'), `<div class="vprev pkv">${Cv.vipCaravanPreview()}</div>`, 'vipC'],
   };
-  const order = game ? [game, ...['tycoon', 'durak', 'sea'].filter((g) => g !== game)] : ['tycoon', 'durak', 'sea'];
+  const all = ['tycoon', 'durak', 'sea', 'boom', 'caravan'];
+  const order = game && sec[game] ? [game, ...all.filter((g) => g !== game)] : all;
   const card = (g, here) => { const [ic, nm, prev, k] = sec[g]; return `<div class="vsec ${here ? 'here' : ''}">${here ? `<span class="vhere">${t('vipHere')}</span>` : ''}<b>${ic} ${esc(nm)}</b>${prev}${list(k)}</div>`; };
   return `<div class="vipall${inline ? ' inline' : ''}">
     <div class="vtitle">${t('vipAllT')}</div><div class="muted" style="font-size:13px;text-align:center">${t('vipAllS')}</div>
@@ -1775,11 +1786,13 @@ function render() {
   } else if (S.guideInGame) html = guideView();
   else if (Sea.active() && !(S.room && S.game)) html = Sea.seaView() + Sea.rulesOverlay();
   else if (Dk.active() && !(S.room && S.game)) html = Dk.view();
+  else if (Bm.active() && !(S.room && S.game)) html = Bm.view();
+  else if (Cv.active() && !(S.room && S.game)) html = Cv.view();
   else if (S.room && S.room.status === 'lobby') html = roomView();
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view, boom: Bm.view, caravan: Cv.view }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1827,7 +1840,7 @@ function render() {
   if (S.sheet?.type === 'code') document.getElementById('codeIn')?.focus();
   // Telegram orqaga tugmasi
   if (tg?.BackButton) {
-    const showBack = !S.room && !Sea.active() && !Dk.active() && S.screen !== 'home';
+    const showBack = !S.room && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active() && S.screen !== 'home';
     showBack ? tg.BackButton.show() : tg.BackButton.hide();
   }
 }
@@ -1891,11 +1904,13 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.sea) return Sea.click(d);
   if (d.dk) return Dk.click(d);
+  if (d.bm) return Bm.click(d);
+  if (d.cv) return Cv.click(d);
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
@@ -2182,12 +2197,14 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml };
   Dk.init(ctx);
   Sea.init(ctx);
+  Bm.init(ctx);
+  Cv.init(ctx);
   if (tg) {
     try {
       tg.ready(); tg.expand();
       tg.setHeaderColor?.('#0E1324'); tg.setBackgroundColor?.('#0E1324');
       tg.disableVerticalSwipes?.();
-      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget(); if (b) return b(); S.screen = 'home'; S.sheet = null; render(); });
+      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget(); if (b) return b(); S.screen = 'home'; S.sheet = null; render(); });
     } catch { /* */ }
   }
   const qLang = new URLSearchParams(location.search).get('lang');
@@ -2200,6 +2217,11 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   const sp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('sea') || '').replace(/^sea_/i, '').toUpperCase();
   const dkp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('dk') || '').replace(/^dk_/i, '').toUpperCase();
   if ((/^DK_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('dk')) && /^[A-Z0-9]{4}$/.test(dkp)) { S.pendingDk = dkp; S.screen = 'durak'; }
+  for (const [pre, key, scr] of [['bm', 'pendingBm', 'boom'], ['cv', 'pendingCv', 'caravan']]) {
+    const raw = tg?.initDataUnsafe?.start_param || '';
+    const v = (new RegExp(`^${pre}_`, 'i').test(raw) ? raw.slice(3) : new URLSearchParams(location.search).get(pre) || '').toUpperCase();
+    if (/^[A-Z0-9]{4}$/.test(v)) { S[key] = v; S.screen = scr; }
+  }
   if (/^SEA_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('sea')) { if (/^[A-Z0-9]{4}$/.test(sp)) { S.pendingSea = sp; S.screen = 'sea'; } }
   render();
   connect();

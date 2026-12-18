@@ -2,10 +2,12 @@
 import { Game } from './engine.js';
 import { SeaHub, seaProfile } from './seahub.js';
 import { DurakHub, durakProfile, DK_BACKS, DK_TABLES, DK_FACES, STAKES } from './durakhub.js';
+import { makeBoomHub, makeCaravanHub, boomProfile, caravanProfile, PARTY_CATALOG } from './party.js';
 
 // Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
 export const SCENES = [{ id: 'classic', tier: 'std' }, { id: 'slate', tier: 'std' }, { id: 'aurora', tier: 'med' }, { id: 'sunset', tier: 'med' }, { id: 'snow', tier: 'vip' }, { id: 'newyear', tier: 'vip' }];
-const SCENE_GAMES = ['tycoon', 'sea', 'durak'];
+const SCENE_GAMES = ['tycoon', 'sea', 'durak', 'boom', 'caravan'];
+export const RATED_GAMES = ['sea', 'durak', 'boom', 'caravan'];
 function scenesOf(u, vip) {
   const m = (u.meta || {}).scenes || {};
   const out = {};
@@ -58,6 +60,9 @@ export class Hub {
     this.images = null; // index.js beradi
     this.sea = new SeaHub(this); // Dengiz Jangi+
     this.durak = new DurakHub(this); // Durak
+    this.boom = makeBoomHub(this); // Portla!
+    this.caravan = makeCaravanHub(this); // Karvon
+    this.subs = [this.sea, this.durak, this.boom, this.caravan];
     this.imgV = 1;
     store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
     this.timer = setInterval(() => this.loop(), 500);
@@ -96,6 +101,8 @@ export class Hub {
       refs: (u.stats || {}).refs || 0,
       sea: seaProfile(u, vip),
       durak: durakProfile(u, vip),
+      boom: boomProfile(u, vip),
+      caravan: caravanProfile(u, vip),
       scenes: scenesOf(u, vip),
     };
   }
@@ -118,7 +125,7 @@ export class Hub {
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
-      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, scenes: SCENES, packs: publicPacks(),
+      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: PARTY_CATALOG, scenes: SCENES, packs: publicPacks(),
     });
     if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
     this.sendMe(user.id);
@@ -129,8 +136,7 @@ export class Hub {
       this.sendRoom(room);
       this.sendChatHistory(room, user.id);
     } else this.userRoom.delete(user.id);
-    this.sea.onConnect(user.id);
-    this.durak.onConnect(user.id);
+    for (const h of this.subs) h.onConnect(user.id);
     return true;
   }
 
@@ -172,8 +178,7 @@ export class Hub {
     this.clients.delete(ws.userId);
     this.store.update(ws.userId, { last_seen: Date.now() }).catch(() => {});
     this.queue = this.queue.filter((q) => q.id !== ws.userId);
-    this.sea.onDisconnect(ws.userId);
-    this.durak.onDisconnect(ws.userId);
+    for (const h of this.subs) h.onDisconnect(ws.userId);
     const room = this.rooms.get(this.userRoom.get(ws.userId));
     if (!room) return;
     if (room.status === 'playing') {
@@ -221,12 +226,14 @@ export class Hub {
     const u = c.user;
     if (msg.t.startsWith('sea')) return this.sea.handle(id, msg);
     if (msg.t.startsWith('dk')) return this.durak.handle(id, msg);
+    if (msg.t.startsWith('bm')) return this.boom.handle(id, msg);
+    if (msg.t.startsWith('cv')) return this.caravan.handle(id, msg);
     switch (msg.t) {
-      case 'quick': this.sea.exit(id); this.durak.exit(id); return this.joinQueue(id, msg.mapId);
-      case 'create': this.sea.exit(id); this.durak.exit(id); return this.createRoom(id, msg.mapId);
+      case 'quick': this.exitGames(id); return this.joinQueue(id, msg.mapId);
+      case 'create': this.exitGames(id); return this.createRoom(id, msg.mapId);
       case 'cancelQuick': this.queue = this.queue.filter((q) => q.id !== id); return this.send(id, { t: 'queue', on: false });
 
-      case 'join': this.sea.exit(id); this.durak.exit(id); return this.joinRoom(id, String(msg.code || '').toUpperCase().trim());
+      case 'join': this.exitGames(id); return this.joinRoom(id, String(msg.code || '').toUpperCase().trim());
       case 'leave': this.leaveRoom(id); return this.send(id, { t: 'room', room: null });
       case 'addBot': return this.addBot(id);
       case 'kick': return this.kick(id, msg.id);
@@ -241,7 +248,7 @@ export class Hub {
       case 'prepareShare': {
         if (!this.payments?.prepareShare || !/^\d+$/.test(id)) return this.send(id, { t: 'shareFail' });
         try {
-          const kind = ['room', 'invite', 'win', 'sea', 'durak'].includes(msg.kind) ? msg.kind : 'invite';
+          const kind = ['room', 'invite', 'win', 'sea', 'durak', 'boom', 'caravan'].includes(msg.kind) ? msg.kind : 'invite';
           const code = String(msg.code || '').toUpperCase().slice(0, 4);
           const prepId = await this.payments.prepareShare(id, kind, code, u);
           return this.send(id, { t: 'shareReady', id: prepId });
@@ -265,7 +272,7 @@ export class Hub {
         return this.send(id, { t: 'gameDetail', game: g });
       }
       case 'top': {
-        if (msg.game === 'sea' || msg.game === 'durak') {
+        if (RATED_GAMES.includes(msg.game)) {
           const list = (await this.store.topGame(msg.game, 50)).map((r) => ({ ...r, vip: (r.vip_until || 0) > Date.now() }));
           const myRank = await this.store.rankGame(msg.game, id);
           return this.send(id, { t: 'top', game: msg.game, by: 'rating', list, myRank });
@@ -697,6 +704,13 @@ export class Hub {
   }
 
   // ---------- xona chati ----------
+  // bir vaqtda faqat bitta o'yin: boshqa barcha o'yinlardan (va Tycoon xonasidan) chiqarish
+  exitGames(id, except = null) {
+    for (const h of this.subs) if (h !== except) h.exit(id);
+    if (except && this.userRoom.has(id)) { this.leaveRoom(id); this.send(id, { t: 'room', room: null }); }
+  }
+  codeTaken(c) { return this.rooms.has(c) || this.subs.some((h) => h.rooms.has(c)); }
+
   chatMembers(room) {
     const ids = new Set(room.players.filter((p) => !p.isBot).map((p) => p.id));
     if (room.game) room.game.players.forEach((p) => !p.isBot && ids.add(p.id));
@@ -707,7 +721,7 @@ export class Hub {
   chatRoom(id) {
     const tr = this.rooms.get(this.userRoom.get(id));
     if (tr) return { room: tr, members: () => this.chatMembers(tr) };
-    for (const h of [this.sea, this.durak]) {
+    for (const h of this.subs) {
       const r = h.roomOf(id);
       if (r) return { room: r, members: () => r.players.filter((p) => !p.isBot && h.userRoom.get(p.id) === r.code).map((p) => p.id) };
     }
@@ -878,8 +892,7 @@ export class Hub {
   loop() {
     try {
       this.processQueue();
-      this.sea.loop();
-      this.durak.loop();
+      for (const h of this.subs) h.loop();
       const now = Date.now();
       for (const room of this.rooms.values()) {
         if (room.status !== 'playing') continue;
@@ -980,7 +993,7 @@ export class Hub {
       case 'stats': {
         const s = await this.store.adminStats();
         const playing = [...this.rooms.values()].filter((r) => r.status === 'playing').length;
-        return reply({ stats: { ...s, online: this.clients.size, rooms: this.rooms.size, playing, queue: this.queue.length, db: this.store.kind, seaPlaying: this.sea.liveCount(), durakPlaying: this.durak.liveCount() } });
+        return reply({ stats: { ...s, online: this.clients.size, rooms: this.rooms.size, playing, queue: this.queue.length, db: this.store.kind, seaPlaying: this.sea.liveCount(), durakPlaying: this.durak.liveCount(), boomPlaying: this.boom.liveCount(), caravanPlaying: this.caravan.liveCount() } });
       }
       case 'users': {
         const r = await this.store.listUsers({ q: String(msg.q || '').slice(0, 50), filter: msg.filter, sort: msg.sort, offset: Number(msg.offset) || 0, limit: 30 });

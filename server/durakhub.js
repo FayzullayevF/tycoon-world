@@ -84,7 +84,7 @@ export class DurakHub {
   newCode() {
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let c;
-    do { c = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); } while (this.rooms.has(c) || this.hub.rooms.has(c) || this.hub.sea.rooms.has(c));
+    do { c = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); } while (this.hub.codeTaken(c));
     return c;
   }
   seat(u) {
@@ -179,8 +179,7 @@ export class DurakHub {
   enter(id) {
     this.leave(id);
     this.queue = this.queue.filter((q) => q.id !== id);
-    this.hub.sea.exit(id);
-    if (this.hub.userRoom.has(id)) { this.hub.leaveRoom(id); this.send(id, { t: 'room', room: null }); }
+    this.hub.exitGames(id, this);
   }
   exit(id) {
     const was = this.userRoom.has(id) || this.queue.some((q) => q.id === id);

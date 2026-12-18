@@ -312,14 +312,14 @@ class PgStore {
     return r;
   }
   async topGame(game, limit = 50) {
-    const g = game === 'sea' ? 'sea' : 'durak';
+    const g = ['sea', 'durak', 'boom', 'caravan'].includes(game) ? game : 'durak';
     const { rows } = await this.q(`SELECT ${this.pubCols()}, COALESCE((meta->'${g}'->>'rating')::int, 1000) AS grating,
       COALESCE((meta->'${g}'->>'games')::int, 0) AS ggames, COALESCE((meta->'${g}'->>'wins')::int, 0) AS gwins
       FROM users WHERE NOT banned AND COALESCE((meta->'${g}'->>'games')::int, 0) > 0 ORDER BY grating DESC LIMIT $1`, [limit]);
     return rows;
   }
   async rankGame(game, id) {
-    const g = game === 'sea' ? 'sea' : 'durak';
+    const g = ['sea', 'durak', 'boom', 'caravan'].includes(game) ? game : 'durak';
     const { rows } = await this.q(`SELECT CASE WHEN COALESCE((u.meta->'${g}'->>'games')::int,0) = 0 THEN NULL ELSE
       1 + (SELECT count(*) FROM users x WHERE NOT x.banned AND COALESCE((x.meta->'${g}'->>'games')::int,0) > 0
         AND COALESCE((x.meta->'${g}'->>'rating')::int,1000) > COALESCE((u.meta->'${g}'->>'rating')::int,1000)) END::int AS r
