@@ -10,7 +10,7 @@ const L = {
     stake: 'Stavka', deck: 'Koloda', cardsN: '{n} karta', mode: 'Turi', podkidnoy: 'Podkidnoy', perevodnoy: 'Perevodnoy', priv: 'Maxfiy', privHint: 'Faqat havola/kod bilan kiriladi',
     playOnline: "▶ O'ynash", playOnlineSub: "Mos stol topiladi yoki yangisi ochiladi", tables: 'Onlayn stollar', noTables: "Hozir ochiq stol yo'q — birinchi bo'lib oching!", free0: 'Bepul',
     coins: 'Tangalar', freeCoins: '+500 bepul', coinsNote: "🪙 Tangalar faqat o'yin uchun: sotib olinmaydi va olmosga almashmaydi. Tugasa — kuniga bir marta +500 bepul.",
-    fill: '🤖 Botlar bilan boshlash', waitFull: "Stol to'lishini kutamiz: {n}/{m}", transferHint: "Perevodnoy: xuddi shu qiymatli kartani tashlasangiz, hujum keyingi o'yinchiga o'tadi",
+    fill: '🤖 Botlar bilan boshlash', waitFull: "Stol to'lishini kutamiz: {n}/{m}", noTrPod: "Bu stol Podkidnoy — o'tkazish yo'q. O'tkazish uchun sozlamalarda «⇄ Perevodnoy» ni tanlang", noTrBeat: "Karta urilgandan keyin o'tkazib bo'lmaydi", noTrFew: "{p}da karta kam — o'tkazib bo'lmaydi", noTrMax: "Stolda 6 ta karta — endi o'tkazib bo'lmaydi", transferHint: "Perevodnoy: xuddi shu qiymatli kartani tashlasangiz, hujum keyingi o'yinchiga o'tadi",
     evTransfer: "{p} kartani {to}ga o'tkazdi ↪", transfer: "↪ O'tkazish", stakeRes: 'Tangalar', face: 'Karta yuzi', faceN: { classic: 'Klassik', blue: "Klassik ko'k", elegant: 'Oltin hoshiya', four: '4 rang (katta)', frost: 'Qishki oltin', royal: 'Qora oltin' },
     tierStd: 'Standart', tierMed: "O'rta", tierVip: 'Premium · VIP', settingsT: 'Stol sozlamalari', join2: "O'tirish",
     name: 'Durak', tag: "Hammaga tanish karta o'yini — oxirida kartasi qolgan «durak» bo'ladi!",
@@ -50,7 +50,7 @@ const L = {
     stake: 'Ставка', deck: 'Колода', cardsN: '{n} карт', mode: 'Вид', podkidnoy: 'Подкидной', perevodnoy: 'Переводной', priv: 'Приватный', privHint: 'Вход только по ссылке/коду',
     playOnline: '▶ Играть', playOnlineSub: 'Найдём подходящий стол или откроем новый', tables: 'Онлайн-столы', noTables: 'Сейчас открытых столов нет — откройте первым!', free0: 'Бесплатно',
     coins: 'Монеты', freeCoins: '+500 бесплатно', coinsNote: '🪙 Монеты только для игры: их нельзя купить и обменять на алмазы. Закончились — раз в день +500 бесплатно.',
-    fill: '🤖 Начать с ботами', waitFull: 'Ждём, пока стол заполнится: {n}/{m}', transferHint: 'Переводной: положите карту того же достоинства — атака перейдёт к следующему',
+    fill: '🤖 Начать с ботами', waitFull: 'Ждём, пока стол заполнится: {n}/{m}', noTrPod: 'Этот стол — Подкидной, переводить нельзя. Для перевода выберите «⇄ Переводной» в настройках', noTrBeat: 'После того как вы отбились, переводить нельзя', noTrFew: 'У {p} мало карт — перевести нельзя', noTrMax: 'На столе уже 6 карт — перевести нельзя', transferHint: 'Переводной: положите карту того же достоинства — атака перейдёт к следующему',
     evTransfer: '{p} перевёл на {to} ↪', transfer: '↪ Перевести', stakeRes: 'Монеты', face: 'Лицо карт', faceN: { classic: 'Классика', blue: 'Классика синяя', elegant: 'Золотая рамка', four: '4 цвета (крупные)', frost: 'Зимнее золото', royal: 'Чёрное золото' },
     tierStd: 'Стандарт', tierMed: 'Средний', tierVip: 'Премиум · VIP', settingsT: 'Настройки стола', join2: 'Сесть',
     name: 'Дурак', tag: 'Всем знакомая карточная игра — у кого останутся карты, тот «дурак»!',
@@ -90,7 +90,7 @@ const L = {
     stake: 'Stake', deck: 'Deck', cardsN: '{n} cards', mode: 'Mode', podkidnoy: 'Throw-in', perevodnoy: 'Transfer', priv: 'Private', privHint: 'Join only by link/code',
     playOnline: '▶ Play', playOnlineSub: "We'll find a matching table or open a new one", tables: 'Online tables', noTables: 'No open tables right now — open the first one!', free0: 'Free',
     coins: 'Coins', freeCoins: '+500 free', coinsNote: "🪙 Coins are only for play: they can't be bought or exchanged for diamonds. Out of coins — +500 free once a day.",
-    fill: '🤖 Start with bots', waitFull: 'Waiting for the table to fill: {n}/{m}', transferHint: 'Transfer: play a card of the same rank and the attack passes to the next player',
+    fill: '🤖 Start with bots', waitFull: 'Waiting for the table to fill: {n}/{m}', noTrPod: "This is a Throw-in table — no transfers. Choose «⇄ Transfer» in the settings to play with transfers", noTrBeat: "You can't transfer after beating a card", noTrFew: "{p} has too few cards — can't transfer", noTrMax: "6 cards on the table — can't transfer", transferHint: 'Transfer: play a card of the same rank and the attack passes to the next player',
     evTransfer: '{p} transferred to {to} ↪', transfer: '↪ Transfer', stakeRes: 'Coins', face: 'Card faces', faceN: { classic: 'Classic', blue: 'Classic blue', elegant: 'Gold frame', four: '4-colour (jumbo)', frost: 'Winter gold', royal: 'Black gold' },
     tierStd: 'Standard', tierMed: 'Medium', tierVip: 'Premium · VIP', settingsT: 'Table settings', join2: 'Sit',
     name: 'Durak', tag: 'The classic card game — whoever is left holding cards is the «durak» (fool)!',
@@ -130,7 +130,7 @@ const L = {
     stake: 'Ставка', deck: 'Колода', cardsN: '{n} карта', mode: 'Түрі', podkidnoy: 'Подкидной', perevodnoy: 'Переводной', priv: 'Жабық', privHint: 'Тек сілтеме/код арқылы кіреді',
     playOnline: '▶ Ойнау', playOnlineSub: 'Сәйкес үстел табылады немесе жаңасы ашылады', tables: 'Онлайн үстелдер', noTables: 'Қазір ашық үстел жоқ — бірінші болып ашыңыз!', free0: 'Тегін',
     coins: 'Тиындар', freeCoins: '+500 тегін', coinsNote: '🪙 Тиындар тек ойын үшін: сатып алынбайды және алмазға айырбасталмайды. Бітсе — күніне бір рет +500 тегін.',
-    fill: '🤖 Боттармен бастау', waitFull: 'Үстелдің толуын күтудеміз: {n}/{m}', transferHint: 'Переводной: дәл сондай мәндегі карта тастасаңыз, шабуыл келесі ойыншыға өтеді',
+    fill: '🤖 Боттармен бастау', waitFull: 'Үстелдің толуын күтудеміз: {n}/{m}', noTrPod: 'Бұл үстел — Подкидной, аударуға болмайды. «⇄ Переводной» түрін таңдаңыз', noTrBeat: 'Жапқаннан кейін аударуға болмайды', noTrFew: '{p} ойыншысында карта аз — аударуға болмайды', noTrMax: 'Үстелде 6 карта — аударуға болмайды', transferHint: 'Переводной: дәл сондай мәндегі карта тастасаңыз, шабуыл келесі ойыншыға өтеді',
     evTransfer: '{p} {to} ойыншысына аударды ↪', transfer: '↪ Аудару', stakeRes: 'Тиындар', face: 'Карта беті', faceN: { classic: 'Классика', blue: 'Көк классика', elegant: 'Алтын жиек', four: '4 түс (ірі)', frost: 'Қысқы алтын', royal: 'Қара алтын' },
     tierStd: 'Стандарт', tierMed: 'Орташа', tierVip: 'Премиум · VIP', settingsT: 'Үстел баптаулары', join2: 'Отыру',
     name: 'Дурак', tag: 'Бәріне таныс карта ойыны — соңында картасы қалған «дурак» болады!',
@@ -170,7 +170,7 @@ const L = {
     stake: 'Ставка', deck: 'Колода', cardsN: '{n} карта', mode: 'Түрү', podkidnoy: 'Подкидной', perevodnoy: 'Переводной', priv: 'Жабык', privHint: 'Шилтеме/код менен гана кирет',
     playOnline: '▶ Ойноо', playOnlineSub: 'Ылайыктуу стол табылат же жаңысы ачылат', tables: 'Онлайн столдор', noTables: 'Азыр ачык стол жок — биринчи болуп ачыңыз!', free0: 'Акысыз',
     coins: 'Тыйындар', freeCoins: '+500 акысыз', coinsNote: '🪙 Тыйындар оюн үчүн гана: сатылбайт жана алмазга алмашылбайт. Бүтсө — күнүнө бир жолу +500 акысыз.',
-    fill: '🤖 Боттор менен баштоо', waitFull: 'Стол толушун күтөбүз: {n}/{m}', transferHint: 'Переводной: ошондой маанидеги карта таштасаңыз, чабуул кийинки оюнчуга өтөт',
+    fill: '🤖 Боттор менен баштоо', waitFull: 'Стол толушун күтөбүз: {n}/{m}', noTrPod: 'Бул стол — Подкидной, которууга болбойт. «⇄ Переводной» түрүн тандаңыз', noTrBeat: 'Жапкандан кийин которууга болбойт', noTrFew: '{p} оюнчусунда карта аз — которууга болбойт', noTrMax: 'Столдо 6 карта — которууга болбойт', transferHint: 'Переводной: ошондой маанидеги карта таштасаңыз, чабуул кийинки оюнчуга өтөт',
     evTransfer: '{p} {to} оюнчусуна которду ↪', transfer: '↪ Которуу', stakeRes: 'Тыйындар', face: 'Картанын бети', faceN: { classic: 'Классика', blue: 'Көк классика', elegant: 'Алтын жээк', four: '4 түс (ири)', frost: 'Кышкы алтын', royal: 'Кара алтын' },
     tierStd: 'Стандарт', tierMed: 'Орточо', tierVip: 'Премиум · VIP', settingsT: 'Стол жөндөөлөрү', join2: 'Отуруу',
     name: 'Дурак', tag: 'Баарына тааныш карта оюну — акырында картасы калган «дурак» болот!',
@@ -210,7 +210,7 @@ const L = {
     stake: 'Нарх', deck: 'Колода', cardsN: '{n} корт', mode: 'Намуд', podkidnoy: 'Подкидной', perevodnoy: 'Переводной', priv: 'Пӯшида', privHint: 'Танҳо бо истинод/рамз ворид мешаванд',
     playOnline: '▶ Бозӣ', playOnlineSub: 'Мизи мувофиқ ёфт мешавад ё нав кушода мешавад', tables: 'Мизҳои онлайн', noTables: 'Ҳоло мизи кушода нест — аввалин шуда кушоед!', free0: 'Ройгон',
     coins: 'Тангаҳо', freeCoins: '+500 ройгон', coinsNote: '🪙 Тангаҳо танҳо барои бозӣ: харида намешаванд ва ба алмос иваз намешаванд. Тамом шавад — рӯзе як бор +500 ройгон.',
-    fill: '🤖 Бо ботҳо оғоз', waitFull: 'Интизори пур шудани миз: {n}/{m}', transferHint: 'Переводной: корти ҳамон қиматро партоед — ҳамла ба бозингари навбатӣ мегузарад',
+    fill: '🤖 Бо ботҳо оғоз', waitFull: 'Интизори пур шудани миз: {n}/{m}', noTrPod: 'Ин миз — Подкидной, гузарондан мумкин нест. «⇄ Переводной»-ро интихоб кунед', noTrBeat: 'Пас аз задан гузарондан мумкин нест', noTrFew: 'Дар {p} корт кам аст — гузарондан мумкин нест', noTrMax: 'Дар миз 6 корт — гузарондан мумкин нест', transferHint: 'Переводной: корти ҳамон қиматро партоед — ҳамла ба бозингари навбатӣ мегузарад',
     evTransfer: '{p} ба {to} гузаронд ↪', transfer: '↪ Гузарондан', stakeRes: 'Тангаҳо', face: 'Рӯи корт', faceN: { classic: 'Классикӣ', blue: 'Классикии кабуд', elegant: 'Ҳошияи тиллоӣ', four: '4 ранг (калон)', frost: 'Тиллои зимистона', royal: 'Тиллои сиёҳ' },
     tierStd: 'Стандарт', tierMed: 'Миёна', tierVip: 'Премиум · VIP', settingsT: 'Танзимоти миз', join2: 'Нишастан',
     name: 'Дурак', tag: 'Бозии кортии ба ҳама шинос — касе ки охир корт дорад, «дурак» мешавад!',
@@ -361,6 +361,17 @@ function canTransfer(g, c) {
   let nd = g.me;
   for (let k = 1; k <= n; k++) { const j = (g.me + k) % n; if (!g.players[j].out) { nd = j; break; } }
   return nd !== g.me && g.table.length + 1 <= 6 && g.players[nd].cards >= g.table.length + 1;
+}
+// Bir xil qiymatli karta bosilganda o'tkazish nima uchun bo'lmasligini aytamiz (aks holda "urib bo'lmaydi" chalg'itadi)
+function noTransferWhy(g, c) {
+  if (g.me !== g.defender || g.taking || !g.table.length || !g.table.some((t) => !t.d && t.a.r === c.r)) return null;
+  if (g.mode !== 'perevodnoy') return T('noTrPod');
+  if (g.table.some((t) => t.d)) return T('noTrBeat');
+  if (g.table.some((t) => t.a.r !== c.r)) return null;
+  if (g.table.length + 1 > 6) return T('noTrMax');
+  const n = g.players.length;
+  for (let k = 1; k <= n; k++) { const j = (g.me + k) % n; if (!g.players[j].out) return g.players[j].cards < g.table.length + 1 ? T('noTrFew', { p: g.players[j].name }) : null; }
+  return null;
 }
 function canDefendWith(g, c) {
   if (g.me !== g.defender || g.taking) return false;
@@ -529,7 +540,7 @@ function gameView() {
   return `<div class="screen dkscreen tb-${pr.table || 'green'} scene-${scene}">${C.sceneFx(scene)}
     <div class="dktop">
       <button class="icon-btn glass" data-dk="menu" aria-label="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-      <div class="dkchips"><span>🪙 ${set.stake ? fmtK(set.stake) : T('free0')}</span><span>🎴 ${g.deckSize}</span><span>${g.mode === 'perevodnoy' ? '⇄' : '↻'}</span><span class="${g.trump === 1 || g.trump === 2 ? 'redt' : ''}">${T('trump')} ${SUIT[g.trump]}</span></div>
+      <div class="dkchips"><span>🪙 ${set.stake ? fmtK(set.stake) : T('free0')}</span><span>🎴 ${g.deckSize}</span><span>${g.mode === 'perevodnoy' ? '⇄ ' + T('perevodnoy') : '↻ ' + T('podkidnoy')}</span><span class="${g.trump === 1 || g.trump === 2 ? 'redt' : ''}">${T('trump')} ${SUIT[g.trump]}</span></div>
       <span class="pill glass" style="font-size:13px;padding:6px 10px">⏱ <span id="dkT">--</span></span>
     </div>
     <div class="opps" style="--o:${others.length}">${opp}</div>
@@ -689,7 +700,7 @@ export function click(d) {
       if (!g || g.phase !== 'attack') return;
       const c = { s: Number(d.s), r: Number(d.r) };
       if (g.me === g.defender) {
-        if (!canDefendWith(g, c)) { C.toast(T('cantBeat'), true); return; }
+        if (!canDefendWith(g, c)) { C.toast(noTransferWhy(g, c) || T('cantBeat'), true); return; }
         if (canTransfer(g, c)) { s.sel = null; C.haptic('medium'); return C.send({ t: 'dkTransfer', c }); }
         // urilishi mumkin bo'lgan yagona karta bo'lsa — darhol uramiz
         const targets = g.table.map((t, i) => ({ t, i })).filter(({ t }) => !t.d && beats(g, c, t.a));
