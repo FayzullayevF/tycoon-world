@@ -107,7 +107,7 @@ const icon = (k, set) => (SETS[set || prof().set] || SETS.animals)[(k - 1) % 24]
 
 export function init(ctx) {
   C = ctx;
-  C.S.match = { view: 'home', state: null, sel: null, hint: null, line: null, gone: [], pending: 0, over: null, toast: null, shopTab: 'sets', recv: 0 };
+  C.S.match = { view: 'home', state: null, sel: null, hint: null, line: null, gone: [], sent: 0, acked: 0, over: null, toast: null, shopTab: 'sets', recv: 0 };
   setInterval(tickClock, 250);
   document.addEventListener('visibilitychange', () => { if (document.hidden && active()) C.send({ t: 'mtPause' }); });
 }
@@ -126,14 +126,16 @@ function tickClock() {
 export function onMsg(m) {
   const s = st();
   if (m.t === 'mtState') {
-    if (s.pending && !(m.res && (m.res.hint || m.res.shuffled))) s.pending--;
+    // har bir juftlik yurishi raqamlanadi: barcha yuborilgan yurishlarga javob kelgandagina server holati qo'llanadi
+    // (aks holda tezkor ketma-ket yurishlarda maydon "orqaga sakraydi")
+    if (m.seq != null) s.acked = Math.max(s.acked, m.seq);
     const prevLevel = s.state?.level;
-    if (!s.pending || !s.state || ['over', 'won'].includes(m.state?.phase)) { s.state = m.state; s.recv = Date.now(); }
+    if (s.acked >= s.sent || !s.state || ['over', 'won'].includes(m.state?.phase)) { s.state = m.state; s.recv = Date.now(); }
     const r = m.res;
     if (r?.hint) { s.hint = r.hint; s.sel = null; }
-    if (r?.shuffled) { s.flash = { text: '🔀', at: Date.now() }; C.sfx('splash'); }
+    if (r?.shuffled && !r.ok) { s.flash = { text: '🔀', at: Date.now() }; s.shuf = Date.now(); s.sel = null; s.hint = null; C.sfx('splash'); C.haptic('medium'); setTimeout(() => C.render(), 520); }
     if (r?.err === 'mt_nopath') { s.sel = null; }
-    if (r?.ok && r.shuffled) setTimeout(() => { s.flash = { text: T('autoShuffle'), at: Date.now() }; C.render(); }, 450);
+    if (r?.ok && r.auto) setTimeout(() => { s.flash = { text: T('autoShuffle'), at: Date.now() }; s.shuf = Date.now(); C.render(); setTimeout(() => C.render(), 520); }, 450);
     if (m.state && prevLevel && m.state.level > prevLevel) { s.flash = { text: T('levelUp', { n: m.state.level }), sub: r?.bonus ? T('bonus', { n: r.bonus }) : '', at: Date.now(), big: true }; C.sfx('win'); s.sel = null; s.hint = null; }
   } else if (m.t === 'mtOver') { s.over = m.rewards; s.view = 'over'; C.sfx(m.rewards.won || m.rewards.record ? 'win' : 'lose'); }
   else if (m.t === 'mtBought') { C.toast('✅'); C.notify(); }
@@ -184,7 +186,8 @@ function gameView() {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const k = g.board[r][c];
     const sel = s.sel && s.sel[0] === r && s.sel[1] === c;
-    tiles += k ? `<button class="mtt k${k} ${sel ? 'sel' : ''} ${isHint(r, c) ? 'hint' : ''}" data-mt="tile" data-r="${r}" data-c="${c}">${icon(k)}</button>` : '<i class="mtt e"></i>';
+ const shuf = s.shuf && Date.now() - s.shuf < 500;
+    tiles += k ? `<button class="mtt k${k} ${sel ? 'sel' : ''} ${isHint(r, c) ? 'hint' : ''} ${shuf ? 'shuf' : ''}" style="${shuf ? `--d:${((r * 7 + c * 3) % 9) * 25}ms` : ''}" data-mt="tile" data-r="${r}" data-c="${c}">${icon(k)}</button>` : '<i class="mtt e"></i>';
   }
   // o'chayotgan juftlik va chiziq (qisqa animatsiya)
   const lineOn = s.line && Date.now() - s.line.at < 380;
@@ -266,9 +269,9 @@ function pickLocal(a, b) {
   s.line = { pts: path, cells: [[...a, k], [...b, k]], at: Date.now() };
   s.sel = null; s.hint = null;
   s.state = { ...g, board: applyGravity(board, g.grav), score: g.score + 10 };
-  s.pending++;
+  s.sent++;
   C.sfx('bid'); C.haptic('medium');
-  C.send({ t: 'mtPick', a, b });
+  C.send({ t: 'mtPick', a, b, seq: s.sent });
   C.render();
   setTimeout(() => C.render(), 400);
 }
@@ -278,13 +281,24 @@ export function click(d) {
   switch (d.mt) {
     case 'toGames': C.S.screen = 'games'; return C.render();
     case 'home': if (s.view === 'game' && s.state?.phase === 'play') C.send({ t: 'mtPause' }); s.view = 'home'; return C.render();
-    case 'start': s.view = 'game'; s.over = null; s.state = null; s.sel = null; s.hint = null; s.pending = 0; C.haptic('medium'); C.send({ t: 'mtStart' }); return C.render();
+    case 'start': s.view = 'game'; s.over = null; s.state = null; s.sel = null; s.hint = null; s.sent = 0; s.acked = 0; C.haptic('medium'); C.send({ t: 'mtStart' }); return C.render();
     case 'resume': s.view = 'game'; C.send({ t: 'mtResume' }); return C.render();
     case 'unpause': C.send({ t: 'mtResume' }); return;
     case 'pause': C.send({ t: 'mtPause' }); return;
     case 'quit': return C.send({ t: 'mtEnd' });
-    case 'hint': C.haptic(); return C.send({ t: 'mtHint' });
-    case 'shuffle': C.haptic(); s.sel = null; s.hint = null; return C.send({ t: 'mtShuffle' });
+    case 'hint': {
+      const g = s.state;
+      if (!g || g.phase !== 'play') return;
+      if (g.hints + (prof().inv?.hint || 0) <= 0) { C.toast('💡 0', true); return; }
+      C.haptic(); return C.send({ t: 'mtHint' });
+    }
+    case 'shuffle': {
+      const g = s.state;
+      if (!g || g.phase !== 'play') return;
+      if (g.shuffles + (prof().inv?.shuffle || 0) <= 0) { C.toast('🔀 0', true); return; }
+      C.haptic(); s.sel = null; s.hint = null;
+      return C.send({ t: 'mtShuffle' });
+    }
     case 'tile': {
       const g = s.state;
       if (!g || g.phase !== 'play') return;

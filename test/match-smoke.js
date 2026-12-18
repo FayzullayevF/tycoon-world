@@ -57,8 +57,8 @@ async function req(c, m, t = 'mtState') { const n = c.msgs.length; c.send(m); aw
     if (st.level > 1) break;
     const p = findAnyPair(st.board);
     assert(p, 'juftlik bor (avto aralashtirish)');
-    const r = await req(a, { t: 'mtPick', a: p[0], b: p[1] });
-    assert(r.res?.ok, 'juftlik qabul ' + JSON.stringify(r.res));
+    const r = await req(a, { t: 'mtPick', a: p[0], b: p[1], seq: k + 1 });
+    assert(r.res?.ok && r.seq === k + 1, 'juftlik qabul (seq qaytadi) ' + JSON.stringify(r.res));
   }
   st = a.last.mtState.state;
   assert(st.level === 2 && st.grav === 'down' && st.score > 240, '2-bosqich: ' + st.level + ' ' + st.score);

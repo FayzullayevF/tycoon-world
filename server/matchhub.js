@@ -34,9 +34,9 @@ export class MatchHub {
   user(id) { return this.hub.clients.get(id)?.user; }
   roomOf() { return null; }
   exit(id) { this.games.get(id)?.game.pause(); }
-  sendState(id, res = null) {
+  sendState(id, res = null, seq = null) {
     const s = this.games.get(id);
-    this.send(id, { t: 'mtState', state: s ? { ...s.game.view(), best: s.best } : null, res });
+    this.send(id, { t: 'mtState', state: s ? { ...s.game.view(), best: s.best } : null, res, seq });
   }
   // zaxiradan bittasini o'yinga o'tkazish (maslahat/aralashtirish tugaganda)
   async fromInv(id, key) {
@@ -60,12 +60,13 @@ export class MatchHub {
       case 'mtResume': if (s) { s.game.resume(); s.at = Date.now(); } return this.sendState(id);
       case 'mtPause': if (s) s.game.pause(); return this.sendState(id);
       case 'mtPick': {
-        if (!s) return this.sendState(id);
+        const seq = Number.isInteger(msg.seq) ? msg.seq : null;
+        if (!s) return this.sendState(id, null, seq);
         const a = [Number(msg.a?.[0]), Number(msg.a?.[1])], b = [Number(msg.b?.[0]), Number(msg.b?.[1])];
         const res = s.game.pick(a, b);
         s.at = Date.now();
         if (res.err) this.err(id, res.err);
-        this.sendState(id, res.ok ? { ...res, a, b } : { err: res.err });
+        this.sendState(id, res.ok ? { ...res, a, b, auto: !!res.shuffled } : { err: res.err }, seq);
         if (s.game.phase === 'over' || s.game.phase === 'won') await this.finish(id);
         return;
       }

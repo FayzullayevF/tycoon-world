@@ -1262,3 +1262,5 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .mtmini{display:grid;grid-template-columns:repeat(2,26px);gap:2px}
 .mtmini .mtt{width:26px;font-size:15px}
 .pkv .mtmini{grid-template-columns:repeat(2,22px)}.pkv .mtmini .mtt{width:22px;font-size:13px}
+.mtt.shuf{animation:mtshuf .45s ease-out both;animation-delay:var(--d)}
+@keyframes mtshuf{0%{transform:scale(1)}40%{transform:scale(.55) rotate(12deg);opacity:.6}100%{transform:scale(1)}}
