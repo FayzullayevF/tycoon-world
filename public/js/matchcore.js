@@ -17,32 +17,37 @@ export const KINDS_MAX = 24;
 
 const shuffleArr = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// yo'l qidirish: chet bilan kengaytirilgan maydonda, burilishlar soni cheklangan (0-1 BFS bo'yicha)
+// yo'l qidirish: chet bilan kengaytirilgan maydonda.
+// Maydon ichida — to'g'ri chiziq yoki bitta burilish; chiziq maydon tashqarisidan (chet orqali) o'tsa — 2 tagacha burilish,
+// shunda chetdagi rasmlar ham bir-biriga tashqaridan aylanib ulanadi.
 export function findPath(board, a, b, maxTurns = MAX_TURNS) {
   const R = board.length, Cn = board[0].length;
   const [ar, ac] = a, [br, bc] = b;
   if ((ar === br && ac === bc) || !board[ar]?.[ac] || board[ar][ac] !== board[br]?.[bc]) return null;
   const H = R + 2, W = Cn + 2;
-  const free = (r, c) => r < 0 || c < 0 || r >= H || c >= W ? false : (r === 0 || c === 0 || r === H - 1 || c === W - 1 ? true : !board[r - 1][c - 1]);
+  const outside = (r, c) => r === 0 || c === 0 || r === H - 1 || c === W - 1;
+  const free = (r, c) => r < 0 || c < 0 || r >= H || c >= W ? false : (outside(r, c) ? true : !board[r - 1][c - 1]);
   const D = [[-1, 0], [1, 0], [0, -1], [0, 1]];
   const sr = ar + 1, sc = ac + 1, tr = br + 1, tc = bc + 1;
-  // holat: (r,c,dir) -> eng kam burilish
+  const outMax = maxTurns + 1;
   const best = new Map();
   const q = [];
-  for (let d = 0; d < 4; d++) q.push([sr, sc, d, 0, [[sr, sc]]]);
+  for (let d = 0; d < 4; d++) q.push([sr, sc, d, 0, false, [[sr, sc]]]);
   while (q.length) {
-    const [r, c, d, t, path] = q.shift();
+    const [r, c, d, t, viaOut, path] = q.shift();
     let nr = r + D[d][0], nc = c + D[d][1];
-    const pts = path.slice();
-    // shu yo'nalishda iloji boricha yuramiz
+    let out = viaOut;
     while (nr >= 0 && nc >= 0 && nr < H && nc < W) {
-      if (nr === tr && nc === tc) { pts.push([nr, nc]); return pts.map(([y, x]) => [y - 1, x - 1]); }
+      if (nr === tr && nc === tc) {
+        if (t <= maxTurns || out) return [...path, [nr, nc]].map(([y, x]) => [y - 1, x - 1]);
+        break;
+      }
       if (!free(nr, nc)) break;
-      const key = `${nr},${nc},${d}`;
-      if (best.has(key) && best.get(key) <= t) { nr += D[d][0]; nc += D[d][1]; continue; }
-      best.set(key, t);
-      if (t < maxTurns) {
-        for (let nd = 0; nd < 4; nd++) if (nd !== d && (nd ^ 1) !== d) q.push([nr, nc, nd, t + 1, [...pts, [nr, nc]]]);
+      if (outside(nr, nc)) out = true;
+      const key = `${nr},${nc},${d},${out ? 1 : 0}`;
+      if (!(best.has(key) && best.get(key) <= t)) {
+        best.set(key, t);
+        if (t < outMax) for (let nd = 0; nd < 4; nd++) if (nd !== d && (nd ^ 1) !== d) q.push([nr, nc, nd, t + 1, out, [...path, [nr, nc]]]);
       }
       nr += D[d][0]; nc += D[d][1];
     }

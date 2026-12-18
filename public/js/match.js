@@ -24,7 +24,7 @@ const L = {
     setN: { animals: 'Hayvonlar', food: 'Ovqatlar', sea: 'Dengiz', garden: "Bog'", fantasy: 'Sehrli olam', xmas: 'Yangi yil' },
     rulesList: [
       ['👆', 'Juftlik', "Ikkita bir xil rasmni ketma-ket bosing. Ular orasida bo'sh kataklardan to'g'ri chiziq yoki bitta burilishli chiziq o'tsa — ikkalasi o'chadi."],
-      ['🔲', 'Chet', "Chiziq maydon chetidan tashqarida ham o'tishi mumkin."],
+      ['🔲', 'Chet', "Chetdagi rasmlar maydon tashqarisidan aylanib ham ulanadi (tashqaridan o'tganda 2 tagacha burilish mumkin)."],
       ['⏱', 'Vaqt', "Har bosqichga vaqt beriladi. Hamma rasmlarni o'chirsangiz — keyingi bosqich va qolgan vaqt uchun bonus. 7 bosqich."],
       ['⬇️', 'Surilish', "2-bosqichdan boshlab rasmlar o'chganda qolganlari pastga, yuqoriga, chapga yoki o'ngga suriladi."],
       ['💡', 'Yordam', "💡 Maslahat — mos juftlikni ko'rsatadi. 🔀 Aralashtirish — rasmlarni aralashtiradi. Yurish qolmasa — avtomatik aralashadi."],
@@ -44,7 +44,7 @@ const L = {
     setN: { animals: 'Животные', food: 'Еда', sea: 'Море', garden: 'Сад', fantasy: 'Волшебный мир', xmas: 'Новый год' },
     rulesList: [
       ['👆', 'Пара', 'Нажмите две одинаковые картинки. Если между ними по пустым клеткам проходит прямая или линия с одним поворотом — обе исчезают.'],
-      ['🔲', 'Край', 'Линия может проходить и за краем поля.'],
+      ['🔲', 'Край', 'Картинки у края соединяются и в обход снаружи поля (снаружи можно до 2 поворотов).'],
       ['⏱', 'Время', 'На каждый уровень дано время. Очистите поле — следующий уровень и бонус за оставшееся время. Всего 7 уровней.'],
       ['⬇️', 'Сдвиг', 'Со 2-го уровня оставшиеся картинки сдвигаются вниз, вверх, влево или вправо.'],
       ['💡', 'Помощь', '💡 Подсказка покажет пару. 🔀 Перемешать — перетасует картинки. Если ходов нет — перемешается само.'],
@@ -64,7 +64,7 @@ const L = {
     setN: { animals: 'Animals', food: 'Food', sea: 'Sea', garden: 'Garden', fantasy: 'Fantasy', xmas: 'New Year' },
     rulesList: [
       ['👆', 'Pairs', 'Tap two identical pictures. If a straight line or a line with one turn runs between them through empty cells, both disappear.'],
-      ['🔲', 'Edges', 'The line may also run outside the edge of the board.'],
+      ['🔲', 'Edges', 'Tiles on the edge can also connect around the outside of the board (up to 2 turns when the line goes outside).'],
       ['⏱', 'Time', 'Each level has a time limit. Clear the board for the next level and a bonus for the time left. 7 levels.'],
       ['⬇️', 'Sliding', 'From level 2 the remaining tiles slide down, up, left or right.'],
       ['💡', 'Help', '💡 Hint shows a pair. 🔀 Shuffle mixes the tiles. With no moves left they shuffle automatically.'],
