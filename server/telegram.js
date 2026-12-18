@@ -112,28 +112,28 @@ const TEXT = {
 // Bot profilidagi matnlar ("Bu bot nima qila oladi?" va qisqa tavsif)
 const ABOUT = {
   uz: {
-    desc: "🎲 Tycoon World — 3 ta o'yin bitta ilovada!\n\n🏙 Tycoon World: Registon, Burj Khalifa kabi joylarni sotib ol, ijara yig', raqiblarni bankrot qil\n🃏 Durak: 3D stol, 2–6 o'yinchi, podkidnoy va perevodnoy\n⚓ Dengiz Jangi+: bomba, radar va torpeda bilan\n\n👥 Do'stlar bilan yoki botlarga qarshi\n🏆 Har bir o'yinda alohida reyting\n🎁 Kunlik bonus va omad g'ildiragi\n👑 Bitta VIP — hamma o'yinda\n\n👇 START ni bosing!",
-    short: "🎲 3 o'yin bitta joyda: Tycoon World, Durak va Dengiz Jangi+. Do'stlar bilan o'ynang!",
+    desc: "🎮 Tycoon World — 7 ta o'yin bitta ilovada!\n\n🏙 Tycoon World — shaharlarni sotib ol, ijara yig'\n🐼 Animal Match — bir xil rasmlarni ula\n🧱 Blok Master — qator va ustunlarni o'chir\n🃏 Durak — 3D stol, 2–6 kishi\n⚓ Dengiz Jangi+ — bomba va radar bilan\n💣 Portla! — bomba chiqmasin\n🐪 Karvon — tuyalar poygasi\n\n👥 Do'stlar bilan yoki botlarga qarshi\n🏆 Har o'yinda reyting · 🎁 Kunlik bonus\n👑 Bitta VIP — hamma o'yinda\n\n👇 START ni bosing!",
+    short: "🎮 7 ta o'yin bitta joyda: Tycoon, Durak, Animal Match, Blok Master va boshqalar!",
   },
   ru: {
-    desc: "🎲 Tycoon World — 3 игры в одном приложении!\n\n🏙 Tycoon World: покупай Регистан, Бурдж-Халифу, собирай аренду и разоряй соперников\n🃏 Дурак: 3D стол, 2–6 игроков, подкидной и переводной\n⚓ Морской бой+: с бомбами, радаром и торпедами\n\n👥 С друзьями или против ботов\n🏆 Отдельный рейтинг в каждой игре\n🎁 Ежедневный бонус и колесо удачи\n👑 Один VIP — во всех играх\n\n👇 Нажмите СТАРТ!",
-    short: "🎲 3 игры в одном: Tycoon World, Дурак и Морской бой+. Играйте с друзьями!",
+    desc: "🎮 Tycoon World — 7 игр в одном приложении!\n\n🏙 Tycoon World — покупай города, собирай аренду\n🐼 Animal Match — соединяй одинаковые картинки\n🧱 Блок Мастер — очищай ряды и столбцы\n🃏 Дурак — 3D стол, 2–6 игроков\n⚓ Морской бой+ — с бомбами и радаром\n💣 Взрыв! — не вытяни бомбу\n🐪 Караван — гонка верблюдов\n\n👥 С друзьями или против ботов\n🏆 Рейтинг в каждой игре · 🎁 Ежедневный бонус\n👑 Один VIP — во всех играх\n\n👇 Нажмите СТАРТ!",
+    short: "🎮 7 игр в одном: Tycoon, Дурак, Animal Match, Блок Мастер и другие!",
   },
   en: {
-    desc: "🎲 Tycoon World — 3 games in one app!\n\n🏙 Tycoon World: buy Registan and Burj Khalifa, collect rent, bankrupt your rivals\n🃏 Durak: 3D table, 2–6 players, classic and passing modes\n⚓ Sea Battle+: with bombs, radar and torpedoes\n\n👥 Play with friends or against bots\n🏆 A separate leaderboard for each game\n🎁 Daily bonus and lucky wheel\n👑 One VIP — every game\n\n👇 Tap START!",
-    short: "🎲 3 games in one: Tycoon World, Durak and Sea Battle+. Play with friends!",
+    desc: "🎮 Tycoon World — 7 games in one app!\n\n🏙 Tycoon World — buy cities, collect rent\n🐼 Animal Match — connect identical pictures\n🧱 Block Master — clear rows and columns\n🃏 Durak — 3D table, 2–6 players\n⚓ Sea Battle+ — with bombs and radar\n💣 Boom! — don't draw the bomb\n🐪 Caravan — camel race\n\n👥 Play with friends or against bots\n🏆 A leaderboard for every game · 🎁 Daily bonus\n👑 One VIP — every game\n\n👇 Tap START!",
+    short: "🎮 7 games in one: Tycoon, Durak, Animal Match, Block Master and more!",
   },
   kk: {
-    desc: "🎲 Tycoon World — бір қосымшада 3 ойын!\n\n🏙 Tycoon World: Регистан, Бурдж-Халифаны сатып ал, жалдау ақысын жина, қарсыластарды банкрот қыл\n🃏 Дурак: 3D үстел, 2–6 ойыншы, подкидной және переводной\n⚓ Теңіз шайқасы+: бомба, радар және торпедамен\n\n👥 Достармен немесе боттарға қарсы\n🏆 Әр ойында жеке рейтинг\n🎁 Күнделікті бонус және сәттілік дөңгелегі\n👑 Бір VIP — барлық ойында\n\n👇 START басыңыз!",
-    short: "🎲 Бір жерде 3 ойын: Tycoon World, Дурак және Теңіз шайқасы+. Достармен ойнаңыз!",
+    desc: "🎮 Tycoon World — бір қосымшада 7 ойын!\n\n🏙 Tycoon World — қалаларды сатып ал, жалдау ақысын жина\n🐼 Animal Match — бірдей суреттерді қос\n🧱 Блок Мастер — қатар мен бағанды тазала\n🃏 Дурак — 3D үстел, 2–6 ойыншы\n⚓ Теңіз шайқасы+ — бомба және радармен\n💣 Жарылыс! — бомбаны тартпа\n🐪 Керуен — түйелер жарысы\n\n👥 Достармен немесе боттарға қарсы\n🏆 Әр ойында рейтинг · 🎁 Күнделікті бонус\n👑 Бір VIP — барлық ойында\n\n👇 START басыңыз!",
+    short: "🎮 Бір жерде 7 ойын: Tycoon, Дурак, Animal Match, Блок Мастер және т.б.!",
   },
   ky: {
-    desc: "🎲 Tycoon World — бир тиркемеде 3 оюн!\n\n🏙 Tycoon World: Регистан, Бурж-Халифаны сатып ал, ижара чогулт, атаандаштарды банкрот кыл\n🃏 Дурак: 3D стол, 2–6 оюнчу, подкидной жана переводной\n⚓ Деңиз салгылашы+: бомба, радар жана торпеда менен\n\n👥 Достор менен же ботторго каршы\n🏆 Ар бир оюнда өзүнчө рейтинг\n🎁 Күнүмдүк бонус жана ийгилик дөңгөлөгү\n👑 Бир VIP — бардык оюнда\n\n👇 START басыңыз!",
-    short: "🎲 Бир жерде 3 оюн: Tycoon World, Дурак жана Деңиз салгылашы+. Достор менен ойноңуз!",
+    desc: "🎮 Tycoon World — бир тиркемеде 7 оюн!\n\n🏙 Tycoon World — шаарларды сатып ал, ижара чогулт\n🐼 Animal Match — бирдей сүрөттөрдү туташтыр\n🧱 Блок Мастер — катар менен мамычаны тазала\n🃏 Дурак — 3D стол, 2–6 оюнчу\n⚓ Деңиз салгылашы+ — бомба жана радар менен\n💣 Жарылуу! — бомбаны тартпа\n🐪 Кербен — төөлөр жарышы\n\n👥 Достор менен же ботторго каршы\n🏆 Ар оюнда рейтинг · 🎁 Күнүмдүк бонус\n👑 Бир VIP — бардык оюнда\n\n👇 START басыңыз!",
+    short: "🎮 Бир жерде 7 оюн: Tycoon, Дурак, Animal Match, Блок Мастер жана башкалар!",
   },
   tg: {
-    desc: "🎲 Tycoon World — 3 бозӣ дар як барнома!\n\n🏙 Tycoon World: Регистон, Бурҷ-Халифаро харед, иҷора ҷамъ кунед, рақибонро муфлис созед\n🃏 Дурак: мизи 3D, 2–6 бозингар, подкидной ва переводной\n⚓ Ҷанги баҳрӣ+: бо бомба, радар ва торпеда\n\n👥 Бо дӯстон ё зидди ботҳо\n🏆 Рейтинги алоҳида дар ҳар бозӣ\n🎁 Бонуси ҳаррӯза ва чархи бахт\n👑 Як VIP — дар ҳамаи бозиҳо\n\n👇 START-ро пахш кунед!",
-    short: "🎲 3 бозӣ дар як ҷо: Tycoon World, Дурак ва Ҷанги баҳрӣ+. Бо дӯстон бозӣ кунед!",
+    desc: "🎮 Tycoon World — 7 бозӣ дар як барнома!\n\n🏙 Tycoon World — шаҳрҳоро харед, иҷора ҷамъ кунед\n🐼 Animal Match — расмҳои якхеларо пайваст кунед\n🧱 Блок Мастер — қатор ва сутунҳоро тоза кунед\n🃏 Дурак — мизи 3D, 2–6 бозингар\n⚓ Ҷанги баҳрӣ+ — бо бомба ва радар\n💣 Таркиш! — бомбаро накашед\n🐪 Корвон — пойгаи шутурон\n\n👥 Бо дӯстон ё зидди ботҳо\n🏆 Рейтинг дар ҳар бозӣ · 🎁 Бонуси ҳаррӯза\n👑 Як VIP — дар ҳамаи бозиҳо\n\n👇 START-ро пахш кунед!",
+    short: "🎮 7 бозӣ дар як ҷо: Tycoon, Дурак, Animal Match, Блок Мастер ва ғайра!",
   },
 };
 
@@ -141,9 +141,9 @@ const CHANNEL = (process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '');
 
 // /start xabari — 3 tilda (rasm ostidagi matn 1024 belgidan oshmasligi kerak)
 const WELCOME_PARTS = {
-  uz: "🇺🇿 <b>Xush kelibsiz!</b> Bitta ilovada 3 ta o'yin: 🏙 <b>Tycoon World</b> — joylarni sotib oling va ijara yig'ing, 🃏 <b>Durak</b> — 3D stolda 2–6 kishi, ⚓ <b>Dengiz Jangi+</b> — bomba va radar bilan. Do'stlar bilan yoki botlarga qarshi o'ynang!",
-  ru: "🇷🇺 <b>Добро пожаловать!</b> 3 игры в одном приложении: 🏙 <b>Tycoon World</b> — покупайте места и собирайте аренду, 🃏 <b>Дурак</b> — 3D стол на 2–6 игроков, ⚓ <b>Морской бой+</b> — с бомбами и радаром. Играйте с друзьями или против ботов!",
-  en: "🇬🇧 <b>Welcome!</b> 3 games in one app: 🏙 <b>Tycoon World</b> — buy landmarks and collect rent, 🃏 <b>Durak</b> — a 3D card table for 2–6 players, ⚓ <b>Sea Battle+</b> — with bombs and radar. Play with friends or against bots!",
+  uz: "🇺🇿 <b>Xush kelibsiz!</b> Bitta ilovada 7 ta o'yin: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Blok Master</b>, 🃏 <b>Durak</b>, ⚓ <b>Dengiz Jangi+</b>, 💣 <b>Portla!</b> va 🐪 <b>Karvon</b>. Do'stlar bilan yoki botlarga qarshi o'ynang!",
+  ru: "🇷🇺 <b>Добро пожаловать!</b> 7 игр в одном приложении: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Блок Мастер</b>, 🃏 <b>Дурак</b>, ⚓ <b>Морской бой+</b>, 💣 <b>Взрыв!</b> и 🐪 <b>Караван</b>. Играйте с друзьями или против ботов!",
+  en: "🇬🇧 <b>Welcome!</b> 7 games in one app: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Block Master</b>, 🃏 <b>Durak</b>, ⚓ <b>Sea Battle+</b>, 💣 <b>Boom!</b> and 🐪 <b>Caravan</b>. Play with friends or against bots!",
 };
 // Foydalanuvchi tili birinchi; boshqa tillar uchun ingliz tili birinchi
 function welcomeText(langCode) {
