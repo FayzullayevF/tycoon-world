@@ -14,7 +14,7 @@ const L = {
   uz: {
     name: 'Animal Match', tag: "Bir xil rasmlarni ko'pi bilan 2 burilishli chiziq bilan ulang!", play: "▶ O'ynash", cont: '▶ Davom etish', newGame: '🔄 Yangi o\'yin',
     best: 'Rekord', games: "O'yinlar", maxLevel: 'Eng yuqori bosqich', level: 'Bosqich {n}/{m}', hint: 'Maslahat', shuffle: 'Aralashtirish', pause: 'Pauza', paused: 'Pauza', resume: '▶ Davom etish', quit: "O'yinni tugatish",
-    levelUp: '{n}-bosqich!', bonus: 'Vaqt bonusi +{n}', noPath: "Bu ikkisini ulab bo'lmaydi", autoShuffle: "🔀 Yurish qolmadi — rasmlar aralashtirildi", overT: 'Vaqt tugadi', wonT: "Barcha bosqichlar o'tildi!", record: '🏆 Yangi rekord!',
+    levelUp: '{n}-bosqich!', bonus: 'Vaqt bonusi +{n}', noPath: "Bu ikkisini ulab bo'lmaydi", autoShuffle: "🔀 Yo'l qolmadi — rasmlar almashtirildi!", overT: 'Vaqt tugadi', wonT: "Barcha bosqichlar o'tildi!", record: '🏆 Yangi rekord!',
     again: '🔁 Yana o\'ynash', toMenu: 'Menyuga', reward: 'Mukofot', score: 'Ochko', reached: 'Bosqich', combo: 'Combo ×{n}',
     grav: { down: '⬇️ Rasmlar pastga tushadi', up: '⬆️ Rasmlar yuqoriga ko\'tariladi', left: '⬅️ Rasmlar chapga suriladi', right: '➡️ Rasmlar o\'ngga suriladi', center: '↔️ Rasmlar markazga suriladi' },
     shop: "Do'kon", look: "Ko'rinish", rules: 'Qoidalar', skins: 'Plitkalar', sets: "To'plamlar", boosts: 'Kuchaytirgichlar', stars: "⭐ To'plamlar", using: 'Tanlangan', use: 'Tanlash', owned: 'Sizda bor',
@@ -34,7 +34,7 @@ const L = {
   ru: {
     name: 'Animal Match', tag: 'Соединяйте одинаковые картинки линией максимум с 2 поворотами!', play: '▶ Играть', cont: '▶ Продолжить', newGame: '🔄 Новая игра',
     best: 'Рекорд', games: 'Игры', maxLevel: 'Лучший уровень', level: 'Уровень {n}/{m}', hint: 'Подсказка', shuffle: 'Перемешать', pause: 'Пауза', paused: 'Пауза', resume: '▶ Продолжить', quit: 'Закончить игру',
-    levelUp: 'Уровень {n}!', bonus: 'Бонус за время +{n}', noPath: 'Эти две не соединить', autoShuffle: '🔀 Ходов нет — картинки перемешаны', overT: 'Время вышло', wonT: 'Все уровни пройдены!', record: '🏆 Новый рекорд!',
+    levelUp: 'Уровень {n}!', bonus: 'Бонус за время +{n}', noPath: 'Эти две не соединить', autoShuffle: '🔀 Ходов нет — картинки перемешаны!', overT: 'Время вышло', wonT: 'Все уровни пройдены!', record: '🏆 Новый рекорд!',
     again: '🔁 Ещё раз', toMenu: 'В меню', reward: 'Награда', score: 'Очки', reached: 'Уровень', combo: 'Комбо ×{n}',
     grav: { down: '⬇️ Картинки падают вниз', up: '⬆️ Картинки поднимаются вверх', left: '⬅️ Картинки сдвигаются влево', right: '➡️ Картинки сдвигаются вправо', center: '↔️ Картинки сдвигаются к центру' },
     shop: 'Магазин', look: 'Оформление', rules: 'Правила', skins: 'Плитки', sets: 'Наборы', boosts: 'Усилители', stars: '⭐ Наборы', using: 'Выбрано', use: 'Выбрать', owned: 'Есть',
@@ -54,7 +54,7 @@ const L = {
   en: {
     name: 'Animal Match', tag: 'Connect identical pictures with a line of at most 2 turns!', play: '▶ Play', cont: '▶ Continue', newGame: '🔄 New game',
     best: 'Best', games: 'Games', maxLevel: 'Best level', level: 'Level {n}/{m}', hint: 'Hint', shuffle: 'Shuffle', pause: 'Pause', paused: 'Paused', resume: '▶ Resume', quit: 'End game',
-    levelUp: 'Level {n}!', bonus: 'Time bonus +{n}', noPath: "These two can't be connected", autoShuffle: '🔀 No moves left — tiles shuffled', overT: "Time's up", wonT: 'All levels cleared!', record: '🏆 New record!',
+    levelUp: 'Level {n}!', bonus: 'Time bonus +{n}', noPath: "These two can't be connected", autoShuffle: '🔀 No moves left — tiles reshuffled!', overT: "Time's up", wonT: 'All levels cleared!', record: '🏆 New record!',
     again: '🔁 Play again', toMenu: 'Menu', reward: 'Reward', score: 'Score', reached: 'Level', combo: 'Combo ×{n}',
     grav: { down: '⬇️ Tiles fall down', up: '⬆️ Tiles rise up', left: '⬅️ Tiles slide left', right: '➡️ Tiles slide right', center: '↔️ Tiles slide to the centre' },
     shop: 'Shop', look: 'Look', rules: 'Rules', skins: 'Tiles', sets: 'Sets', boosts: 'Boosters', stars: '⭐ Packs', using: 'Selected', use: 'Select', owned: 'Owned',
@@ -132,10 +132,10 @@ export function onMsg(m) {
     const prevLevel = s.state?.level;
     if (s.acked >= s.sent || !s.state || ['over', 'won'].includes(m.state?.phase)) { s.state = m.state; s.recv = Date.now(); }
     const r = m.res;
-    if (r?.hint) { s.hint = r.hint; s.sel = null; }
+    if (r?.hint) { s.hint = r.hint; s.sel = null; C.sfx('turn'); C.haptic('light'); }
     if (r?.shuffled && !r.ok) { s.flash = { text: '🔀', at: Date.now() }; s.shuf = Date.now(); s.sel = null; s.hint = null; C.sfx('splash'); C.haptic('medium'); setTimeout(() => C.render(), 520); }
     if (r?.err === 'mt_nopath') { s.sel = null; }
-    if (r?.ok && r.auto) setTimeout(() => { s.flash = { text: T('autoShuffle'), at: Date.now() }; s.shuf = Date.now(); C.render(); setTimeout(() => C.render(), 520); }, 450);
+    if (r?.ok && r.auto) setTimeout(() => { s.flash = { text: T('autoShuffle'), at: Date.now(), auto: true }; s.shuf = Date.now(); s.sel = null; s.hint = null; C.sfx('splash'); C.haptic('medium'); C.render(); setTimeout(() => C.render(), 520); setTimeout(() => C.render(), 2250); }, 420);
     if (m.state && prevLevel && m.state.level > prevLevel) { s.flash = { text: T('levelUp', { n: m.state.level }), sub: r?.bonus ? T('bonus', { n: r.bonus }) : '', at: Date.now(), big: true }; C.sfx('win'); s.sel = null; s.hint = null; }
   } else if (m.t === 'mtOver') { s.over = m.rewards; s.view = 'over'; C.sfx(m.rewards.won || m.rewards.record ? 'win' : 'lose'); }
   else if (m.t === 'mtBought') { C.toast('✅'); C.notify(); }
@@ -193,7 +193,7 @@ function gameView() {
   const lineOn = s.line && Date.now() - s.line.at < 380;
   const svg = lineOn ? `<svg class="mtline" viewBox="0 0 ${cols + 2} ${rows * 1.12 + 2}" preserveAspectRatio="none"><polyline points="${s.line.pts.map(([r, c]) => `${c + 1.5},${1 + r * 1.12 + 0.56}`).join(' ')}"/></svg>` : '';
   const gone = lineOn ? s.line.cells.map(([r, c, k]) => `<i class="mtt k${k} gone" style="--r:${r};--c:${c}">${icon(k)}</i>`).join('') : '';
-  const flash = s.flash && Date.now() - s.flash.at < 1600 ? `<div class="mtflash ${s.flash.big ? 'big' : ''}"><b>${s.flash.text}</b>${s.flash.sub ? `<span>${s.flash.sub}</span>` : ''}</div>` : '';
+  const flash = s.flash && Date.now() - s.flash.at < (s.flash.auto ? 2200 : 1600) ? `<div class="mtflash ${s.flash.big ? 'big' : ''} ${s.flash.auto ? 'auto' : ''}"><b>${s.flash.text}</b>${s.flash.sub ? `<span>${s.flash.sub}</span>` : ''}</div>` : '';
   const paused = g.phase === 'paused' ? `<div data-k="mtpause" class="overlay center-modal"><div class="sheet" style="text-align:center;align-items:center"><div style="font-size:46px">⏸</div><b style="font-size:18px">${T('paused')}</b>
       <button class="btn gold" data-mt="unpause">${T('resume')}</button><button class="btn ghost" data-mt="quit">${T('quit')}</button></div></div>` : '';
   return `<div class="screen mtscreen scene-${scene}">${C.sceneFx(scene)}
