@@ -70,15 +70,17 @@ export function applyQuestProgress(quests, g) {
 
 // ---------- omad g'ildiragi ----------
 export const WHEEL = [
-  { type: 'diamonds', n: 10, w: 26 },
-  { type: 'diamonds', n: 25, w: 22 },
-  { type: 'diamonds', n: 50, w: 14 },
+  { type: 'diamonds', n: 15, w: 20 },
+  { type: 'diamonds', n: 100, w: 9 },
+  { type: 'diamonds', n: 25, w: 20 },
+  { type: 'diamonds', n: 250, w: 3 },
+  { type: 'diamonds', n: 40, w: 16 },
   { type: 'vip', days: 1, w: 4 },
-  { type: 'diamonds', n: 5, w: 18 },
-  { type: 'diamonds', n: 100, w: 7 },
-  { type: 'skin', w: 7 },
-  { type: 'diamonds', n: 300, w: 2 },
-];
+  { type: 'diamonds', n: 60, w: 12 },
+  { type: 'diamonds', n: 500, w: 1 },
+  { type: 'skin', w: 9 },
+  { type: 'diamonds', n: 150, w: 6 },
+]
 export const spinsPerDay = (vip) => (vip ? 2 : 1);
 
 export function spinState(meta, vip) {
@@ -96,23 +98,58 @@ export function rollWheel(rnd = Math.random) {
 
 // ---------- nishonlar ----------
 export const BADGE_REWARD = 25;
+// Barcha o'yinlar bo'yicha umumiy hisob (Tycoon — u.games/u.wins, qolganlari — u.meta[o'yin])
+const GAME_KEYS = ['durak', 'sea', 'boom', 'caravan', 'blast', 'match'];
+const gm = (u, k) => (u.meta || {})[k] || {};
+export const totalGames = (u) => (u.games || 0) + GAME_KEYS.reduce((s, k) => s + (gm(u, k).games || 0), 0);
+export const totalWins = (u) => (u.wins || 0) + GAME_KEYS.reduce((s, k) => s + (gm(u, k).wins || 0), 0);
+// Hamma nishon (VIP nishonidan tashqari) olinsa — bir martalik sovg'a: 1 kunlik VIP
+export const ALL_BADGES_VIP_DAYS = 1;
 export const BADGES = [
-  { id: 'first_game', test: (u) => u.games >= 1 },
-  { id: 'first_win', test: (u) => u.wins >= 1 },
-  { id: 'games10', test: (u) => u.games >= 10 },
-  { id: 'games100', test: (u) => u.games >= 100 },
-  { id: 'wins10', test: (u) => u.wins >= 10 },
-  { id: 'wins50', test: (u) => u.wins >= 50 },
-  { id: 'streak3', test: (u) => u.best_streak >= 3 },
-  { id: 'monopoly', test: (u, g) => g?.monopoly },
-  { id: 'hotel', test: (u, g) => g?.hotel },
-  { id: 'rails4', test: (u, g) => g?.rails4 },
-  { id: 'tycoon', test: (u, g) => (g?.maxWorth || 0) >= 5000 },
-  { id: 'bankrupter', test: (u, g) => (g?.bankrupted || 0) >= 1 },
-  { id: 'rent1000', test: (u, g) => (g?.rent || 0) >= 1000 },
-  { id: 'friends', test: (u, g) => g?.private },
-  { id: 'vip', test: (u, g, vip) => vip },
+  // umumiy — hamma o'yinlar hisoblanadi
+  { id: 'first_game', g: 'all', test: (u) => totalGames(u) >= 1 },
+  { id: 'first_win', g: 'all', test: (u) => totalWins(u) >= 1 },
+  { id: 'games10', g: 'all', test: (u) => totalGames(u) >= 10 },
+  { id: 'games100', g: 'all', test: (u) => totalGames(u) >= 100 },
+  { id: 'wins10', g: 'all', test: (u) => totalWins(u) >= 10 },
+  { id: 'wins50', g: 'all', test: (u) => totalWins(u) >= 50 },
+  { id: 'all7', g: 'all', test: (u) => (u.games || 0) >= 1 && GAME_KEYS.every((k) => (gm(u, k).games || 0) >= 1) },
+  { id: 'vip', g: 'all', test: (u, g, vip) => vip },
+  // Tycoon World
+  { id: 'streak3', g: 'tycoon', test: (u) => u.best_streak >= 3 },
+  { id: 'monopoly', g: 'tycoon', test: (u, g) => g?.monopoly },
+  { id: 'hotel', g: 'tycoon', test: (u, g) => g?.hotel },
+  { id: 'rails4', g: 'tycoon', test: (u, g) => g?.rails4 },
+  { id: 'tycoon', g: 'tycoon', test: (u, g) => (g?.maxWorth || 0) >= 5000 || ((u.stats || {}).maxWorth || 0) >= 5000 },
+  { id: 'bankrupter', g: 'tycoon', test: (u, g) => (g?.bankrupted || 0) >= 1 || ((u.stats || {}).bankrupted || 0) >= 1 },
+  { id: 'rent1000', g: 'tycoon', test: (u, g) => (g?.rent || 0) >= 1000 },
+  { id: 'friends', g: 'tycoon', test: (u, g) => g?.private },
+  // Animal Match
+  { id: 'match_lvl3', g: 'match', test: (u) => (gm(u, 'match').maxLevel || 0) >= 3 },
+  { id: 'match_games20', g: 'match', test: (u) => (gm(u, 'match').games || 0) >= 20 },
+  { id: 'match_all', g: 'match', test: (u) => (gm(u, 'match').wins || 0) >= 1 },
+  // Blok Master
+  { id: 'blast_1000', g: 'blast', test: (u) => (gm(u, 'blast').best || 0) >= 1000 },
+  { id: 'blast_lines100', g: 'blast', test: (u) => (gm(u, 'blast').lines || 0) >= 100 },
+  { id: 'blast_5000', g: 'blast', test: (u) => (gm(u, 'blast').best || 0) >= 5000 },
+  // Durak
+  { id: 'durak_win1', g: 'durak', test: (u) => (gm(u, 'durak').wins || 0) >= 1 },
+  { id: 'durak_win10', g: 'durak', test: (u) => (gm(u, 'durak').wins || 0) >= 10 },
+  { id: 'durak_games50', g: 'durak', test: (u) => (gm(u, 'durak').games || 0) >= 50 },
+  // Dengiz Jangi+
+  { id: 'sea_win1', g: 'sea', test: (u) => (gm(u, 'sea').wins || 0) >= 1 },
+  { id: 'sea_streak3', g: 'sea', test: (u) => (gm(u, 'sea').streak || 0) >= 3 },
+  { id: 'sea_win10', g: 'sea', test: (u) => (gm(u, 'sea').wins || 0) >= 10 },
+  // Portla!
+  { id: 'boom_win1', g: 'boom', test: (u) => (gm(u, 'boom').wins || 0) >= 1 },
+  { id: 'boom_win10', g: 'boom', test: (u) => (gm(u, 'boom').wins || 0) >= 10 },
+  // Karvon
+  { id: 'caravan_win1', g: 'caravan', test: (u) => (gm(u, 'caravan').wins || 0) >= 1 },
+  { id: 'caravan_win10', g: 'caravan', test: (u) => (gm(u, 'caravan').wins || 0) >= 10 },
 ];
+
+// Hamma nishon olinganmi (VIP nishoni sotib olinadigan bo'lgani uchun hisobga kirmaydi)
+export const allBadgesDone = (have) => BADGES.every((b) => b.id === 'vip' || have.includes(b.id));
 
 export function newBadges(u, g, vip) {
   const have = new Set(u.badges || []);

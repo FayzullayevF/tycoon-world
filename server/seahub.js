@@ -321,6 +321,7 @@ export class SeaHub {
       sea.rating = Math.max(0, (sea.rating ?? 1000) + dr);
       meta.sea = sea;
       await this.hub.setUser(p.id, { meta });
+      await this.hub.giveBadges(p.id, null).catch(() => {});
       if (dd) await this.hub.addDiamonds(p.id, dd);
       rewards[p.id] = { diamonds: dd, rating: dr, win };
       this.hub.sendMe(p.id);

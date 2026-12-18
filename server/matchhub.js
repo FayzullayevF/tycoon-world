@@ -129,6 +129,7 @@ export class MatchHub {
     d.rating = d.best;
     meta.match = d;
     await this.hub.setUser(id, { meta });
+    await this.hub.giveBadges(id, null).catch(() => {});
     const dd = matchDiamonds(levelsDone, won, vip);
     if (dd) await this.hub.addDiamonds(id, dd);
     this.hub.sendMe(id);

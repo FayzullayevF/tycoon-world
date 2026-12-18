@@ -108,6 +108,7 @@ export class BlastHub {
     d.rating = d.best;
     meta.blast = d;
     await this.hub.setUser(id, { meta });
+    await this.hub.giveBadges(id, null).catch(() => {});
     const dd = blastDiamonds(g.score, vip);
     if (dd) await this.hub.addDiamonds(id, dd);
     this.hub.sendMe(id);

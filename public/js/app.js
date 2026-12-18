@@ -53,7 +53,7 @@ const S = {
   sheet: null, log: [], disp: null, rollAnim: false, clockOff: 0, pendingCode: null, shopTab: 'skins',
   catalog: null, uiThemes: [], imgV: 1, lastRoller: null, factIdx: 0,
   chat: { code: null, list: [], open: false, unread: 0 },
-  wheel: [], badgesAll: [], dailyRewards: [], weeklyPrizes: [], refBonus: 100, badgeReward: 25,
+  wheel: [], badgesAll: [], badgeGroups: [], badgeVipDays: 1, dailyRewards: [], weeklyPrizes: [], refBonus: 100, badgeReward: 25,
   topBy: 'rating', myRank: null, modal: null, banner: null, trails: [], floats: [], wheelSpin: null, dailyShown: false,
   admin: { tab: 'stats', stats: null, users: null, q: '', filter: 'all', sort: 'new', offset: 0, user: null, payments: [], games: null, msg: '', bc: '', bcResult: null },
 };
@@ -171,7 +171,7 @@ function onMsg(m) {
     case 'hello':
       Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
         catalog: m.catalog, uiThemes: m.uiThemes || [], imgV: m.imgV || 1,
-        wheel: m.wheel || [], badgesAll: m.badges || [], dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25,
+        wheel: m.wheel || [], badgesAll: m.badges || [], badgeGroups: m.badgeGroups || [], badgeVipDays: m.badgeVipDays || 1, dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25,
         seaCat: m.sea || { skins: [], items: [] }, dkCat: m.durak || { backs: [], tables: [] }, partyCat: m.party || {}, packs: m.packs || [] });
       if (S.pendingDk) { send({ t: 'dkJoin', code: S.pendingDk }); S.pendingDk = null; }
       if (S.pendingSea) { send({ t: 'seaJoin', code: S.pendingSea }); S.pendingSea = null; }
@@ -210,7 +210,7 @@ function onMsg(m) {
     case 'queue': S.queue = m.on; break;
     case 'top': if ((m.game || 'tycoon') === (S.topGame || 'tycoon') && (m.game !== 'tycoon' || m.by === S.topBy)) { S.top = m.list; S.myRank = m.myRank; } break;
     case 'reward': toast(`+${m.n} 💎`); notify(); if (S.modal?.type === 'daily') S.modal = null; break;
-    case 'badges': S.modal = { type: 'badges', ids: m.ids, n: m.n }; notify(); break;
+    case 'badges': S.modal = { type: 'badges', ids: m.ids, n: m.n, vip: m.vip || 0 }; notify(m.vip ? 'success' : undefined); break;
     case 'toast': toast(m.key ? t('toastKeys.' + m.key, m) : esc(m.text)); return;
     case 'spin': return startWheel(m.idx, m.prize);
     case 'admin': return onAdmin(m);
@@ -1406,10 +1406,19 @@ function profileView() {
   const me = S.me;
   const rate = me.games ? Math.round((me.wins / me.games) * 100) : 0;
   const langs = LANGS.map((l) => [l.id, `${flagSvg(l.flag, 18)} ${l.label}`]);
-  const badges = S.badgesAll.map((b) => {
-    const has = me.badges.includes(b);
-    return `<div class="badge ${has ? 'on' : ''}"><div class="bi">${has ? '🏅' : '🔒'}</div><div class="bn">${t('b.' + b)}</div></div>`;
-  }).join('');
+  // nishonlar o'yinlar bo'yicha guruhlangan; hammasi yig'ilsa — VIP sovg'a
+  const groups = [];
+  S.badgesAll.forEach((b, i) => {
+    const g = S.badgeGroups[i] || 'all';
+    let grp = groups.find((x) => x.g === g);
+    if (!grp) groups.push(grp = { g, ids: [] });
+    grp.ids.push(b);
+  });
+  const badgeCell = (b) => { const has = me.badges.includes(b); return `<div class="badge ${has ? 'on' : ''}"><div class="bi">${has ? '🏅' : '🔒'}</div><div class="bn">${t('b.' + b)}</div></div>`; };
+  const badges = groups.map((grp) => `<div class="bgh"><span>${t('bg.' + grp.g)}</span><i>${grp.ids.filter((b) => me.badges.includes(b)).length}/${grp.ids.length}</i></div><div class="badges">${grp.ids.map(badgeCell).join('')}</div>`).join('');
+  const need = S.badgesAll.filter((b) => b !== 'vip');
+  const got = need.filter((b) => me.badges.includes(b)).length;
+  const goal = `<div class="bgoal ${me.allBadgesVip ? 'done' : ''}"><div class="row" style="gap:8px"><span style="font-size:22px">👑</span><b class="grow" style="font-size:13px">${me.allBadgesVip ? t('badgeGoalDone') : t('badgeGoal', { d: S.badgeVipDays })}</b><b style="font-size:13px;color:var(--gold)">${got}/${need.length}</b></div><div class="bbar"><i style="width:${need.length ? Math.round((got / need.length) * 100) : 0}%"></i></div></div>`;
   return `<div class="screen">
     <div class="pad col" style="align-items:center;gap:10px;padding-top:22px;text-align:center">
       ${avatar(me, 84)}
@@ -1423,7 +1432,7 @@ function profileView() {
         `<div style="text-align:center;padding:12px;${i % 2 === 0 ? 'border-right:1px solid var(--line);' : ''}${i < 2 ? 'border-bottom:1px solid var(--line)' : ''}"><div style="font-weight:800;font-size:20px">${v}</div><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}
     </div></div>
     <div class="pad row" style="padding-top:18px;padding-bottom:8px;justify-content:space-between"><b>${t('badgesTitle')} · ${me.badges.length}/${S.badgesAll.length}</b><span class="muted" style="font-size:11px">${t('badgeReward', { n: S.badgeReward })}</span></div>
-    <div class="pad badges">${badges}</div>
+    <div class="pad">${goal}${badges}</div>
     <div class="pad" style="margin-top:16px"><button class="btn" data-nav="settings">⚙️ ${t('settings2')}</button></div>
     <div style="flex:1;min-height:16px"></div>
   </div>${nav('profile')}`;
@@ -1431,29 +1440,38 @@ function profileView() {
 
 // ---------------- bonuslar: kunlik, g'ildirak, vazifalar, taklif ----------------
 function wheelLabel(w) {
-  if (w.type === 'diamonds') return `💎${w.n}`;
-  if (w.type === 'vip') return `VIP ${w.days}d`;
-  return '🎲 skin';
+  if (w.type === 'diamonds') return [String(w.n), '💎'];
+  if (w.type === 'vip') return ['VIP', '👑'];
+  return ['skin', '🎲'];
 }
 function wheelSvg() {
-  const n = S.wheel.length || 8;
-  const cols = ['#2A3352', '#3A2F5C', '#1E4D3E', '#5A3A10', '#2A3352', '#3A2F5C', '#1E4D3E', '#5A1F25'];
-  let paths = '', labels = '';
+  const n = S.wheel.length || 10;
+  const cols = ['#2A3352', '#3A2F5C', '#1E4D3E', '#5A3A10', '#203E5C', '#5A1F25'];
+  let paths = '', labels = '', lights = '';
+  const R = 96;
   for (let i = 0; i < n; i++) {
     const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2;
-    const x0 = 100 + 96 * Math.cos(a0), y0 = 100 + 96 * Math.sin(a0), x1 = 100 + 96 * Math.cos(a1), y1 = 100 + 96 * Math.sin(a1);
-    const w = S.wheel[i];
-    paths += `<path d="M100 100 L${x0.toFixed(1)} ${y0.toFixed(1)} A96 96 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${w?.type === 'vip' ? '#F5B942' : cols[i % cols.length]}" stroke="#0E1324" stroke-width="2"/>`;
+    const x0 = 100 + R * Math.cos(a0), y0 = 100 + R * Math.sin(a0), x1 = 100 + R * Math.cos(a1), y1 = 100 + R * Math.sin(a1);
+    const w = S.wheel[i] || {};
+    const big = w.type === 'diamonds' && w.n >= 250;
+    const fill = w.type === 'vip' ? '#F5B942' : big ? '#7A2E8E' : cols[i % cols.length];
+    paths += `<path d="M100 100 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${fill}" stroke="#0E1324" stroke-width="1.6"/>`;
     const am = ((i + 0.5) / n) * 360;
-    labels += `<text x="100" y="34" transform="rotate(${am} 100 100)" text-anchor="middle" font-size="13" font-weight="800" fill="${w?.type === 'vip' ? '#1A1305' : '#F2F4FA'}" font-family="Manrope, sans-serif">${esc(wheelLabel(w || {}))}</text>`;
+    const [num, ico] = wheelLabel(w);
+    const fc = w.type === 'vip' ? '#1A1305' : '#F2F4FA';
+    labels += `<g transform="rotate(${am} 100 100)"><text x="100" y="24" text-anchor="middle" font-size="11">${ico}</text><text x="100" y="40" text-anchor="middle" font-size="${num.length > 3 ? 11 : 12.5}" font-weight="900" fill="${fc}" font-family="Manrope, sans-serif">${esc(num)}</text></g>`;
+  }
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * 2 * Math.PI;
+    lights += `<circle cx="${(100 + 98.5 * Math.cos(a)).toFixed(1)}" cy="${(100 + 98.5 * Math.sin(a)).toFixed(1)}" r="1.5" fill="${i % 2 ? '#FFE9A8' : '#F5B942'}"/>`;
   }
   const rot = S.wheelSpin?.deg || 0;
   return `<div class="wheel-wrap"><div class="wheel-ptr"></div>
-    <svg class="wheel" viewBox="0 0 200 200" style="transform:rotate(${rot}deg);${S.wheelSpin?.anim ? 'transition:transform 4s cubic-bezier(.17,.67,.2,1)' : ''}" aria-hidden="true">${paths}${labels}<circle cx="100" cy="100" r="16" fill="#0E1324" stroke="#F5B942" stroke-width="3"/></svg></div>`;
+    <svg class="wheel" viewBox="0 0 200 200" style="transform:rotate(${rot}deg);${S.wheelSpin?.anim ? 'transition:transform 4.5s cubic-bezier(.17,.67,.2,1)' : ''}" aria-hidden="true"><circle cx="100" cy="100" r="99.5" fill="#0E1324" stroke="#F5B942" stroke-width="3"/>${paths}${lights}${labels}<circle cx="100" cy="100" r="17" fill="#0E1324" stroke="#F5B942" stroke-width="3"/><text x="100" y="105" text-anchor="middle" font-size="13">💎</text></svg></div>`;
 }
 
 function startWheel(idx, prize) {
-  const n = S.wheel.length || 8;
+  const n = S.wheel.length || 10;
   const target = 360 - ((idx + 0.5) / n) * 360;
   const base = S.wheelSpin?.deg || 0;
   const deg = base - (base % 360) + 360 * 6 + target;
@@ -1462,7 +1480,7 @@ function startWheel(idx, prize) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     S.wheelSpin = { deg, anim: true, busy: true };
     const svg = document.querySelector('.wheel');
-    if (svg) { svg.style.transition = 'transform 4s cubic-bezier(.17,.67,.2,1)'; svg.style.transform = `rotate(${deg}deg)`; }
+    if (svg) { svg.style.transition = 'transform 4.5s cubic-bezier(.17,.67,.2,1)'; svg.style.transform = `rotate(${deg}deg)`; }
   }));
   setTimeout(() => {
     S.wheelSpin = { deg: deg % 360, anim: false, busy: false };
@@ -1470,7 +1488,7 @@ function startWheel(idx, prize) {
     S.modal = { type: 'prize', text: txt, vip: prize.type === 'vip' };
     notify();
     render();
-  }, 4200);
+  }, 4600);
 }
 
 function dailyCalendar() {
@@ -1587,7 +1605,7 @@ function modalHtml() {
   } else if (m.type === 'badges') {
     body = `<div style="font-size:44px;text-align:center">🏅</div><b style="font-size:18px;text-align:center">${t('newBadge')}</b>
       <div class="row" style="flex-wrap:wrap;justify-content:center;gap:8px">${m.ids.map((b) => `<span class="bchip">${t('b.' + b)}</span>`).join('')}</div>
-      <div style="text-align:center;font-weight:800;color:var(--gold)">+${m.n} 💎</div><button class="btn gold" data-act="closeModal">OK</button>`;
+      <div style="text-align:center;font-weight:800;color:var(--gold)">+${m.n} 💎</div>${m.vip ? `<div class="bgoal done" style="text-align:center;font-weight:800">${t('badgeVipGift', { d: m.vip })}</div>` : ''}<button class="btn gold" data-act="closeModal">OK</button>`;
   } else if (m.type === 'prize') {
     body = `<div style="font-size:44px;text-align:center">${m.vip ? '👑' : '🎉'}</div><b style="font-size:20px;text-align:center">${m.text}</b><button class="btn gold" data-act="closeModal">OK</button>`;
   } else if (m.type === 'vipAll') {

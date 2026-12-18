@@ -367,6 +367,7 @@ export class DurakHub {
       if (dd) await this.hub.addDiamonds(p.id, dd);
       rewards[p.id] = { diamonds: dd, rating: dr, place: p.place, durak: isDurak, coins: stake ? coinsDelta[i] - stake : 0 };
       if (stake && coinsDelta[i]) await this.addCoins(p.id, coinsDelta[i]);
+      await this.hub.giveBadges(p.id, null).catch(() => {});
       this.hub.sendMe(p.id);
     }
     for (const p of g.players) if (!p.isBot) this.send(p.id, { t: 'dkRewards', rewards: rewards[p.id] || null });

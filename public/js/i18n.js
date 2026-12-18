@@ -560,6 +560,113 @@ const EXTRA11 = {
 };
 for (const l of Object.keys(D)) Object.assign(D[l], EXTRA11[l]);
 
+// v12: nishonlar barcha o'yinlar bo'yicha + hammasi uchun VIP sovg'a
+const EXTRA12 = {
+ "uz": {
+  "b": {
+   "all7": "Hamma 7 o'yin",
+   "match_lvl3": "3-bosqich",
+   "match_games20": "20 ta o'yin",
+   "match_all": "Hammasi tozalandi",
+   "blast_1000": "1 000 ochko",
+   "blast_lines100": "100 qator",
+   "blast_5000": "5 000 ochko",
+   "durak_win1": "Birinchi g'alaba",
+   "durak_win10": "10 g'alaba",
+   "durak_games50": "50 ta o'yin",
+   "sea_win1": "Birinchi g'alaba",
+   "sea_streak3": "3 ketma-ket g'alaba",
+   "sea_win10": "10 g'alaba",
+   "boom_win1": "Birinchi g'alaba",
+   "boom_win10": "10 g'alaba",
+   "caravan_win1": "Birinchi g'alaba",
+   "caravan_win10": "10 g'alaba"
+  },
+  "bg": {
+   "all": "🌍 Umumiy · barcha o'yinlar",
+   "tycoon": "🏙 Tycoon World",
+   "match": "🐼 Animal Match",
+   "blast": "🧱 Blok Master",
+   "durak": "🃏 Durak",
+   "sea": "⚓ Dengiz Jangi+",
+   "boom": "💣 Portla!",
+   "caravan": "🐪 Karvon"
+  },
+  "badgeGoal": "Hammasini yig'ing — {d} kunlik VIP 👑 sovg'a",
+  "badgeGoalDone": "✅ Hamma nishon yig'ilgan — VIP sovg'asi berildi",
+  "badgeVipGift": "👑 Hamma nishon yig'ildi! {d} kunlik VIP yoqildi"
+ },
+ "ru": {
+  "b": {
+   "all7": "Все 7 игр",
+   "match_lvl3": "3-й уровень",
+   "match_games20": "20 игр",
+   "match_all": "Всё пройдено",
+   "blast_1000": "1 000 очков",
+   "blast_lines100": "100 линий",
+   "blast_5000": "5 000 очков",
+   "durak_win1": "Первая победа",
+   "durak_win10": "10 побед",
+   "durak_games50": "50 игр",
+   "sea_win1": "Первая победа",
+   "sea_streak3": "3 победы подряд",
+   "sea_win10": "10 побед",
+   "boom_win1": "Первая победа",
+   "boom_win10": "10 побед",
+   "caravan_win1": "Первая победа",
+   "caravan_win10": "10 побед"
+  },
+  "bg": {
+   "all": "🌍 Общие · все игры",
+   "tycoon": "🏙 Tycoon World",
+   "match": "🐼 Animal Match",
+   "blast": "🧱 Блок Мастер",
+   "durak": "🃏 Дурак",
+   "sea": "⚓ Морской бой+",
+   "boom": "💣 Взрыв!",
+   "caravan": "🐪 Караван"
+  },
+  "badgeGoal": "Собери все — VIP на {d} день 👑 в подарок",
+  "badgeGoalDone": "✅ Все значки собраны — VIP-подарок получен",
+  "badgeVipGift": "👑 Все значки собраны! Включён VIP на {d} день"
+ },
+ "en": {
+  "b": {
+   "all7": "All 7 games",
+   "match_lvl3": "Level 3",
+   "match_games20": "20 games",
+   "match_all": "All cleared",
+   "blast_1000": "1,000 points",
+   "blast_lines100": "100 lines",
+   "blast_5000": "5,000 points",
+   "durak_win1": "First win",
+   "durak_win10": "10 wins",
+   "durak_games50": "50 games",
+   "sea_win1": "First win",
+   "sea_streak3": "3 wins in a row",
+   "sea_win10": "10 wins",
+   "boom_win1": "First win",
+   "boom_win10": "10 wins",
+   "caravan_win1": "First win",
+   "caravan_win10": "10 wins"
+  },
+  "bg": {
+   "all": "🌍 General · all games",
+   "tycoon": "🏙 Tycoon World",
+   "match": "🐼 Animal Match",
+   "blast": "🧱 Block Master",
+   "durak": "🃏 Durak",
+   "sea": "⚓ Sea Battle+",
+   "boom": "💣 Boom!",
+   "caravan": "🐪 Caravan"
+  },
+  "badgeGoal": "Collect them all — {d}-day VIP 👑 as a gift",
+  "badgeGoalDone": "✅ All badges collected — VIP gift received",
+  "badgeVipGift": "👑 All badges collected! {d}-day VIP is on"
+ }
+};
+for (const l of Object.keys(EXTRA12)) { const x = EXTRA12[l]; D[l].b = { ...(D[l].b || {}), ...x.b }; D[l].bg = x.bg; D[l].badgeGoal = x.badgeGoal; D[l].badgeGoalDone = x.badgeGoalDone; D[l].badgeVipGift = x.badgeVipGift; }
+
 // Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)
 export const LANGS = [
   { id: 'uz', flag: 'uz', label: "O'zbekcha" }, { id: 'ru', flag: 'ru', label: 'Русский' }, { id: 'en', flag: 'gb', label: 'English' },

@@ -25,7 +25,7 @@ import { publicPacks, setStarPrices, priceState } from './telegram.js';
 import { MAPS, BOARD, publicMaps } from './maps.js';
 import {
   tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
-  newBadges, BADGE_REWARD, BADGES, leagueOf, WEEKLY_POINTS, WEEKLY_PRIZES, DAILY_REWARDS,
+  newBadges, BADGE_REWARD, BADGES, allBadgesDone, ALL_BADGES_VIP_DAYS, leagueOf, WEEKLY_POINTS, WEEKLY_PRIZES, DAILY_REWARDS,
 } from './progress.js';
 import { CATALOG, UI_THEMES, FONT_SIZES, item, owns, prefs } from './shop.js';
 
@@ -96,7 +96,7 @@ export class Hub {
       id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, lang: u.lang,
       rating: u.rating, games: u.games, wins: u.wins, best_streak: u.best_streak, diamonds: u.diamonds,
       vip, vip_until: u.vip_until, admin: this.isAdmin(u), skin: u.skin, skins: u.skins, color: u.color,
-      league: leagueOf(u.rating), badges: u.badges || [], stats: u.stats || {},
+      league: leagueOf(u.rating), badges: u.badges || [], allBadgesVip: !!meta.allBadgesVip, stats: u.stats || {},
       weekly: u.week === weekKey() ? u.weekly : 0,
       ...prefs(u, vip),
       daily: dailyState(meta, vip),
@@ -129,11 +129,12 @@ export class Hub {
     this.send(user.id, {
       t: 'hello', maps: publicMaps(), skins: SKINS, catalog: CATALOG, uiThemes: UI_THEMES,
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
-      wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
+      wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeGroups: BADGES.map((b) => b.g), badgeVipDays: ALL_BADGES_VIP_DAYS, badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
       sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: { ...PARTY_CATALOG, blast: { skins: BL_SKINS, boosts: BL_BOOSTS }, match: { skins: MT_SKINS, sets: MT_SETS, boosts: MT_BOOSTS } }, scenes: SCENES, packs: publicPacks(),
     });
-    if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
+    // boshqa o'yinlardagi oldingi yutuqlar uchun ham nishonlar beriladi
+    await this.giveBadges(user.id, null);
     this.sendMe(user.id);
     const code = this.userRoom.get(user.id);
     const room = code && this.rooms.get(code);
@@ -424,7 +425,7 @@ export class Hub {
       }
     }
     this.send(id, { t: 'spin', idx, prize: result });
-    setTimeout(() => this.sendMe(id), 4200); // g'ildirak aylanib bo'lgach yangilanadi
+    setTimeout(() => this.sendMe(id), 4700); // g'ildirak aylanib bo'lgach yangilanadi
   }
 
   async claimQuest(id, qid) {
@@ -444,9 +445,19 @@ export class Hub {
     if (!u) return [];
     const got = newBadges(u, gameTrack, this.isVip(u));
     if (!got.length) return [];
-    await this.setUser(id, { badges: [...(u.badges || []), ...got] });
+    const all = [...(u.badges || []), ...got];
+    const patch = { badges: all };
+    // Hamma nishon yig'ildi — bir martalik 1 kunlik VIP (muddati tugagach o'zi o'chadi)
+    let vipGift = 0;
+    if (allBadgesDone(all) && !(u.meta || {}).allBadgesVip) {
+      vipGift = ALL_BADGES_VIP_DAYS;
+      patch.vip_until = Math.max(Date.now(), u.vip_until || 0) + vipGift * 864e5;
+      patch.meta = { ...(u.meta || {}), allBadgesVip: Date.now() };
+    }
+    await this.setUser(id, patch);
     await this.addDiamonds(id, BADGE_REWARD * got.length);
-    this.send(id, { t: 'badges', ids: got, n: BADGE_REWARD * got.length });
+    this.send(id, { t: 'badges', ids: got, n: BADGE_REWARD * got.length, vip: vipGift });
+    if (vipGift) { this.sendMe(id); setTimeout(() => this.giveBadges(id, null).catch(() => {}), 500); }
     return got;
   }
 

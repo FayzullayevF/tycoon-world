@@ -369,6 +369,7 @@ export class TableHub {
       const coins = stake ? (g.winner == null ? 0 : win ? stake * (n - 1) : -stake) : 0;
       if (stake && coins + stake > 0) await this.addCoins(p.id, coins + stake);
       rewards[p.id] = { diamonds: dd, rating: dr, place: p.place, win, coins };
+      await this.hub.giveBadges(p.id, null).catch(() => {});
       this.hub.sendMe(p.id);
     }
     for (const p of g.players) if (!p.isBot) this.send(p.id, { t: this.m('Rewards'), rewards: rewards[p.id] || null });
