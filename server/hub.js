@@ -2,12 +2,13 @@
 import { Game } from './engine.js';
 import { SeaHub, seaProfile } from './seahub.js';
 import { DurakHub, durakProfile, DK_BACKS, DK_TABLES, DK_FACES, STAKES } from './durakhub.js';
+import { BlastHub, blastProfile, BL_SKINS, BL_BOOSTS } from './blasthub.js';
 import { makeBoomHub, makeCaravanHub, boomProfile, caravanProfile, PARTY_CATALOG } from './party.js';
 
 // Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
 export const SCENES = [{ id: 'classic', tier: 'std' }, { id: 'slate', tier: 'std' }, { id: 'aurora', tier: 'med' }, { id: 'sunset', tier: 'med' }, { id: 'snow', tier: 'vip' }, { id: 'newyear', tier: 'vip' }];
-const SCENE_GAMES = ['tycoon', 'sea', 'durak', 'boom', 'caravan'];
-export const RATED_GAMES = ['sea', 'durak', 'boom', 'caravan'];
+const SCENE_GAMES = ['tycoon', 'sea', 'durak', 'boom', 'caravan', 'blast'];
+export const RATED_GAMES = ['sea', 'durak', 'boom', 'caravan', 'blast'];
 function scenesOf(u, vip) {
   const m = (u.meta || {}).scenes || {};
   const out = {};
@@ -62,7 +63,8 @@ export class Hub {
     this.durak = new DurakHub(this); // Durak
     this.boom = makeBoomHub(this); // Portla!
     this.caravan = makeCaravanHub(this); // Karvon
-    this.subs = [this.sea, this.durak, this.boom, this.caravan];
+    this.blast = new BlastHub(this); // Blok Master
+    this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast];
     this.imgV = 1;
     store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
     this.timer = setInterval(() => this.loop(), 500);
@@ -103,6 +105,7 @@ export class Hub {
       durak: durakProfile(u, vip),
       boom: boomProfile(u, vip),
       caravan: caravanProfile(u, vip),
+      blast: blastProfile(u, vip),
       scenes: scenesOf(u, vip),
     };
   }
@@ -125,7 +128,7 @@ export class Hub {
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
-      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: PARTY_CATALOG, scenes: SCENES, packs: publicPacks(),
+      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: { ...PARTY_CATALOG, blast: { skins: BL_SKINS, boosts: BL_BOOSTS } }, scenes: SCENES, packs: publicPacks(),
     });
     if (this.isVip(user) && !(user.badges || []).includes('vip')) await this.giveBadges(user.id, null);
     this.sendMe(user.id);
@@ -228,6 +231,7 @@ export class Hub {
     if (msg.t.startsWith('dk')) return this.durak.handle(id, msg);
     if (msg.t.startsWith('bm')) return this.boom.handle(id, msg);
     if (msg.t.startsWith('cv')) return this.caravan.handle(id, msg);
+    if (msg.t.startsWith('bl')) return this.blast.handle(id, msg);
     switch (msg.t) {
       case 'quick': this.exitGames(id); return this.joinQueue(id, msg.mapId);
       case 'create': this.exitGames(id); return this.createRoom(id, msg.mapId);

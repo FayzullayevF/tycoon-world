@@ -194,6 +194,16 @@ const game = makeGame({
       camels.push(camelHtml(p.seat, skin, `tok ${movable ? 'mv' : ''} ${pos >= HOME ? 'athome' : ''} ${justMoved ? 'hop' : ''} ${p.out ? 'gone' : ''}`,
         movable ? `data-cv="move" data-c="${ci}"` : '', `--r:${r};--c:${c};--o:${k}`));
     }));
+    // yura oladigan tuyalar uchun borish joyi (raqam bilan) ko'rsatiladi
+    if (myTurn && g.phase === 'move' && g.die) {
+      const P0 = g.players[me];
+      for (const ci of g.movable) {
+        const from = P0.camels[ci];
+        const to = from < 0 ? 0 : from + g.die;
+        const [r, c] = posRC(P0.seat, to, ci);
+        camels.push(`<i class="cvdest" style="--r:${r};--c:${c};--sc:${SEAT_COL[P0.seat]}">${from < 0 ? '↗' : '+' + g.die}</i>`);
+      }
+    }
     const pl = g.players.map((p, i) => `<div class="cvpl ${i === g.cur ? 'cur' : ''} ${p.out ? 'dead' : ''}" style="--sc:${SEAT_COL[p.seat]}"><div class="avring ${i === g.cur ? 'on' : ''}">${C.avatar(i === me ? { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip } : p, 30)}</div><div class="grow" style="min-width:0"><b>${C.esc(i === me ? T('you') : p.name)}</b><span>${T('homeN', { n: p.home })}${p.auto ? ' · ' + T('auto') : ''}</span></div></div>`).join('');
     const rolling = s.rolled && Date.now() - s.rolled.at < 600;
     const die = g.die || g.lastRoll?.d || null;
@@ -210,7 +220,7 @@ const game = makeGame({
       <div class="cvplayers">${pl}</div>
       <div class="cvboardwrap"><div class="cvboard">${cells.join('')}${camels.join('')}</div></div>
       <div class="cvctrl">
-        <div class="cvdiebox ${myTurn && g.phase === 'roll' ? 'live' : ''}" ${myTurn && g.phase === 'roll' ? 'data-cv="roll"' : ''}>${dieHtml(rolling ? 1 + Math.floor(Math.random() * 6) : die, g.players[g.cur]?.seat === g.players[me]?.seat ? dieSkin : 'classic', rolling ? 'spin' : '')}</div>
+        <div class="cvdiebox ${myTurn && g.phase === 'roll' ? 'live' : ''}" ${myTurn && g.phase === 'roll' ? 'data-cv="roll"' : ''}>${dieHtml(die, (g.lastRoll?.p ?? g.cur) === me ? dieSkin : 'classic', rolling ? 'spin' : '')}${die ? `<b class="cvdn">${die}</b>` : ''}</div>
         <div class="grow col" style="gap:6px;min-width:0"><div class="dkstatus ${status[0]}">${status[1]}</div>${pin}</div>
       </div>
       <div class="dkacts">${btns.join('')}</div>
