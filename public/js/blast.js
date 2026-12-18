@@ -267,42 +267,57 @@ function startDrag(ev, i) {
   const h = Math.max(...sh.cells.map(([r]) => r)) + 1, w = Math.max(...sh.cells.map(([, c]) => c)) + 1;
   const el = document.createElement('div');
   el.className = `bldrag sk-${skin()}`;
-  el.style.setProperty('--cs', cell + 'px');
   el.innerHTML = pieceHtml(p, i, cell).replace('class="blpiece"', 'class="blpiece big"');
   document.body.appendChild(el);
-  drag = { i, el, cell, pad, w, h, cells: sh.cells, x: ev.clientX, y: ev.clientY, pos: null };
+  // maydon kataklari bir marta yig'iladi (har harakatda qidirilmaydi)
+  const cellEls = [];
+  for (const e of br.b.querySelectorAll('[data-r]')) cellEls[Number(e.dataset.r) * N + Number(e.dataset.c)] = e;
+  const src = document.querySelector(`.bltray [data-pi="${i}"]`);
+  const sr = src?.getBoundingClientRect();
+  drag = { i, el, cell, pad, w, h, cells: sh.cells, color: p.color, rect: br.rect, cellEls, marked: [], key: '', pos: null,
+    sx: ev.clientX, sy: ev.clientY, ox: sr ? sr.left + sr.width / 2 : ev.clientX, oy: sr ? sr.top + sr.height / 2 : ev.clientY, x: ev.clientX, y: ev.clientY, raf: 0 };
   ev.preventDefault();
   C.haptic('light');
-  document.querySelector(`.bltray [data-pi="${i}"]`)?.classList.add('lift');
-  place(ev.clientX, ev.clientY);
+  src?.classList.add('lift');
+  frame();
 }
-function clearMarks() { for (const e of document.querySelectorAll('#blBoard .bc.gh, #blBoard .bc.wc')) e.classList.remove('gh', 'wc', ...Array.from({ length: 7 }, (_, k) => 'g' + (k + 1))); }
-function place(x, y) {
+function unmark(d) { for (const e of d.marked) e.classList.remove('gh', 'wc', 'g' + d.color); d.marked = []; }
+// kadr tezligida: shakl barmoqdan biroz tezroq yuradi (asl o'yindagidek), barmoq yopmasligi uchun yuqoriroqda
+function frame() {
   const d = drag;
-  // shakl barmoqdan yuqoriroqda ko'rinadi (barmoq yopib qo'ymasligi uchun)
-  const left = x - (d.w * d.cell) / 2, top = y - d.h * d.cell - 56;
-  d.el.style.transform = `translate(${left}px,${top}px)`;
-  const br = boardRect();
-  clearMarks();
-  d.pos = null;
-  if (!br) return;
-  const c0 = Math.round((left - br.rect.left - d.pad) / d.cell), r0 = Math.round((top - br.rect.top - d.pad) / d.cell);
+  if (!d) return;
+  d.raf = 0;
+  const k = 1.25;
+  const cx = d.ox + (d.x - d.sx) * k, cy = d.oy + (d.y - d.sy) * k - 70;
+  const left = cx - (d.w * d.cell) / 2, top = cy - (d.h * d.cell) / 2;
+  d.el.style.transform = `translate3d(${left}px,${top}px,0)`;
+  const c0 = Math.round((left - d.rect.left - d.pad) / d.cell), r0 = Math.round((top - d.rect.top - d.pad) / d.cell);
+  const key = r0 + ',' + c0;
+  if (key === d.key) return;
+  d.key = key;
+  unmark(d);
   const g = st().state;
-  if (!fits(g.board, d.cells, r0, c0)) return;
+  if (!g || !fits(g.board, d.cells, r0, c0)) { d.pos = null; return; }
   d.pos = [r0, c0];
-  const col = g.pieces[d.i].color;
   const lines = previewClear(g.board, d.cells, r0, c0);
-  for (const [dr, dc] of d.cells) br.b.querySelector(`[data-r="${r0 + dr}"][data-c="${c0 + dc}"]`)?.classList.add('gh', 'g' + col);
-  for (const R of lines.rows) for (let k = 0; k < N; k++) br.b.querySelector(`[data-r="${R}"][data-c="${k}"]`)?.classList.add('wc');
-  for (const Cc of lines.cols) for (let k = 0; k < N; k++) br.b.querySelector(`[data-r="${k}"][data-c="${Cc}"]`)?.classList.add('wc');
+  const mark = (r, c, ...cls) => { const e = d.cellEls[r * N + c]; if (e) { e.classList.add(...cls); d.marked.push(e); } };
+  for (const [dr, dc] of d.cells) mark(r0 + dr, c0 + dc, 'gh', 'g' + d.color);
+  for (const R of lines.rows) for (let q = 0; q < N; q++) mark(R, q, 'wc');
+  for (const Cc of lines.cols) for (let q = 0; q < N; q++) mark(q, Cc, 'wc');
 }
-function onMove(ev) { if (!drag) return; ev.preventDefault(); place(ev.clientX, ev.clientY); }
+function onMove(ev) {
+  if (!drag) return;
+  ev.preventDefault();
+  drag.x = ev.clientX; drag.y = ev.clientY;
+  if (!drag.raf) drag.raf = requestAnimationFrame(frame);
+}
 function onUp() {
   if (!drag) return;
   const d = drag;
   drag = null;
+  if (d.raf) cancelAnimationFrame(d.raf);
   d.el.remove();
-  clearMarks();
+  unmark(d);
   document.querySelector('.bltray .lift')?.classList.remove('lift');
   if (!d.pos) { C.render(); return; }
   applyLocal(d.i, d.pos[0], d.pos[1]);

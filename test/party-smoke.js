@@ -70,7 +70,7 @@ async function playCaravan(c, maxMs = 120_000) {
   const r1 = a.last.bmRewards.rewards;
   await waitFor(() => a.last.me.me.boom.games === 1);
   assert(a.last.me.me.boom.rating === 1000 + r1.rating, `bm reyting ${a.last.me.me.boom.rating} ${r1.rating}`);
-  assert(r1.win ? r1.rating === 100 : r1.rating === -50, 'bm +100/-50');
+  assert(r1.win ? r1.rating === 100 : r1.place === 2 ? r1.rating === 0 : r1.rating === -50, 'bm +100/0/-50');
   // qayta o'ynash, keyin taslim bo'lish
   a.send({ t: 'bmRematch' });
   await waitFor(() => a.last.bmGame?.state.phase !== 'over');

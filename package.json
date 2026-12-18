@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "DEV_MODE=1 node --watch server/index.js",
-    "test": "node test/party-sim.js && node test/sim.js && node test/sea-sim.js && node test/smoke.js && node test/sea-smoke.js && node test/durak-sim.js && node test/durak-smoke.js && node test/party-smoke.js && node test/blast-smoke.js"
+    "test": "node test/party-sim.js && node test/sim.js && node test/sea-sim.js && node test/smoke.js && node test/sea-smoke.js && node test/durak-sim.js && node test/durak-smoke.js && node test/party-smoke.js && node test/blast-smoke.js && node test/match-smoke.js"
   },
   "engines": {
     "node": ">=18"

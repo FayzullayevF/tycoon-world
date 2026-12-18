@@ -8,6 +8,7 @@ import * as Dk from './durak.js';
 import * as Bm from './boom.js';
 import * as Cv from './caravan.js';
 import * as Bl from './blast.js';
+import * as Mt from './match.js';
 import { morph } from './morph.js';
 
 const tg = window.Telegram?.WebApp;
@@ -47,7 +48,7 @@ const ICON = {
 // ---------------- holat ----------------
 const S = {
   conn: false, everConnected: false, me: null, maps: [], skins: [], reactions: { free: [], vip: [] }, colors: [], prices: { m1: 69, m3: 199 }, links: {},
-  screen: 'home', selMap: ls.get('tw_map') || 'uz', room: null, game: null, queue: false, top: null,
+  screen: 'games', selMap: ls.get('tw_map') || 'uz', room: null, game: null, queue: false, top: null,
   sheet: null, log: [], disp: null, rollAnim: false, clockOff: 0, pendingCode: null, shopTab: 'skins',
   catalog: null, uiThemes: [], imgV: 1, lastRoller: null, factIdx: 0,
   chat: { code: null, list: [], open: false, unread: 0 },
@@ -164,6 +165,7 @@ function onMsg(m) {
   if (typeof m.t === 'string' && m.t.startsWith('bm')) return Bm.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('cv')) return Cv.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('bl')) return Bl.onMsg(m);
+  if (typeof m.t === 'string' && m.t.startsWith('mt')) return Mt.onMsg(m);
   switch (m.t) {
     case 'hello':
       Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
@@ -668,7 +670,7 @@ const flag = (m, size = 44) => `<div class="flag" style="background:${m.color};w
 function nav(on) {
   const it = (id, icon, label) => `<button class="${on === id ? 'on' : ''}" data-nav="${id}">${icon}${label}</button>`;
   const dot = S.me && ((S.me.daily && !S.me.daily.claimed) || S.me.spins?.left > 0 || S.me.quests?.some((q) => q.p >= q.target && !q.claimed)) ? '<span class="ndot"></span>' : '';
-  return `<nav class="nav">${it('home', ICON.home, t('navPlay'))}${it('tasks', ICON.gift + dot, t('navTasks'))}${it('shop', ICON.bag, t('navShop'))}${it('top', ICON.cup, t('navTop'))}${it('profile', ICON.user, t('navProfile'))}</nav>`;
+  return `<nav class="nav">${it('games', ICON.home, t('navPlay'))}${it('tasks', ICON.gift + dot, t('navTasks'))}${it('shop', ICON.bag, t('navShop'))}${it('top', ICON.cup, t('navTop'))}${it('profile', ICON.user, t('navProfile'))}</nav>`;
 }
 
 // ---------------- ekranlar ----------------
@@ -677,6 +679,7 @@ function homeView() {
   const me = S.me;
   return `<div class="screen">
     <div class="pad row" style="padding-top:18px">
+      <button class="icon-btn" data-go="games" aria-label="back">${ICON.back}</button>
       ${avatar(me, 48)}
       <div class="grow"><div style="font-weight:800;font-size:16px">${esc(me.name)} ${me.vip ? '<span class="badge-vip">VIP</span>' : ''}</div>
       <div class="muted" style="font-size:13px">${t('rating')} ${me.rating}</div></div>
@@ -695,8 +698,6 @@ function homeView() {
         <button style="background:none;color:var(--gold);font-weight:800;font-size:14px;padding:12px 4px" data-go="map">${t('change')}</button>
       </div>
     </div>
-    <div class="pad" style="margin-top:14px"><button class="moregames" data-go="games">
-      <span class="mg-ic">⚓💣🃏</span><div class="grow" style="text-align:left"><b>${Sea.seaT('games')}</b><div style="font-size:12px;opacity:.85">${Sea.seaT('sea')} · <span class="mg-new">${Sea.seaT('isNew')}</span></div></div><span style="font-size:20px">›</span></button></div>
     <div class="pad col" style="gap:12px;margin-top:14px">
       <button class="quick" data-act="quick"><b>${t('quick')}</b><span style="font-size:13px;font-weight:700">${t('quickSub')}</span></button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -712,7 +713,7 @@ function homeView() {
     <div class="pad" style="margin-top:10px"><button class="archive-btn" data-act="archiveOpen">
       <span style="font-size:24px">📚</span><div class="grow" style="text-align:left"><b>${t('archive')}</b><div class="muted" style="font-size:12px">${t('archiveSub')}</div></div><span class="muted">›</span></button></div>
     <div style="flex:1;min-height:16px"></div>
-  </div>${nav('home')}`;
+  </div>${nav('games')}`;
 }
 
 function mapView() {
@@ -1289,7 +1290,7 @@ function shopView() {
   const me = S.me;
   const old = { skin: 1, dice: 1, theme: 1, booster: 1 };
   if (old[S.shopTab]) { S.shopSub = S.shopTab; S.shopTab = 'tycoon'; }
-  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')]];
+  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')]];
   const tab = tabs.some(([k]) => k === S.shopTab) ? S.shopTab : 'vip';
   let body = '';
   if (tab === 'vip') {
@@ -1319,6 +1320,7 @@ function shopView() {
   else if (tab === 'boom') body = Bm.shopBody();
   else if (tab === 'caravan') body = Cv.shopBody();
   else if (tab === 'blast') body = Bl.shopBody();
+  else if (tab === 'match') body = Mt.shopBody();
   else body = Sea.shopBody();
   return `<div class="screen">
     <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('shop')}</h1>${diamondPill()}</div>
@@ -1346,7 +1348,7 @@ function settingsView() {
     <div class="pad set-sec">${t('haptics')}</div>
     <div class="pad chips"><button class="chip ${me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="1">${t('on')}</button><button class="chip ${!me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="0">${t('off')}</button></div>
     <div class="pad set-sec">🎨 ${t('look')}</div>
-    <div class="pad chips"><button class="chip" data-act="lookOpen" data-game="tycoon">🏙 Tycoon</button><button class="chip" data-act="lookOpen" data-game="durak">🃏 ${Dk.dkT('name')}</button><button class="chip" data-act="lookOpen" data-game="sea">⚓ ${Sea.seaT('sea')}</button><button class="chip" data-act="lookOpen" data-game="boom">💣 ${Bm.bmT('name')}</button><button class="chip" data-act="lookOpen" data-game="caravan">🐪 ${Cv.cvT('name')}</button><button class="chip" data-act="lookOpen" data-game="blast">🧱 ${Bl.blT('name')}</button></div>
+    <div class="pad chips"><button class="chip" data-act="lookOpen" data-game="tycoon">🏙 Tycoon</button><button class="chip" data-act="lookOpen" data-game="durak">🃏 ${Dk.dkT('name')}</button><button class="chip" data-act="lookOpen" data-game="sea">⚓ ${Sea.seaT('sea')}</button><button class="chip" data-act="lookOpen" data-game="boom">💣 ${Bm.bmT('name')}</button><button class="chip" data-act="lookOpen" data-game="caravan">🐪 ${Cv.cvT('name')}</button><button class="chip" data-act="lookOpen" data-game="blast">🧱 ${Bl.blT('name')}</button><button class="chip" data-act="lookOpen" data-game="match">🐼 ${Mt.mtT('name')}</button></div>
     <div class="pad set-sec">🔊 ${t('sound')}</div>
     <div class="pad chips"><button class="chip ${me.sound !== false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="1">${t('on')}</button><button class="chip ${me.sound === false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="0">${t('off')}</button></div>
     <div class="pad set-sec">${t('sfxPack')}</div>
@@ -1368,7 +1370,7 @@ function topView() {
   const game = S.topGame || 'tycoon';
   const weekly = game === 'tycoon' && S.topBy === 'weekly';
   const [a, b, c] = S.weeklyPrizes;
-  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')]];
+  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')]];
   const mine = game === 'tycoon' ? null : S.me[game];
   const row = (u, i) => {
     const val = game === 'tycoon' ? (weekly ? u.weekly : u.rating) : u.grating;
@@ -1614,8 +1616,9 @@ function vipAllHtml(game, inline = false) {
     boom: ['💣', Bm.bmT('name'), `<div class="vprev pkv">${Bm.vipBoomPreview()}</div>`, 'vipB'],
     caravan: ['🐪', Cv.cvT('name'), `<div class="vprev pkv">${Cv.vipCaravanPreview()}</div>`, 'vipC'],
     blast: ['🧱', Bl.blT('name'), `<div class="vprev pkv">${Bl.vipBlastPreview()}</div>`, 'vipK'],
+    match: ['🐼', Mt.mtT('name'), `<div class="vprev pkv">${Mt.vipMatchPreview()}</div>`, 'vipM'],
   };
-  const all = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast'];
+  const all = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match'];
   const order = game && sec[game] ? [game, ...all.filter((g) => g !== game)] : all;
   const card = (g, here) => { const [ic, nm, prev, k] = sec[g]; return `<div class="vsec ${here ? 'here' : ''}">${here ? `<span class="vhere">${t('vipHere')}</span>` : ''}<b>${ic} ${esc(nm)}</b>${prev}${list(k)}</div>`; };
   return `<div class="vipall${inline ? ' inline' : ''}">
@@ -1796,7 +1799,7 @@ function render() {
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view, boom: Bm.view, caravan: Cv.view, blast: Bl.view }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view, boom: Bm.view, caravan: Cv.view, blast: Bl.view, match: Mt.view }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1844,7 +1847,7 @@ function render() {
   if (S.sheet?.type === 'code') document.getElementById('codeIn')?.focus();
   // Telegram orqaga tugmasi
   if (tg?.BackButton) {
-    const showBack = !S.room && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active() && S.screen !== 'home';
+    const showBack = !S.room && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active() && S.screen !== 'games';
     showBack ? tg.BackButton.show() : tg.BackButton.hide();
   }
 }
@@ -1908,7 +1911,7 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-mt],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.sea) return Sea.click(d);
@@ -1916,6 +1919,7 @@ $app.addEventListener('click', (ev) => {
   if (d.bm) return Bm.click(d);
   if (d.cv) return Cv.click(d);
   if (d.bl) return Bl.click(d);
+  if (d.mt) return Mt.click(d);
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
@@ -2199,18 +2203,19 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
-  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml };
+  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml, nav };
   Dk.init(ctx);
   Sea.init(ctx);
   Bm.init(ctx);
   Cv.init(ctx);
   Bl.init(ctx);
+  Mt.init(ctx);
   if (tg) {
     try {
       tg.ready(); tg.expand();
       tg.setHeaderColor?.('#0E1324'); tg.setBackgroundColor?.('#0E1324');
       tg.disableVerticalSwipes?.();
-      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget() || Bl.backTarget(); if (b) return b(); S.screen = 'home'; S.sheet = null; render(); });
+      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget() || Bl.backTarget() || Mt.backTarget(); if (b) return b(); S.screen = 'games'; S.sheet = null; render(); });
     } catch { /* */ }
   }
   const qLang = new URLSearchParams(location.search).get('lang');

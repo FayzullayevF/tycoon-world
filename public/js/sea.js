@@ -11,6 +11,8 @@ const L = {
   uz: {
     games: "Boshqa o'yinlar", gamesSub: "Olmos va VIP barcha o'yinlarda umumiy 💎👑", soon: 'Tez kunda', play: "O'ynash", isNew: 'YANGI', current: 'Hozirgi',
     tycoonSub: "Joylarni sotib oling, ijara yig'ing, raqiblarni bankrot qiling", seaSub: '1 ga 1 dengiz jangi: bomba, radar va torpeda bilan',
+    allGames: "Barcha o'yinlar",
+    matchName: "Animal Match", matchSub: "Bir xil rasmlarni ulang — 7 bosqich",
     blastName: "Blok Master", blastSub: "Kubiklarni joylang — qator va ustunlarni o'chiring",
     boomName: 'Portla!', caravanName: 'Karvon', durakName: 'Durak',
     boomSub: "Portlovchi kartalar — 2–5 kishilik kulgili o'yin", caravanSub: "Karvonni uyga birinchi bo'lib olib keling", durakSub: "Hammaga tanish karta o'yini — Durak",
@@ -49,6 +51,8 @@ const L = {
   ru: {
     games: 'Другие игры', gamesSub: 'Алмазы и VIP общие для всех игр 💎👑', soon: 'Скоро', play: 'Играть', isNew: 'НОВОЕ', current: 'Текущая',
     tycoonSub: 'Скупайте места, собирайте аренду, разоряйте соперников', seaSub: 'Морской бой 1 на 1: бомбы, радар и торпеды',
+    allGames: "Все игры",
+    matchName: "Animal Match", matchSub: "Соединяйте одинаковые картинки — 7 уровней",
     blastName: "Блок Мастер", blastSub: "Ставьте кубики — очищайте ряды и столбцы",
     boomName: 'Взрыв!', caravanName: 'Караван', durakName: 'Дурак',
     boomSub: 'Взрывные карты — весёлая игра на 2–5 человек', caravanSub: 'Доведите караван домой первым', durakSub: 'Всем знакомая карточная игра — Дурак',
@@ -87,6 +91,8 @@ const L = {
   en: {
     games: 'More games', gamesSub: 'Diamonds and VIP are shared across all games 💎👑', soon: 'Coming soon', play: 'Play', isNew: 'NEW', current: 'Current',
     tycoonSub: 'Buy places, collect rent, bankrupt your rivals', seaSub: '1v1 naval battle with bombs, radar and torpedoes',
+    allGames: "All games",
+    matchName: "Animal Match", matchSub: "Connect identical pictures — 7 levels",
     blastName: "Block Master", blastSub: "Place cubes — clear rows and columns",
     boomName: 'Boom!', caravanName: 'Caravan', durakName: 'Durak',
     boomSub: 'Exploding cards — a fun game for 2–5 players', caravanSub: 'Be the first to bring your caravan home', durakSub: 'The classic card game — Durak',
@@ -319,19 +325,20 @@ export function gamesView() {
   const card = (id, emoji, title, sub, opts = {}) => `<div class="gcard ${opts.soon ? 'soon' : ''} gc-${id}">
     <button class="gmain" ${opts.soon ? 'disabled' : `data-sea="${opts.act}"`}><span class="gemo">${emoji}</span><div class="grow" style="text-align:left"><div class="gt">${title}${opts.badge ? `<span class="gbadge">${opts.badge}</span>` : ''}</div><div class="gs">${sub}</div></div></button>
     <div class="gside">${opts.soon ? `<span class="gplay">${T('soon')}</span>` : `<button class="gplay" data-sea="${opts.act}">${T('play')} ›</button><button class="grules" data-sea="rulesOf" data-g="${id}">📘 ${T('rules')}</button>`}</div></div>`;
-  return `<div class="screen">
-    <div class="top-bar"><button class="icon-btn" data-go="home" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">${T('games')}</h1>${C.langBtn()}</div>
-    <div class="pad muted" style="font-size:13px;margin-top:2px">${T('gamesSub')}${me.vip ? ' · <span class="badge-vip">VIP</span>' : ''}</div>
-    <div class="pad col" style="gap:12px;margin-top:14px">
-      ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon', badge: T('current') })}
-      ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
+  return `<div class="screen launcher">
+    <div class="pad row" style="padding-top:16px;gap:10px">${C.avatar(me, 44)}<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${C.esc(me.name)} ${me.vip ? '<span class="badge-vip">VIP</span>' : ''}</div><div class="muted" style="font-size:12px">${T('gamesSub')}</div></div>${C.langBtn()}${C.diamondPill()}</div>
+    <div class="pad"><h1 class="h1 lch">🎮 ${T('allGames')}</h1></div>
+    <div class="pad col" style="gap:10px;margin-top:8px">
+      ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon' })}
+      ${card('match', '🐼', T('matchName'), T('matchSub'), { act: 'openMatch', badge: T('isNew') })}
+      ${card('blast', '🧱', T('blastName'), T('blastSub'), { act: 'openBlast' })}
       ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak' })}
+      ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
       ${card('boom', '💣', T('boomName'), T('boomSub'), { act: 'openBoom' })}
       ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { act: 'openCaravan' })}
-      ${card('blast', '🧱', T('blastName'), T('blastSub'), { act: 'openBlast', badge: T('isNew') })}
     </div>
     <div style="flex:1;min-height:20px"></div>
-  </div>`;
+  </div>${C.nav('games')}`;
 }
 
 export function seaView() {
@@ -567,10 +574,12 @@ export function click(d) {
     case 'openBoom': C.S.screen = 'boom'; C.S.boom.view = 'home'; return C.render();
     case 'openCaravan': C.S.screen = 'caravan'; C.S.caravan.view = 'home'; return C.render();
     case 'openBlast': C.S.screen = 'blast'; C.S.blast.view = 'home'; return C.render();
+    case 'openMatch': C.S.screen = 'match'; C.S.match.view = 'home'; return C.render();
     case 'rulesOf':
       if (d.g === 'tycoon') { C.S.screen = 'guide'; return C.render(); }
       if (d.g === 'sea') { C.S.screen = 'sea'; s.view = 'rules'; s.rulesFrom = 'games'; return C.render(); }
       if (d.g === 'durak') { C.S.screen = 'durak'; C.S.durak.view = 'rules'; return C.render(); }
+      if (d.g === 'match') { C.S.screen = 'match'; C.S.match.view = 'rules'; return C.render(); }
       if (d.g === 'blast') { C.S.screen = 'blast'; C.S.blast.view = 'rules'; return C.render(); }
       if (d.g === 'boom' || d.g === 'caravan') { C.S.screen = d.g; C.S[d.g].view = 'rules'; return C.render(); }
       return;
