@@ -7,6 +7,7 @@ import { G2048Hub, tfProfile, TF_SKINS, TF_BOOSTS } from './g2048hub.js';
 import { SudokuHub, sdProfile, SD_SKINS, SD_BOOSTS } from './sudokuhub.js';
 import { BlastHub, blastProfile, BL_SKINS, BL_BOOSTS } from './blasthub.js';
 import { GroupGames } from './group.js';
+import { Tournaments } from './tournament.js';
 import { makeBoomHub, makeCaravanHub, boomProfile, caravanProfile, PARTY_CATALOG } from './party.js';
 
 // Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
@@ -73,6 +74,7 @@ export class Hub {
     this.sudoku = new SudokuHub(this); // Sudoku
     this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast, this.match, this.g2048, this.sudoku];
     this.group = new GroupGames(this); // guruhdagi /game
+    this.tour = new Tournaments(this); // guruhdagi /tournament
     this.today = 0;
     this.imgV = 1;
     store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
@@ -916,8 +918,10 @@ export class Hub {
   loop() {
     try {
       this.processQueue();
-      for (const h of this.subs) h.loop();
-      this.group.tick();
+      // bitta o'yinning xatosi boshqalarini (va guruh/turnir taymerlarini) to'xtatib qo'ymasin
+      for (const h of this.subs) { try { h.loop(); } catch (e) { console.error('[loop]', h.constructor.name, e.message); } }
+      try { this.group.tick(); } catch (e) { console.error('[loop] group', e.message); }
+      try { this.tour.tick(); } catch (e) { console.error('[loop] tour', e.message); }
       const now = Date.now();
       for (const room of this.rooms.values()) {
         if (room.status !== 'playing') continue;

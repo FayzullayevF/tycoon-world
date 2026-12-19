@@ -171,7 +171,9 @@ const GROUP_WELCOME = `🎲 <b>Tycoon World</b> guruhga qo'shildi! · добав
 
 🇺🇿 /game yozing va 9 ta o'yindan birini tanlang. Hech kim qo'shilmasa — bot bilan o'ynaysiz.
 🇷🇺 Напишите /game и выберите одну из 9 игр. Если никто не присоединится — сыграете с ботом.
-🇬🇧 Type /game and pick one of 9 games. If nobody joins, you play with a bot.`;
+🇬🇧 Type /game and pick one of 9 games. If nobody joins, you play with a bot.
+
+🏆 /tournament — guruh turniri · турнир группы · group tournament (admin)`;
 
 const pickLang = (l) => (/^(kk|ky|tg)/.test(l || '') ? l.slice(0, 2) : /^(ru|uk|be)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : /^en/.test(l || '') ? 'en' : 'uz');
 // Qozoq, qirg'iz, tojik tillari uchun qisqa matnlar (qolganlari ruscha)
@@ -219,7 +221,7 @@ export class TelegramBot {
       const me = await this.api('getMe');
       this.username = me.username;
       this.botId = me.id;
-      await this.api('setMyCommands', { commands: [{ command: 'game', description: "🎲 Yangi o'yin · Новая игра · New game" }, { command: 'rules', description: '📖 Qoidalar · Правила · Rules' }], scope: { type: 'all_group_chats' } }).catch((e) => console.error('[bot] group cmds', e.message));
+      await this.api('setMyCommands', { commands: [{ command: 'game', description: "🎲 Yangi o'yin · Новая игра · New game" }, { command: 'tournament', description: '🏆 Turnir · Турнир · Tournament (admin)' }, { command: 'rules', description: '📖 Qoidalar · Правила · Rules' }], scope: { type: 'all_group_chats' } }).catch((e) => console.error('[bot] group cmds', e.message));
       console.log(`[bot] @${me.username} tayyor, webApp=${this.webAppUrl || '(yo\'q)'}`);
     } catch (e) {
       console.error('[bot] setup xato:', e.message);
@@ -284,6 +286,10 @@ export class TelegramBot {
     // Bot guruhga qo'shildi
     if (isGroup && m.new_chat_members?.some((x) => x.id === this.botId)) return this.groupWelcome(m.chat.id, m.from?.language_code);
 
+    if (cmd === 'tournament' || cmd === 'turnir') {
+      if (!isGroup) return this.api('sendMessage', { chat_id: m.chat.id, text: '🏆 /tournament — faqat guruhda · только в группе · groups only' });
+      return this.hub?.tour.menu(m);
+    }
     if (cmd === 'game' || cmd === 'play') {
       if (!isGroup) return this.sendWelcome(m, true);
       return this.hub?.group.menu(m);

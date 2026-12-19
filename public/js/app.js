@@ -194,6 +194,13 @@ function onMsg(m) {
       S.screen = go[0];
       send({ t: go[1], code: m.code });
       haptic('medium');
+      if (m.note) toast(m.note);
+      break;
+    }
+    case 'tourEnd': { // turnir yakuni: sovrin
+      const medal = ['', '🥇', '🥈', '🥉'][m.place] || '🏆';
+      toast(`${medal} ${m.place === 1 ? '🏆' : ''} +${m.diamonds} 💎`);
+      notify('success'); sfx('win');
       break;
     }
     case 'live': S.live = m; break;

@@ -98,6 +98,7 @@ export class GroupGames {
       if (op === 'gp') text = await this.pick(q, a, b, t);
       else if (op === 'gj') text = await this.join(q, a, t);
       else if (op === 'gs') text = this.startBtn(q, a, t);
+      else if (['tp', 'tj', 'tl', 'ts', 'tx'].includes(op) && this.hub.tour) text = await this.hub.tour.onCallback(q, op, a, b);
     } finally {
       await this.bot.api('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text } : {}) }).catch(() => {});
     }
@@ -215,7 +216,7 @@ export class GroupGames {
     if (!this.hub.clients.has(id) || s.done) return;
     const H = this.hubOf(s);
     if ((H.userRoom?.get(id)) === s.room.code && s.opened.has(id)) return;
-    this.hub.send(id, { t: 'gGo', game: s.g.key, code: s.room.code });
+    this.hub.send(id, { t: 'gGo', game: s.g.key, code: s.room.code, ...(s.tour ? { note: s.tour.note } : {}) });
   }
   // ilovaga (qayta) ulandi: guruhdan boshlangan o'yini bo'lsa — o'sha xonaga
   resume(id) {
@@ -257,6 +258,7 @@ export class GroupGames {
   finish(s, state) {
     s.done = true; s.state = state;
     this.live.delete(s);
+    if (s.tour) { this.hub.tour?.matchDone(s, state); return; } // turnir o'yini: natija turnirga, guruhga alohida xabar yo'q
     const res = state === 'over' && this.resultText(s);
     if (res) {
       const t = T[s.L];
