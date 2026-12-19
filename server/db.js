@@ -91,6 +91,19 @@ class MemoryStore {
     if (this.payments.some((p) => p.charge_id === chargeId)) return false;
     this.payments.push({ charge_id: chargeId, user_id: String(userId), plan, amount, at: Date.now() }); return true;
   }
+  // Admin → Stars: barcha to'lovlar (ism bilan) va jamlanma
+  async listPaymentsAll(limit = 40, offset = 0) {
+    return this.payments.slice().reverse().slice(offset, offset + limit).map((p) => { const u = this.users.get(p.user_id); return { ...p, name: u?.name || null, username: u?.username || null }; });
+  }
+  async starsSummary(t0) {
+    const now = Date.now(), sum = (since) => { const l = this.payments.filter((p) => p.at >= since); return { stars: l.reduce((x, p) => x + p.amount, 0), n: l.length, buyers: new Set(l.map((p) => p.user_id)).size }; };
+    const by = new Map();
+    for (const p of this.payments) { const x = by.get(p.user_id) || { user_id: p.user_id, stars: 0, n: 0, last: 0 }; x.stars += p.amount; x.n++; x.last = Math.max(x.last, p.at); by.set(p.user_id, x); }
+    const top = [...by.values()].sort((a, b) => b.stars - a.stars).slice(0, 10).map((x) => ({ ...x, name: this.users.get(x.user_id)?.name || null }));
+    const plans = {};
+    for (const p of this.payments) { const x = (plans[p.plan] ||= { plan: p.plan, stars: 0, n: 0 }); x.stars += p.amount; x.n++; }
+    return { today: sum(t0), d7: sum(now - 7 * 864e5), d30: sum(now - 30 * 864e5), all: sum(0), top, plans: Object.values(plans).sort((a, b) => b.stars - a.stars) };
+  }
   async listPayments(userId, limit = 30) {
     return this.payments.filter((p) => !userId || p.user_id === String(userId)).slice(-limit).reverse();
   }
@@ -297,6 +310,22 @@ class PgStore {
       'INSERT INTO payments (charge_id, user_id, plan, amount) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING',
       [chargeId, String(userId), plan, amount]);
     return rowCount > 0;
+  }
+  async listPaymentsAll(limit = 40, offset = 0) {
+    const { rows } = await this.q(`SELECT p.*, u.name, u.username FROM payments p LEFT JOIN users u ON u.id = p.user_id
+      ORDER BY p.created_at DESC LIMIT $1 OFFSET $2`, [limit, offset]);
+    return rows.map((r) => ({ ...r, at: new Date(r.created_at).getTime() }));
+  }
+  async starsSummary(t0) {
+    const per = async (since) => (await this.q(`SELECT COALESCE(SUM(amount),0)::int AS stars, COUNT(*)::int AS n, COUNT(DISTINCT user_id)::int AS buyers
+      FROM payments WHERE created_at >= to_timestamp($1 / 1000.0)`, [since])).rows[0];
+    const now = Date.now();
+    const [today, d7, d30, all] = await Promise.all([per(t0), per(now - 7 * 864e5), per(now - 30 * 864e5), per(0)]);
+    const { rows: top } = await this.q(`SELECT p.user_id, u.name, SUM(p.amount)::int AS stars, COUNT(*)::int AS n,
+      (EXTRACT(EPOCH FROM MAX(p.created_at)) * 1000)::bigint AS last
+      FROM payments p LEFT JOIN users u ON u.id = p.user_id GROUP BY p.user_id, u.name ORDER BY stars DESC LIMIT 10`);
+    const { rows: plans } = await this.q('SELECT plan, SUM(amount)::int AS stars, COUNT(*)::int AS n FROM payments GROUP BY plan ORDER BY stars DESC');
+    return { today, d7, d30, all, top: top.map((r) => ({ ...r, last: Number(r.last) })), plans };
   }
   async listPayments(userId, limit = 30) {
     const { rows } = userId

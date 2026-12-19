@@ -64,6 +64,14 @@ const PLANS = {
   m3: { stars: Number(process.env.VIP_PRICE_3M || 199), days: 90, subscription: false },
 };
 // plan nomidan narsani topish: VIP, to'plam, "gc<n>" (o'zi kiritgan olmos) yoki eski to'plam
+// Admin uchun: to'lov nomi (o'zbekcha)
+export function planTitle(plan) {
+  const p = planOf(plan, true);
+  if (!p) return plan;
+  if (p.days) return `👑 VIP · ${p.days} kun`;
+  const t = p.title ?? (p.diamonds ? gemTitle(p.diamonds) : null);
+  return (t && typeof t === 'object' ? t.uz : t) || plan;
+}
 function planOf(plan, forPay = false) {
   if (PLANS[plan]) return PLANS[plan];
   const pk = STAR_PACKS.find((p) => p.id === plan);

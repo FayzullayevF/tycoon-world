@@ -21,7 +21,7 @@ function scenesOf(u, vip) {
   return out;
 }
 import { SEA_SKINS, SEA_ITEMS } from './sea.js';
-import { publicPacks, setStarPrices, priceState } from './telegram.js';
+import { publicPacks, setStarPrices, priceState, planTitle } from './telegram.js';
 import { MAPS, BOARD, publicMaps } from './maps.js';
 import {
   tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
@@ -1124,6 +1124,14 @@ export class Hub {
         const ok = await this.payments?.sendText?.(target, text);
         this.send(target, { t: 'toast', text });
         return reply({ ok: !!ok });
+      }
+      case 'stars': {
+        const offset = Math.max(0, Number(msg.offset) || 0);
+        const t0 = Date.now() - ((Date.now() + 5 * 36e5) % 864e5);
+        const [list, sum] = await Promise.all([this.store.listPaymentsAll(40, offset), this.store.starsSummary(t0)]);
+        return reply({
+          stars: { list: list.map((p) => ({ ...p, title: planTitle(p.plan) })), sum: { ...sum, plans: sum.plans.map((x) => ({ ...x, title: planTitle(x.plan) })) }, offset },
+        });
       }
       case 'games': {
         return reply(await this.gamesData(msg));

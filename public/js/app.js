@@ -1659,6 +1659,7 @@ function onAdmin(m) {
   else if (m.op === 'user') { A.user = m.user; A.payments = m.payments || []; }
   else if (m.op === 'games' || m.op === 'endGame') A.games = m;
   else if (m.op === 'ads') A.ads = m.ads;
+  else if (m.op === 'stars') A.stars = m.stars;
   else if (m.op === 'prices' || m.op === 'setPrices') { A.prices = m.prices; A.packs = m.packs; if (m.saved) toast('✅ Narxlar saqlandi va darhol kuchga kirdi'); }
   else if (m.op === 'images') { A.imgStatus = { mapId: m.mapId, status: m.status }; if (m.imgV) S.imgV = m.imgV; A.imgBust = Date.now(); }
   else if (m.op === 'broadcast') A.bcResult = `Yuborilmoqda… (${m.total} ta)`;
@@ -1678,7 +1679,7 @@ const ago = (ts) => {
 
 function adminView() {
   const A = S.admin;
-  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['ads', 'Reklama'], ['price', '⭐ Narxlar'], ['img', 'Rasmlar'], ['bc', 'Xabar']];
+  const tabs = [['stats', 'Statistika'], ['users', 'Userlar'], ['games', "O'yinlar"], ['stars', '⭐ Stars'], ['ads', 'Reklama'], ['price', '⭐ Narxlar'], ['img', 'Rasmlar'], ['bc', 'Xabar']];
   let body = '';
   if (A.tab === 'stats') {
     const s = A.stats;
@@ -1775,6 +1776,23 @@ function adminView() {
         <div class="asec">Tugagan o'yinlar${filt ? ' · ' + GL[filt][1] : ''}</div>${histHtml}
         <div class="arow" style="margin-top:10px;justify-content:center">${G.offset > 0 ? '<button class="btn sm" data-act="admGPage" data-d="-30">← Yangiroq</button>' : ''}${G.history.length === 30 ? '<button class="btn sm" data-act="admGPage" data-d="30">Eskiroq →</button>' : ''}</div>
         <button class="btn" style="margin-top:12px" data-act="admGRefresh">Yangilash</button>`;
+    }
+  } else if (A.tab === 'stars') {
+    const X = A.stars;
+    if (!X) body = '<div class="spinner" style="margin:30px auto"></div>';
+    else {
+      const sm = X.sum;
+      const box = (l, v) => `<div class="gsum"><b>${fmt(v.stars)} ⭐</b><span>${l} · ${v.n} ta · ${v.buyers} kishi</span></div>`;
+      const dt = (ts) => { const d = new Date(ts); return `${d.toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}`; };
+      body = `<div class="ggrid" style="margin-bottom:10px">${box('Bugun', sm.today)}${box('7 kun', sm.d7)}${box('30 kun', sm.d30)}${box('Jami', sm.all)}</div>
+        <div class="asec">Oxirgi to'lovlar</div>
+        ${X.list.length ? X.list.map((p) => `<button class="arow2 gonl" data-act="admUser" data-id="${esc(p.user_id)}" style="margin-bottom:4px"><span class="grow" style="text-align:left"><b style="color:var(--text)">${esc(p.name || p.user_id)}</b>${p.username ? ` <span class="muted" style="font-size:11px">@${esc(p.username)}</span>` : ''}<br><span style="font-size:11.5px">${esc(p.title)}</span></span><span style="text-align:right"><b style="color:var(--gold);font-size:14px">${p.amount} ⭐</b><br><span style="font-size:10.5px">${dt(p.at)} · ${ago(p.at)}</span></span></button>`).join('') : '<div class="muted" style="font-size:12px">Hali to\'lov yo\'q</div>'}
+        <div class="arow" style="margin-top:8px;justify-content:center">${X.offset > 0 ? '<button class="btn sm" data-act="admStarsPage" data-d="-40">← Yangiroq</button>' : ''}${X.list.length === 40 ? '<button class="btn sm" data-act="admStarsPage" data-d="40">Eskiroq →</button>' : ''}</div>
+        <div class="asec">Eng ko'p to'laganlar</div>
+        ${sm.top.length ? sm.top.map((u, i) => `<button class="arow2 gonl" data-act="admUser" data-id="${esc(u.user_id)}" style="margin-bottom:4px"><span class="grow" style="text-align:left"><b style="color:var(--text)">${i + 1}. ${esc(u.name || u.user_id)}</b><br><span style="font-size:11px">${u.n} ta to'lov · oxirgisi ${ago(u.last)}</span></span><b style="color:var(--gold)">${fmt(u.stars)} ⭐</b></button>`).join('') : '<div class="muted" style="font-size:12px">—</div>'}
+        <div class="asec">Nima ko'p sotilgan</div>
+        ${sm.plans.length ? sm.plans.map((x) => `<div class="arow2"><span class="grow">${esc(x.title)}</span><span>${x.n} ta</span><b style="color:var(--gold);min-width:70px;text-align:right">${fmt(x.stars)} ⭐</b></div>`).join('') : '<div class="muted" style="font-size:12px">—</div>'}
+        <button class="btn" style="margin-top:12px" data-act="admStarsPage" data-d="0">Yangilash</button>`;
     }
   } else if (A.tab === 'img') {
     const mid = A.imgMap || 'uz';
@@ -2178,6 +2196,7 @@ $app.addEventListener('click', (ev) => {
       if (d.tab === 'stats') adm('stats');
       if (d.tab === 'users') { A.user = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); }
       if (d.tab === 'games') { A.gOff = 0; admGames(); }
+      if (d.tab === 'stars') adm('stars', { offset: 0 });
       if (d.tab === 'ads') adm('ads');
       if (d.tab === 'price') adm('prices');
       if (d.tab === 'img') { A.imgStatus = null; adm('images', { mapId: A.imgMap || 'uz' }); }
@@ -2223,6 +2242,7 @@ $app.addEventListener('click', (ev) => {
     case 'admGFilter': { const A = S.admin; A.gFilter = d.gf || ''; A.gOff = 0; admGames(); return render(); }
     case 'admGPage': { const A = S.admin; A.gOff = Math.max(0, (A.gOff || 0) + Number(d.d)); admGames(); return; }
     case 'admGRefresh': admGames(); return;
+    case 'admStarsPage': { const A = S.admin; const off = Number(d.d) === 0 ? (A.stars?.offset || 0) : Math.max(0, (A.stars?.offset || 0) + Number(d.d)); adm('stars', { offset: off }); return; }
     case 'admBc': {
       const text = (document.getElementById('admBc')?.value || '').trim();
       if (!text) return;
@@ -2297,6 +2317,19 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
       tg.ready(); tg.expand();
       tg.setHeaderColor?.('#0E1324'); tg.setBackgroundColor?.('#0E1324');
       tg.disableVerticalSwipes?.();
+      // Telefonda ilova butun ekranga ochiladi; tepada Telegram tugmalari va soat, pastda iPhone chizig'i uchun joy qoldiriladi
+      const mobile = ['ios', 'android'].includes(tg.platform);
+      const applySafe = () => {
+        const sa = tg.safeAreaInset || {}, ca = tg.contentSafeAreaInset || {};
+        const top = (sa.top || 0) + (ca.top || 0);
+        const bot = Math.max(sa.bottom || 0, ca.bottom || 0, tg.platform === 'ios' ? 18 : 0);
+        const r = document.documentElement.style;
+        r.setProperty('--safe-t', `${top}px`);
+        r.setProperty('--safe-b', `max(env(safe-area-inset-bottom, 0px), ${bot}px)`);
+      };
+      applySafe();
+      for (const ev of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged']) tg.onEvent?.(ev, applySafe);
+      if (mobile && tg.isVersionAtLeast?.('8.0') && !tg.isFullscreen) { try { tg.requestFullscreen(); } catch { /* */ } }
       tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget() || Bl.backTarget() || Mt.backTarget(); if (b) return b(); S.screen = 'games'; S.sheet = null; render(); });
     } catch { /* */ }
   }

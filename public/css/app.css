@@ -2,6 +2,7 @@
   --bg:#0E1324;--bg2:#0B0F1E;--card:#1A2138;--card2:#141A30;--line:#2A3352;--text:#F2F4FA;--muted:#9AA3BD;
   --gold:#F5B942;--gold-ink:#1A1305;--green:#2BC48A;--blue:#2AABEE;--red:#E5484D;--vip:#241B3A;--vip-line:#6B55A8;
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: 0px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;overscroll-behavior:none}
@@ -873,7 +874,7 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .ain.pin{width:100px;text-align:right;font-weight:800}
 
 /* ================= v12: Durak premium 3D stol ================= */
-.dkscreen{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:4px;overflow:hidden}
+.dkscreen{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(4px + var(--safe-b));overflow:hidden}
 .glass{background:rgba(0,0,0,.28)!important;border:1px solid rgba(255,255,255,.14)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff}
 .dktop{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
 .dkchips{flex:1;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
@@ -994,7 +995,7 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 /* ===================== v15: Portla! va Karvon ===================== */
 .pk-boom{--felt1:#6A2E9A;--felt2:#1C0B30}
 .pk-caravan{--felt1:#D9A55A;--felt2:#6B3D14}
-.pkscreen{position:relative;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:4px;background:radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2) 78%)}
+.pkscreen{position:relative;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(4px + var(--safe-b));background:radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2) 78%)}
 .pkscreen.scene-slate{--felt1:#3A4556;--felt2:#141A22}
 .pkscreen.scene-aurora{--felt2:#071B24}
 .pkscreen.scene-sunset{--felt2:#3B1E2E}
@@ -1305,3 +1306,15 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .gpl.bot{color:var(--muted)}
 .ghist{border-bottom:1px solid var(--line);padding:8px 0}
 .gonl{width:100%;color:var(--muted);align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+
+/* v21: butun ekran rejimi — tepada Telegram tugmalari, pastda iPhone chizig'i uchun joy */
+.screen{padding-top:var(--safe-t)}
+.blscreen,.mtscreen{padding-bottom:calc(6px + var(--safe-b))}
+.toast{top:calc(14px + var(--safe-t))}
+.conn{top:var(--safe-t)}
+.sea-rules-ov,.langov{padding-top:var(--safe-t)}
+/* Animal Match: taxta balandligi ham ekranga sig'adi */
+.mtboard{--u:min(calc(min(94vw,calc(var(--cols) * 52px)) / (var(--cols) + 2)),calc((100dvh - var(--safe-t) - var(--safe-b) - 230px) / (var(--rows) * 1.12 + 2)))}
+/* Animal Match: tanlangan rasm har qanday skin'da aniq ko'rinadi */
+.mtboard .mtt.sel{background:linear-gradient(180deg,#C9FFD5,#4ADE80)!important;box-shadow:0 0 0 3px #fff,0 0 0 6px #16A34A,0 0 22px 6px rgba(34,197,94,.9)!important;transform:translateY(-4px) scale(1.1);z-index:5;animation:mtsel .55s ease-in-out infinite alternate}
+@keyframes mtsel{from{transform:translateY(-3px) scale(1.07)}to{transform:translateY(-5px) scale(1.13)}}
