@@ -316,7 +316,7 @@ function onGame(state, events) {
   // tanlangan karta qo'lda qolmagan bo'lsa — bekor
   if (s.sel && !state.hand.some((c) => c.s === s.sel.s && c.r === s.sel.r)) s.sel = null;
   const me = state.me;
-  const nm = (i) => (i === me ? T('you') : C.esc(state.players[i]?.name || '?'));
+  const nm = (i) => (i === me && !state.spectator ? T('you') : C.esc(state.players[i]?.name || '?'));
   for (const e of events) {
     if (e.k === 'throw') C.sfx(e.p === me ? 'card' : 'step');
     else if (e.k === 'beat') C.sfx('bid');
@@ -551,7 +551,7 @@ function gameView() {
       <div class="dkacts">${btns.join('')}</div>
       ${react}
     </div>
-    <div class="myrow">${avatarRing({ ...P, name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip }, g, me, 34)}<b>${T('you')}</b>${me === g.attacker ? `<span class="role att">⚔️ ${T('attacker')}</span>` : amDef ? `<span class="role def">🛡 ${T('defender')}</span>` : ''}<span class="grow"></span><span class="muted" style="font-size:12px">${g.hand.length} 🂠</span></div>
+    <div class="myrow">${avatarRing(g.spectator ? P : { ...P, name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip }, g, me, 34)}<b>${g.spectator ? C.esc(P.name) : T('you')}</b>${me === g.attacker ? `<span class="role att">⚔️ ${T('attacker')}</span>` : amDef ? `<span class="role def">🛡 ${T('defender')}</span>` : ''}<span class="grow"></span><span class="muted" style="font-size:12px">${g.spectator ? P.cards : g.hand.length} 🂠</span></div>
     <div class="hand" style="--n:${g.hand.length}">${hand}</div>
     <div class="dkbar">
       <div class="dkreacts">${['👍', '😂', '😮', '😡', '🔥', '🃏'].map((e) => `<button data-dk="react" data-e="${e}">${e}</button>`).join('')}${C.chatBtnHtml()}</div>
@@ -580,7 +580,7 @@ function resultView() {
       <div><b style="color:var(--gold)">+${r?.diamonds ?? 0} 💎</b><span>${T('reward')}</span></div>
       <div><b>${r?.rating ? (r.rating > 0 ? '+' : '') + r.rating : '—'}</b><span>${T('ratingD')}</span></div>
       <div><b>${r?.coins ? (r.coins > 0 ? '+' : '') + r.coins + ' 🪙' : g.players[me].place || '—'}</b><span>${r?.coins ? T('stakeRes') : T('places')}</span></div></div></div>
-    <div class="pad col" style="gap:8px;margin-top:12px">${order.map((p) => `<div class="seat ${p.i === me ? 'meseat' : ''}"><b style="width:22px;text-align:center">${p.i === g.durak ? '🃏' : p.place || '—'}</b><div class="grow"><b>${C.esc(p.i === me ? T('you') : p.name)}</b>${p.isBot ? ' 🤖' : ''}</div>${p.i === g.durak ? `<span class="badge-vip" style="background:#E5484D;color:#fff">${T('durakTag')}</span>` : ''}</div>`).join('')}</div>
+    <div class="pad col" style="gap:8px;margin-top:12px">${order.map((p) => `<div class="seat ${p.i === me ? 'meseat' : ''}"><b style="width:22px;text-align:center">${p.i === g.durak ? '🃏' : p.place || '—'}</b><div class="grow"><b>${C.esc(p.i === me && !g.spectator ? T('you') : p.name)}</b>${p.isBot ? ' 🤖' : ''}</div>${p.i === g.durak ? `<span class="badge-vip" style="background:#E5484D;color:#fff">${T('durakTag')}</span>` : ''}</div>`).join('')}</div>
     <div style="flex:1;min-height:12px"></div>
     <div class="pad col" style="gap:10px;padding-bottom:16px">
       ${againTxt ? `<div class="pnote" style="text-align:center">${againTxt}</div>` : ''}

@@ -427,7 +427,7 @@ function headerHtml(g, title) {
   const tag = op.isBot ? '' : op.auto ? ` · ${T('auto')}` : !op.connected ? ` · ${T('offline')}` : '';
   return `<div class="top-bar" style="padding-top:10px">
     <button class="icon-btn" data-sea="menu" aria-label="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-    <div class="grow" style="min-width:0"><div class="svs">${C.esc(C.S.me.name)} <span class="muted">vs</span> ${op.vip ? '👑' : ''}${pname(g, o)}<span class="muted" style="font-size:11px">${tag}</span></div><div class="muted" style="font-size:12px">${title}</div></div>
+    <div class="grow" style="min-width:0"><div class="svs">${C.esc(g.spectator ? g.players[g.me]?.name || '' : C.S.me.name)} <span class="muted">vs</span> ${op.vip ? '👑' : ''}${pname(g, o)}<span class="muted" style="font-size:11px">${tag}</span></div><div class="muted" style="font-size:12px">${title}</div></div>
     <div class="pill" style="font-size:13px;padding:6px 10px">⏱ <span id="seaT">--</span></div>
   </div>
   <div class="pad"><div class="tbar"><i id="seaBar"></i></div></div>`;

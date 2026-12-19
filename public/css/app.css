@@ -1483,3 +1483,11 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .cvslot.live{cursor:pointer;animation:pkglow 1.2s infinite}
 .cvdie.mid{width:42px;height:42px;padding:6px;border-radius:11px}.cvdie.mid i{margin:1px}
 @media (prefers-reduced-motion:reduce){.cvpuff{animation-duration:.4s}.camel.tok.mv{animation:none}}
+
+/* v23: turnir — tomosha rejimi */
+.spectbar{position:fixed;left:8px;right:8px;top:calc(8px + var(--safe-t));z-index:120;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(10,14,30,.88);backdrop-filter:blur(8px);border:1px solid rgba(255,214,107,.5);color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.spectbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spectbar b{color:#FFD66B;font-size:13px}
+.spectbar button{background:rgba(255,255,255,.14);border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:#fff}
+.spectblock{position:fixed;inset:0;z-index:110;background:transparent}
+.watchpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + var(--safe-t));z-index:100;padding:3px 10px;border-radius:99px;background:rgba(10,14,30,.75);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:800;pointer-events:none}

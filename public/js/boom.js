@@ -157,7 +157,7 @@ const game = makeGame({
     const { C, T, st } = api;
     const s = st();
     const me = g.me;
-    const nm = (i) => (i === me ? T('you') : C.esc(g.players[i]?.name || '?'));
+    const nm = (i) => (i === me && !g.spectator ? T('you') : C.esc(g.players[i]?.name || '?'));
     for (const e of events) {
       if (e.k === 'play') {
         C.sfx(e.p === me ? 'card' : 'step');
@@ -232,7 +232,7 @@ const game = makeGame({
         <div class="dkacts">${btns.join('')}</div>
         ${fx}
       </div>
-      <div class="myrow"><div class="avring ${myTurn ? 'on' : ''}">${C.avatar({ name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip }, 34)}</div><b>${T('you')}</b>${g.turns > 1 && myTurn ? `<span class="role att">${T('turnsX', { n: g.turns })}</span>` : ''}${P.out ? `<span class="role out">💥</span>` : ''}<span class="grow"></span><span class="muted" style="font-size:12px">${selCard ? C.esc(T('d.' + selCard.k)) : myTurn ? T('selectCard') : ''}</span></div>
+      <div class="myrow"><div class="avring ${myTurn ? 'on' : ''}">${C.avatar(g.spectator ? P : { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip }, 34)}</div><b>${g.spectator ? C.esc(P.name) : T('you')}</b>${g.turns > 1 && myTurn ? `<span class="role att">${T('turnsX', { n: g.turns })}</span>` : ''}${P.out ? `<span class="role out">💥</span>` : ''}<span class="grow"></span><span class="muted" style="font-size:12px">${selCard ? C.esc(T('d.' + selCard.k)) : myTurn ? T('selectCard') : ''}</span></div>
       <div class="hand bmhand" style="--n:${g.hand.length}">${hand}</div>
       <div class="dkbarline"><i id="bmBar"></i></div>
       ${defuse}`;

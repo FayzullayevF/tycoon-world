@@ -96,10 +96,11 @@ export class TableHub {
       players: r.players.map((p) => ({ id: p.id, name: p.name, vip: p.vip, isBot: p.isBot, rating: p.rating, photo_url: p.photo_url, skin: p.skin })) };
   }
   humansIn(r) { return r.players.filter((p) => !p.isBot && this.userRoom.get(p.id) === r.code); }
-  sendRoom(r) { const pub = this.roomPublic(r); for (const p of this.humansIn(r)) this.send(p.id, { t: this.m('Room'), room: pub }); }
+  sendRoom(r) { const pub = this.roomPublic(r); for (const p of this.humansIn(r)) this.send(p.id, { t: this.m('Room'), room: pub }); this.hub.watch.room(r, { t: this.m('Room'), room: pub }); }
   sendGame(r, events = []) {
     const g = r.game;
     g.players.forEach((p, i) => { if (!p.isBot && this.userRoom.get(p.id) === r.code) this.send(p.id, { t: this.m('Game'), state: g.view(i), events: g.eventsFor(i, events) }); });
+    this.hub.watch.game(this, r, events);
   }
 
   async handle(id, msg) {
@@ -214,6 +215,7 @@ export class TableHub {
       if (r.game) this.sendGame(r);
       return;
     }
+    if (r.group?.tour) return this.hub.watch.add(this, r, id); // turnir o'yini: qatnashmaganlar tomosha qiladi
     if (r.status !== 'lobby') return this.err(id, 'room_started');
     if (r.players.length >= r.max) return this.err(id, 'room_full');
     if (!this.canPay(u, r.set.stake)) return this.err(id, 'dk_coins');

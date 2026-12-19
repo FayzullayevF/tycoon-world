@@ -62,12 +62,14 @@ export class SeaHub {
   sendRoom(r) {
     const pub = this.roomPublic(r);
     for (const p of r.players) if (!p.isBot && this.userRoom.get(p.id) === r.code) this.send(p.id, { t: 'seaRoom', room: pub });
+    this.hub.watch.room(r, { t: 'seaRoom', room: pub });
   }
   sendGame(r, events = []) {
     const g = r.game;
     g.players.forEach((p, i) => {
       if (!p.isBot && this.userRoom.get(p.id) === r.code) this.send(p.id, { t: 'seaGame', state: g.view(i), events: events.map((e) => this.filterEvent(e, i)) });
     });
+    this.hub.watch.game(this, r, events);
   }
   // Raqib radari nimani topganini ko'rsatmaymiz
   filterEvent(e, i) { return e.k === 'radar' && e.p !== i ? { k: 'radar', p: e.p, x: e.x, y: e.y, n: e.n } : e; }
@@ -168,6 +170,7 @@ export class SeaHub {
       if (r.game) this.sendGame(r);
       return;
     }
+    if (r.group?.tour) return this.hub.watch.add(this, r, id); // turnir o'yini: qatnashmaganlar tomosha qiladi
     if (r.status !== 'lobby') return this.err(id, 'room_started');
     if (r.players.length >= 2) return this.err(id, 'room_full');
     this.enter(id);

@@ -16,7 +16,15 @@ export const MAX_GROUPS = 32;
 const REG_MS = Number(process.env.TOUR_REG_MS || 60 * 60_000);     // yozilish ko'pi bilan 1 soat ochiq turadi
 const NEXT_MS = Number(process.env.TOUR_NEXT_MS || 8_000);         // bosqichlar orasidagi tanaffus
 const MAX_REPLAYS = 2;
-export const PRIZES = { 1: 300, 2: 150, 3: 75 }; // olmos: chempion, finalchi, yarim finalchilar
+// Sovrin (olmos) qatnashchilar soniga qarab: chempion 100 + 10×N (ko'pi bilan 500), finalchi — yarmi, yarim finalchilar — choragi.
+// 8 kishi → 180/90/50, 16 → 260/130/70, 32 → 420/210/110, 40+ → 500/250/130
+export function prizesFor(n) {
+  const r10 = (x) => Math.max(10, Math.round(x / 10) * 10);
+  const champ = Math.min(500, 100 + 10 * n);
+  return { 1: champ, 2: r10(champ / 2), 3: r10(champ / 4) };
+}
+const NOSHOW_MS = Number(process.env.TOUR_NOSHOW_MS || 60_000); // o'yin boshlangach 1 daqiqada kirmagan — mag'lub
+export const OUT_AFTER = 3;                                       // ketma-ket 3 ta yurishni o'tkazib yuborgan — mag'lub
 const TOUR_GAMES = ['tycoon', 'durak', 'caravan', 'boom', 'sea'];
 const gameOf = (k) => GROUP_GAMES.find((g) => g.key === k);
 const GROUP_NAMES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['AA', 'AB', 'AC', 'AD', 'AE', 'AF']);
@@ -79,6 +87,7 @@ const TX = {
     reserve: 'Zaxirada', bye: "bo'sh o'tish", draw: 'durang — qayta o\'yin', coin: "qur'a", champion: 'Turnir chempioni', prizes: 'Sovrinlar', noChamp: "G'olib aniqlanmadi",
     cancelled: 'Turnir bekor qilindi', expiredReg: "Yetarli odam yig'ilmadi, turnir bekor qilindi", next: 'Keyingi bosqich tez orada boshlanadi', hint: "Kirish uchun tugmani bosing — ilova ochiq bo'lsa, o'zi o'yinga olib kiradi",
     note: (r) => `🏆 Turnir · ${r}`, vs: 'vs',
+    out: { afk: "3 ta yurishni o'tkazib yubordi", left: "o'yindan chiqdi", noshow: "o'yinga kirmadi" }, autoLoss: "avtomatik mag'lubiyat", ended: "o'yin tugadi", begun: "▶️ O'yinlar boshlandi!", watch: "Qatnashmaganlar tugmani bosib tomosha qilishi mumkin", place: "o'rin",
   },
   ru: {
     title: 'Турнир', onlyAdmin: 'Турнир могут начать только админы группы', onlyGroup: 'Турнир проводится только в группе', choose: '🏆 <b>Выберите игру для турнира:</b>',
@@ -92,6 +101,7 @@ const TX = {
     reserve: 'В запасе', bye: 'проход без игры', draw: 'ничья — переигровка', coin: 'жребий', champion: 'Чемпион турнира', prizes: 'Призы', noChamp: 'Победитель не определён',
     cancelled: 'Турнир отменён', expiredReg: 'Не набралось участников, турнир отменён', next: 'Следующий этап скоро начнётся', hint: 'Нажмите кнопку — если приложение открыто, оно само переведёт в игру',
     note: (r) => `🏆 Турнир · ${r}`, vs: 'vs',
+    out: { afk: 'пропустил 3 хода', left: 'вышел из игры', noshow: 'не зашёл в игру' }, autoLoss: 'автоматическое поражение', ended: 'игра окончена', begun: '▶️ Игры начались!', watch: 'Остальные могут нажать кнопку и смотреть', place: 'место',
   },
   en: {
     title: 'Tournament', onlyAdmin: 'Only group admins can start a tournament', onlyGroup: 'Tournaments run in groups only', choose: '🏆 <b>Choose the tournament game:</b>',
@@ -105,6 +115,7 @@ const TX = {
     reserve: 'Reserve', bye: 'bye', draw: 'draw — replay', coin: 'coin toss', champion: 'Tournament champion', prizes: 'Prizes', noChamp: 'No winner was decided',
     cancelled: 'The tournament was cancelled', expiredReg: 'Not enough players joined, the tournament was cancelled', next: 'The next stage starts shortly', hint: 'Tap the button — if the app is open, it takes you into the game by itself',
     note: (r) => `🏆 Tournament · ${r}`, vs: 'vs',
+    out: { afk: 'missed 3 turns', left: 'left the game', noshow: 'did not join the game' }, autoLoss: 'automatic loss', ended: 'game over', begun: '▶️ The games have started!', watch: 'Everyone else can tap a button to watch', place: 'place',
   },
 };
 const langOf = (l) => (/^(ru|uk|be|kk|ky|tg)/.test(l || '') ? 'ru' : /^en/.test(l || '') ? 'en' : 'uz');
@@ -320,21 +331,77 @@ export class Tournaments {
       // qur'a
       const pick = (slot.players || [slot.a, slot.b])[Math.floor(Math.random() * 2)];
       slot.note = `🎲 ${TX[T.L].coin}`;
-      return this.settle(T, slot, pick.id);
+      return this.settle(T, slot, pick.id, [], s);
     }
     // ilovani ochgan va taslim bo'lmagan eng yaxshi o'yinchi
     const resigned = new Set((s.room?.game?.players || []).filter((p) => p.resigned).map((p) => p.id));
     const allowed = new Set((slot.players || [slot.a, slot.b]).filter(Boolean).map((p) => p.id));
-    const win = (Array.isArray(rank) ? rank : []).find((id) => allowed.has(id) && s.opened.has(id) && !resigned.has(id)) || null;
-    this.settle(T, slot, win);
+    const out = s.tour.out || (s.tour.out = new Map());
+    for (const id of resigned) if (!out.has(id)) out.set(id, 'left');
+    const win = (Array.isArray(rank) ? rank : []).find((id) => allowed.has(id) && s.opened.has(id) && !resigned.has(id) && !out.has(id)) || null;
+    this.settle(T, slot, win, Array.isArray(rank) ? rank : [], s);
   }
-  settle(T, slot, winId) {
+  settle(T, slot, winId, order = [], s = slot.s) {
     if (slot.winner !== undefined) return;
     const list = slot.players || [slot.a, slot.b].filter(Boolean);
     slot.winner = list.find((p) => p.id === winId) || null;
     slot.s = null;
+    if (s) this.postResult(T, slot, s, order);
     this.refreshStage(T);
     this.advance(T);
+  }
+  // har o'yin natijasi guruhga: g'olib ✅, qolganlar ✖️ (sababi bilan)
+  postResult(T, slot, s, order) {
+    const t = TX[T.L];
+    const list = slot.players || [slot.a, slot.b].filter(Boolean);
+    const out = s.tour.out || new Map();
+    const pos = (id) => { const i = order.indexOf(id); return i < 0 ? 99 : i; };
+    const rest = list.filter((p) => !slot.winner || p.id !== slot.winner.id).sort((a, b) => (out.has(a.id) ? 1 : 0) - (out.has(b.id) ? 1 : 0) || pos(a.id) - pos(b.id));
+    const lines = [`🏁 <b>${esc(slot.label || '')}</b> — ${t.ended}${slot.note ? ' · ' + slot.note : ''}`, ''];
+    if (slot.winner) lines.push(`✅ ${mention(slot.winner)}`);
+    for (const p of rest) lines.push(`✖️ ${mention(p)}${out.has(p.id) ? ` — ${t.out[out.get(p.id)]}` : ''}`);
+    if (!slot.winner) lines.push('', `— ${t.noWinner}`);
+    this.say(T, lines.join('\n'));
+  }
+
+  // hub.loop → tick: turnir o'yinlarida 3 ta yurish o'tkazib yuborish / chiqib ketish / kirmaslik — darhol mag'lubiyat
+  watchMatch(T, slot) {
+    const s = slot.s, r = s?.room, g = r?.game;
+    if (!g || r.status !== 'playing') return;
+    const now = Date.now();
+    if (!s.tour.out) { s.tour.out = new Map(); s.tour.begunAt = now; g.autoAfter = OUT_AFTER; }
+    const t = TX[T.L];
+    for (const p of g.players) {
+      if (p.isBot || s.tour.out.has(p.id)) continue;
+      let why = null;
+      if (p.tourOut || p.resigned) why = 'left';
+      else if ((p.timeouts || 0) >= OUT_AFTER) why = 'afk';
+      else if (!s.opened.has(p.id) && now - s.tour.begunAt > NOSHOW_MS) why = 'noshow';
+      if (!why) continue;
+      s.tour.out.set(p.id, why);
+      if (why !== 'left') p.auto = true;
+      this.say(T, `✖️ ${mention(p)} — ${t.out[why]}: <b>${t.autoLoss}</b> · ${esc(slot.label || '')}`);
+    }
+    const list = slot.players || [slot.a, slot.b];
+    const alive = list.filter((p) => !s.tour.out.has(p.id));
+    if (s.tour.out.size && alive.length <= 1) {
+      // qolgan yagona o'yinchi g'olib; o'yin xonasi yopiladi
+      const order = [...alive.map((p) => p.id), ...[...s.tour.out.keys()]];
+      s.tour.dead = true;
+      this.settle(T, slot, alive[0] && s.opened.has(alive[0].id) ? alive[0].id : null, order, s);
+      this.endRoom(s);
+    }
+  }
+  endRoom(s) {
+    const r = s.room, g = r.game, H = this.group.hubOf(s);
+    try {
+      for (const [id] of s.tour.out) {
+        const pi = g.players.findIndex((p) => p.id === id);
+        if (pi < 0 || g.phase === 'over') continue;
+        if (s.g.key === 'tycoon') { if (!g.players[pi].bankrupt) g.actIdx(pi, 'resign'); } else g.resign?.(pi);
+      }
+      H.afterChange(r);
+    } catch (e) { console.error('[tour] endRoom', e.message); }
   }
 
   advance(T) {
@@ -378,6 +445,7 @@ export class Tournaments {
     const runner = champ ? [finalMatch.a, finalMatch.b].find((p) => p && p.id !== champ.id) : null;
     const semis = [];
     if (T.rounds.length >= 2) for (const m of T.rounds[T.rounds.length - 2]) { const l = [m.a, m.b].find((p) => p && m.winner && p.id !== m.winner.id); if (l) semis.push(l); }
+    const PRIZES = prizesFor(T.plan?.used || T.players.length);
     const pay = async (p, n) => { if (p && n) await this.hub.addDiamonds(p.id, n).catch(() => {}); if (p) this.hub.sendMe?.(p.id); };
     await pay(champ, PRIZES[1]); await pay(runner, PRIZES[2]);
     for (const p of semis) await pay(p, PRIZES[3]);
@@ -407,17 +475,17 @@ export class Tournaments {
       lines = [head, `<b>${round[0].label}</b>`, ''];
       round.forEach((m, i) => {
         lines.push(`${i + 1}. ${mention(m.a)} ${t.vs} ${mention(m.b)}\n    ${res(m)}`);
-        if (m.s && m.winner === undefined) kb.push({ text: `🎮 ${i + 1}. ${m.a.name.slice(0, 10)} – ${m.b.name.slice(0, 10)}`, url: url(m.s) });
+        if (m.s && m.winner === undefined) kb.push({ text: `🎮👁 ${i + 1}. ${m.a.name.slice(0, 10)} – ${m.b.name.slice(0, 10)}`, url: url(m.s) });
       });
     } else {
       lines = [head, `${t.started} <b>${t.groupStage}</b>: ${T.plan.groups} × ${T.plan.size}`, ''];
       for (const gr of T.groups) {
         lines.push(`<b>${gr.name}</b>: ${gr.players.map(mention).join(', ')}\n    ${res(gr)}`);
-        if (gr.s && gr.winner === undefined) kb.push({ text: `🎮 ${gr.name}`, url: url(gr.s) });
+        if (gr.s && gr.winner === undefined) kb.push({ text: `🎮👁 ${gr.name} ${t.group}`, url: url(gr.s) });
       }
       if (T.extras.length) lines.push('', `🪑 ${t.reserve}: ${T.extras.map(mention).join(', ')}`);
     }
-    lines.push('', kb.length ? `👇 ${t.hint}` : `⏭ ${t.next}`);
+    lines.push('', kb.length ? `${t.begun}\n👇 ${t.hint}\n👁 ${t.watch}` : `⏭ ${t.next}`);
     // tugmalar: 2 tadan qatorda
     const rows = [];
     for (let i = 0; i < kb.length; i += 2) rows.push(kb.slice(i, i + 2));
@@ -454,6 +522,7 @@ export class Tournaments {
   // hub.loop chaqiradi
   tick(now = Date.now()) {
     for (const T of this.tours.values()) {
+      if (T.state === 'groups' || T.state === 'ko') for (const slot of (T.rounds.length ? T.rounds.at(-1) : T.groups)) if (slot.s && slot.winner === undefined) this.watchMatch(T, slot);
       if (T.state === 'reg' && now >= T.regUntil) {
         if (planGroups(T.players.length, T.g.max)) this.start(T); else this.cancel(T, TX[T.L].expiredReg);
       } else if (T.state === 'reg' && now - (T.lastTick || 0) > 60_000) { T.lastTick = now; this.edit(T, T.msgId, this.regView(T)); }

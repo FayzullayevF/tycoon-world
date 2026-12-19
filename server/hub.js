@@ -8,6 +8,7 @@ import { SudokuHub, sdProfile, SD_SKINS, SD_BOOSTS } from './sudokuhub.js';
 import { BlastHub, blastProfile, BL_SKINS, BL_BOOSTS } from './blasthub.js';
 import { GroupGames } from './group.js';
 import { Tournaments } from './tournament.js';
+import { Watchers } from './watch.js';
 import { makeBoomHub, makeCaravanHub, boomProfile, caravanProfile, PARTY_CATALOG } from './party.js';
 
 // Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
@@ -75,6 +76,7 @@ export class Hub {
     this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast, this.match, this.g2048, this.sudoku];
     this.group = new GroupGames(this); // guruhdagi /game
     this.tour = new Tournaments(this); // guruhdagi /tournament
+    this.watch = new Watchers(this); // turnir o'yinlarini tomosha qilish
     this.today = 0;
     this.imgV = 1;
     store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
@@ -199,6 +201,7 @@ export class Hub {
     this.store.update(ws.userId, { last_seen: Date.now() }).catch(() => {});
     this.queue = this.queue.filter((q) => q.id !== ws.userId);
     for (const h of this.subs) h.onDisconnect(ws.userId);
+    this.watch.onDisconnect(ws.userId);
     const room = this.rooms.get(this.userRoom.get(ws.userId));
     if (!room) return;
     if (room.status === 'playing') {
@@ -299,6 +302,7 @@ export class Hub {
         if (c) c.where = { s: String(msg.s || '').slice(0, 20), at: Date.now() };
         return;
       }
+      case 'unwatch': return this.watch.remove(id);
       case 'gameDetail': {
         const g = await this.store.getGame(msg.id);
         if (!g || (!g.players.some((p) => p.id === id) && !this.isAdmin(u))) return this.err(id, 'not_found');
@@ -526,6 +530,7 @@ export class Hub {
       this.sendChatHistory(room, id);
       return this.sendRoom(room);
     }
+    if (room.group?.tour) return this.watch.add(this, room, id); // turnir o'yini: tomoshabin
     if (room.status !== 'lobby') return this.err(id, 'room_started');
     if (room.players.length >= room.max) return this.err(id, 'room_full');
     this.leaveRoom(id);
@@ -733,6 +738,7 @@ export class Hub {
   // ---------- xona chati ----------
   // bir vaqtda faqat bitta o'yin: boshqa barcha o'yinlardan (va Tycoon xonasidan) chiqarish
   exitGames(id, except = null) {
+    this.watch?.remove(id);
     for (const h of this.subs) if (h !== except) h.exit(id);
     if (except && this.userRoom.has(id)) { this.leaveRoom(id); this.send(id, { t: 'room', room: null }); }
   }
@@ -837,6 +843,7 @@ export class Hub {
     const state = room.game.toPublic();
     const ids = room.game.players.filter((p) => !p.isBot).map((p) => p.id);
     for (const id of ids) if (this.userRoom.get(id) === room.code) this.send(id, { t: 'game', state, events });
+    for (const id of this.watch.ids(room.code)) this.send(id, { t: 'game', state, events });
   }
 
   async finishRoom(room) {
@@ -913,6 +920,8 @@ export class Hub {
       this.send(id, { t: 'room', room: pub });
       if (room.game) this.send(id, { t: 'game', state: room.game.toPublic(), events: [] });
     }
+    this.watch.room(room, { t: 'room', room: pub });
+    this.watch.game(this, room, []);
   }
 
   loop() {

@@ -103,10 +103,11 @@ export class DurakHub {
       players: r.players.map((p) => ({ id: p.id, name: p.name, vip: p.vip, isBot: p.isBot, rating: p.rating, photo_url: p.photo_url })) };
   }
   humansIn(r) { return r.players.filter((p) => !p.isBot && this.userRoom.get(p.id) === r.code); }
-  sendRoom(r) { const pub = this.roomPublic(r); for (const p of this.humansIn(r)) this.send(p.id, { t: 'dkRoom', room: pub }); }
+  sendRoom(r) { const pub = this.roomPublic(r); for (const p of this.humansIn(r)) this.send(p.id, { t: 'dkRoom', room: pub }); this.hub.watch.room(r, { t: 'dkRoom', room: pub }); }
   sendGame(r, events = []) {
     const g = r.game;
     g.players.forEach((p, i) => { if (!p.isBot && this.userRoom.get(p.id) === r.code) this.send(p.id, { t: 'dkGame', state: g.view(i), events }); });
+    this.hub.watch.game(this, r, events);
   }
 
   async handle(id, msg) {
@@ -224,6 +225,7 @@ export class DurakHub {
       if (r.game) this.sendGame(r);
       return;
     }
+    if (r.group?.tour) return this.hub.watch.add(this, r, id); // turnir o'yini: qatnashmaganlar tomosha qiladi
     if (r.status !== 'lobby') return this.err(id, 'room_started');
     if (r.players.length >= r.max) return this.err(id, 'room_full');
     if (!this.canPay(u, r.set.stake)) return this.err(id, 'dk_coins');
@@ -242,6 +244,8 @@ export class DurakHub {
     if (!r) return;
     if (r.status === 'playing' && r.game) {
       const pi = r.game.idxOf(id);
+      // turnirda 3+ kishilik stol: chiqqan o'yinchi mag'lub (o'rniga avto), o'yin qolganlar uchun davom etadi
+      if (pi >= 0 && r.group?.tour && r.game.players.length > 2 && r.game.phase !== 'over') { const p = r.game.players[pi]; p.tourOut = true; p.auto = true; p.connected = false; this.afterChange(r); return; }
       if (pi >= 0 && r.game.phase !== 'over') { r.game.resign(pi); this.afterChange(r); }
       return;
     }
@@ -310,6 +314,7 @@ export class DurakHub {
     const pi = g.idxOf(id);
     if (pi < 0) return;
     const p = g.players[pi];
+    if (p.tourOut) return; // turnirda chiqib ketgan — endi harakat qila olmaydi
     if (msg.t !== 'dkResign') { p.timeouts = 0; p.auto = false; }
     let res;
     switch (msg.t) {
@@ -318,7 +323,9 @@ export class DurakHub {
       case 'dkTransfer': res = g.transfer(pi, msg.c); break;
       case 'dkTake': res = g.take(pi); break;
       case 'dkPass': res = g.pass(pi); break;
-      case 'dkResign': res = g.resign(pi); break;
+      case 'dkResign':
+        if (r.group?.tour && g.players.length > 2) { p.tourOut = true; p.auto = true; this.userRoom.delete(id); this.send(id, { t: 'dkRoom', room: null }); this.afterChange(r); return; }
+        res = g.resign(pi); break;
       default: return;
     }
     if (res?.err) this.err(id, res.err);

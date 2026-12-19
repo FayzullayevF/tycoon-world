@@ -216,7 +216,7 @@ export class BoomGame {
   tick() {
     if (this.phase === 'over' || this.now() < this.deadline) return false;
     const p = this.players[this.cur];
-    if (!p.isBot && !p.auto) { p.timeouts++; if (p.timeouts >= 2) { p.auto = true; this.emit({ k: 'auto', p: this.cur }); } }
+    if (!p.isBot && !p.auto) { p.timeouts++; if (p.timeouts >= (this.autoAfter || 2)) { p.auto = true; this.emit({ k: 'auto', p: this.cur }); } }
     if (this.phase === 'defuse') this.place(this.cur, 'rand');
     else this.draw(this.cur);
     return true;

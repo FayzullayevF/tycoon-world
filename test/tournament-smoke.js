@@ -4,7 +4,7 @@ import assert from 'node:assert';
 const { createStore } = await import('../server/db.js');
 const { Hub } = await import('../server/hub.js');
 const { TelegramBot } = await import('../server/telegram.js');
-const { planGroups, firstRound, seedOrder, minPlayers, PRIZES } = await import('../server/tournament.js');
+const { planGroups, firstRound, seedOrder, minPlayers, prizesFor } = await import('../server/tournament.js');
 
 // ---- 1. rejalash ----
 const P = (n, max) => { const p = planGroups(n, max); return p && `${p.groups}x${p.size}+${p.extra}`; };
@@ -151,9 +151,10 @@ assert.match(F.label, /Final/);
 const before = (await store.get(F.a.id))?.diamonds || 0;
 endMatch(F.s, [F.a.id, F.b.id]);
 await until(() => T.state === 'done', 'turnir tugadi');
-assert.equal((await store.get(F.a.id)).diamonds - before, PRIZES[1]);
+assert.equal((await store.get(F.a.id)).diamonds - before, prizesFor(18)[1]);
+assert.deepEqual(prizesFor(8), { 1: 180, 2: 90, 3: 50 }); assert.deepEqual(prizesFor(16), { 1: 260, 2: 130, 3: 70 }); assert.equal(prizesFor(100)[1], 500);
 const fin = calls.filter((c) => c.method === 'sendMessage').at(-1).b.text;
-assert(/chempioni/.test(fin) && /300/.test(fin) && /150/.test(fin), 'yakuniy xabar');
+assert(/chempioni/.test(fin) && /280/.test(fin) && /140/.test(fin), 'yakuniy xabar');
 
 // ---- 3. Dengiz jangi: 8 kishi → 4 guruh × 2, bekor qilish ----
 await cmd(1);
@@ -199,6 +200,62 @@ assert.equal(S.groups[0].winner, undefined, 'bekor qilingan turnir natijasi hiso
   assert(!losers.has(K.rounds[1][0].winner.id));
 }
 
+// ---- 5. har natija guruhga (✅/✖️), 3 ta o'tkazib yuborish — avto mag'lubiyat, tomoshabinlar ----
+{
+  const said = () => calls.filter((c) => c.method === 'sendMessage').map((c) => c.b.text || '');
+  assert(said().some((x) => /🏁/.test(x) && /✅/.test(x) && /✖️/.test(x)), "natija xabari: ✅ va ✖️");
+  await cmd(1);
+  await press(1, 'tp:caravan:1');
+  const K = tourOf();
+  for (let id = 400; id < 408; id++) { await connect(id); await press(id, `tj:${K.tid}`); }
+  await press(1, `ts:${K.tid}`);
+  const slots = await until(() => { const l = liveSlots(K); return l.length === 4 && l; }, 'guruhlar');
+  for (const sl of slots) for (const p of sl.s.room.players) await hub.handle(p.id, { t: 'cvJoin', code: sl.s.room.code });
+  const sl = slots[0];
+  const code = sl.s.room.code;
+  const r = await until(() => hub.caravan.rooms.get(code)?.game && hub.caravan.rooms.get(code), "o'yin boshlandi");
+  // tomoshabin
+  const fan = await connect(499);
+  await hub.handle('499', { t: 'cvJoin', code });
+  const sp = await until(() => fan.out.find((m) => m.t === 'spectate' && m.on), 'tomosha rejimi');
+  assert.equal(sp.code, code);
+  const st = await until(() => fan.out.filter((m) => m.t === 'cvGame').at(-1), 'tomoshabinga o\'yin holati');
+  assert(st.state.spectator && st.state.movable.length === 0);
+  assert(!r.players.some((p) => p.id === '499'), "tomoshabin o'yinchi bo'lib qo'shilmadi");
+  const p0 = sockets.get(r.players[0].id);
+  await until(() => p0.out.some((m) => m.t === 'watchN' && m.code === code && m.n === 1), "o'yinchiga tomoshabinlar soni");
+  await hub.handle('499', { t: 'cvAct', a: 'roll' }); // harakat qila olmaydi
+  await hub.handle('499', { t: 'unwatch' });
+  await until(() => p0.out.filter((m) => m.t === 'watchN').at(-1).n === 0, 'tomoshabin chiqdi');
+  // 3 ta yurish o'tkazib yuborildi → darhol mag'lubiyat, raqib g'olib
+  const loser = r.game.players[0], other = r.game.players[1];
+  loser.timeouts = 3;
+  await until(() => sl.winner !== undefined, "avto mag'lubiyat");
+  assert.equal(sl.winner.id, other.id);
+  assert(said().some((x) => /o'tkazib yubordi/.test(x) && /avtomatik mag'lubiyat/.test(x)), "guruhga e'lon");
+  await until(() => r.status === 'over' || !hub.caravan.rooms.has(code), "xona yopildi");
+  hub.tour.cancel(K, 'test');
+}
+// ---- 6. Durak 4 kishilik guruh: o'yindan chiqqan mag'lub, o'yin qolganlar uchun davom etadi ----
+{
+  await cmd(1);
+  await press(1, 'tp:durak:1');
+  const D = tourOf();
+  for (let id = 500; id < 516; id++) { await connect(id); await press(id, `tj:${D.tid}`); }
+  await press(1, `ts:${D.tid}`);
+  const slots = await until(() => { const l = liveSlots(D); return l.length === 4 && l; }, 'durak guruhlari');
+  const g0 = slots[0], code = g0.s.room.code;
+  for (const p of g0.s.room.players) await hub.handle(p.id, { t: 'dkJoin', code });
+  const r = await until(() => hub.durak.rooms.get(code)?.game && hub.durak.rooms.get(code), 'durak boshlandi');
+  assert.equal(r.game.players.length, 4);
+  const quitter = r.game.players[2].id;
+  await hub.handle(quitter, { t: 'dkLeave' });
+  await until(() => g0.s?.tour.out?.get(quitter) === 'left', 'chiqdi deb belgilandi');
+  assert.equal(r.status, 'playing', "o'yin qolganlar uchun davom etadi");
+  assert(calls.some((c) => /o'yindan chiqdi/.test(c.b?.text || '')), "e'lon");
+  hub.tour.cancel(D, 'test');
+}
+
 hub.stop();
-console.log('tournament-smoke OK: teng guruhlar, bo\'sh o\'tishlar, ochmaganlar, durang/qur\'a, final, sovrinlar, bekor qilish');
+console.log('tournament-smoke OK: teng guruhlar, bo\'sh o\'tishlar, ochmaganlar, durang/qur\'a, final, sovrinlar, bekor qilish, natijalar, avto mag\'lubiyat, tomoshabinlar');
 process.exit(0);

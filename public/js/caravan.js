@@ -185,7 +185,7 @@ const game = makeGame({
   onGame(api, g, events) {
     const { C, T, st } = api;
     const s = st(), me = g.me;
-    const nm = (i) => (i === me ? T('you') : C.esc(g.players[i]?.name || '?'));
+    const nm = (i) => (i === me && !g.spectator ? T('you') : C.esc(g.players[i]?.name || '?'));
     for (const e of events) {
       if (e.k === 'roll') { C.sfx('dice'); s.rolled = { d: e.d, at: Date.now() }; s.pin = ['info', T('evRoll', { p: nm(e.p), d: e.d })]; }
       else if (e.k === 'move') walk(api, g, e);
@@ -242,7 +242,7 @@ const game = makeGame({
         camels.push(`<i class="cvdest" style="--r:${r};--c:${c};--sc:${SEAT_COL[P0.seat]}">${from < 0 ? '↗' : '+' + g.die}</i>`);
       }
     }
-    const card = (p, i) => `<div class="cvpl ${i === g.cur ? 'cur' : ''} ${p.out ? 'dead' : ''}" style="--sc:${SEAT_COL[p.seat]}"><div class="avring ${i === g.cur ? 'on' : ''}">${C.avatar(i === me ? { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip } : p, 30)}</div><div class="grow" style="min-width:0"><b>${C.esc(i === me ? T('you') : p.name)}</b><span>${T('homeN', { n: p.home })}${p.auto ? ' · ' + T('auto') : ''}</span></div></div>`;
+    const card = (p, i) => `<div class="cvpl ${i === g.cur ? 'cur' : ''} ${p.out ? 'dead' : ''}" style="--sc:${SEAT_COL[p.seat]}"><div class="avring ${i === g.cur ? 'on' : ''}">${C.avatar(i === me && !g.spectator ? { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip } : p, 30)}</div><div class="grow" style="min-width:0"><b>${C.esc(i === me && !g.spectator ? T('you') : p.name)}</b><span>${T('homeN', { n: p.home })}${p.auto ? ' · ' + T('auto') : ''}</span></div></div>`;
     const rolling = s.rolled && Date.now() - s.rolled.at < 600;
     const die = g.die || g.lastRoll?.d || null;
     const rollerI = g.phase === 'roll' && g.cur !== g.lastRoll?.p ? g.cur : g.lastRoll?.p ?? g.cur;

@@ -284,7 +284,7 @@ export function makeGame(cfg) {
         <div><b style="color:var(--gold)">+${r?.diamonds ?? 0} 💎</b><span>${T('reward')}</span></div>
         <div><b>${r?.rating ? (r.rating > 0 ? '+' : '') + r.rating : '0'}</b><span>${T('ratingD')}</span></div>
         <div><b>${r?.coins ? (r.coins > 0 ? '+' : '') + r.coins + ' 🪙' : myPlace || '—'}</b><span>${r?.coins ? T('stakeRes') : T('places')}</span></div></div></div>
-      <div class="pad col" style="gap:8px;margin-top:12px">${order.map((p) => `<div class="seat ${p.i === me ? 'meseat' : ''}"><b style="width:26px;text-align:center">${p.place === 1 ? '🏆' : p.place || '—'}</b><div class="grow"><b>${C.esc(p.i === me ? T('you') : p.name)}</b>${p.isBot ? ' 🤖' : ''}</div>${cfg.resultTag ? cfg.resultTag(api, p) : ''}</div>`).join('')}</div>
+      <div class="pad col" style="gap:8px;margin-top:12px">${order.map((p) => `<div class="seat ${p.i === me ? 'meseat' : ''}"><b style="width:26px;text-align:center">${p.place === 1 ? '🏆' : p.place || '—'}</b><div class="grow"><b>${C.esc(p.i === me && !g.spectator ? T('you') : p.name)}</b>${p.isBot ? ' 🤖' : ''}</div>${cfg.resultTag ? cfg.resultTag(api, p) : ''}</div>`).join('')}</div>
       <div style="flex:1;min-height:12px"></div>
       <div class="pad col" style="gap:10px;padding-bottom:16px">
         ${againTxt ? `<div class="pnote" style="text-align:center">${againTxt}</div>` : ''}

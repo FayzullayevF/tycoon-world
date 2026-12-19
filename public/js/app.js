@@ -188,6 +188,7 @@ function onMsg(m) {
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
     case 'gGo': { // guruhda boshlangan o'yin — to'g'ridan-to'g'ri xonaga kiramiz
+      S.spect = null; S.watchN = null;
       const go = { tycoon: ['home', 'join'], durak: ['durak', 'dkJoin'], sea: ['sea', 'seaJoin'], boom: ['boom', 'bmJoin'], caravan: ['caravan', 'cvJoin'] }[m.game];
       if (!go || !/^[A-Z0-9]{4}$/.test(m.code)) break;
       S.sheet = null; S.modal = null; S.direct = false;
@@ -197,6 +198,15 @@ function onMsg(m) {
       if (m.note) toast(m.note);
       break;
     }
+    case 'spectate': {
+      if (m.on) {
+        S.spect = { game: m.game, code: m.code, note: m.note || '' };
+        S.sheet = null; S.modal = null;
+        S.screen = { tycoon: 'home', durak: 'durak', sea: 'sea', boom: 'boom', caravan: 'caravan' }[m.game] || S.screen;
+      } else { S.spect = null; S.watchN = null; S.screen = 'games'; }
+      break;
+    }
+    case 'watchN': S.watchN = { code: m.code, n: m.n }; break;
     case 'tourEnd': { // turnir yakuni: sovrin
       const medal = ['', '🥇', '🥈', '🥉'][m.place] || '🏆';
       toast(`${medal} ${m.place === 1 ? '🏆' : ''} +${m.diamonds} 💎`);
@@ -1948,6 +1958,12 @@ function render() {
     if (S.langOpen && !inGame) html += langMenu();
     if (S.look) html += lookSheet();
   }
+  // turnir: tomosha rejimi va tomoshabinlar soni
+  const GAME_SCREENS = ['durak', 'sea', 'boom', 'caravan'];
+  const onGame = GAME_SCREENS.includes(S.screen) || !!S.room;
+  if (S.spect) {
+    html += `<div class="spectbar" data-k="spectbar"><span>👁 ${t('watching')}${S.spect.note ? ` · ${esc(S.spect.note)}` : ''}</span><b>👁 ${S.watchN?.n || 1}</b><button data-act="unwatch">✕ ${t('exitWatch')}</button></div><div class="spectblock" data-k="spectblock"></div>`;
+  } else if (onGame && S.watchN?.n > 0) html += `<div class="watchpill" data-k="watchpill">👁 ${S.watchN.n}</div>`;
   if (!S.conn && S.everConnected) html += `<div class="conn">${t('reconnect')}</div>`;
   if (S.chat.open && !S.chat.code) chatClose();
   const scrollY = window.scrollY;
@@ -2168,6 +2184,7 @@ $app.addEventListener('click', (ev) => {
     case 'claimDaily': haptic(); return send({ t: 'claimDaily' });
     case 'spin': if (S.wheelSpin?.busy) return; haptic('medium'); S.wheelSpin = { ...(S.wheelSpin || { deg: 0 }), busy: true }; render(); return send({ t: 'spin' });
     case 'claimQuest': haptic(); return send({ t: 'claimQuest', id: d.q });
+    case 'unwatch': send({ t: 'unwatch' }); S.spect = null; S.watchN = null; S.screen = 'games'; return render();
     case 'story': return Vi.story(d);
     case 'homeAdd': return Vi.homeAdd();
     case 'homeHide': return Vi.homeHide();

@@ -676,6 +676,9 @@ for (const l of Object.keys(EXTRA12)) { const x = EXTRA12[l]; D[l].b = { ...(D[l
 // v13: 2048 va Sudoku nishonlari
 const EXTRA13 = {"uz": {"b": {"all7": "Hamma 9 o'yin", "tf_512": "512 plitka", "tf_2048": "2048 plitka", "tf_10k": "10 000 ochko", "sd_first": "Birinchi yechim", "sd_hard": "Qiyin jumboq", "sd_wins20": "20 ta yechim"}, "bg": {"g2048": "🔢 2048", "sudoku": "🧩 Sudoku"}}, "ru": {"b": {"all7": "Все 9 игр", "tf_512": "Плитка 512", "tf_2048": "Плитка 2048", "tf_10k": "10 000 очков", "sd_first": "Первое решение", "sd_hard": "Сложная головоломка", "sd_wins20": "20 решений"}, "bg": {"g2048": "🔢 2048", "sudoku": "🧩 Судоку"}}, "en": {"b": {"all7": "All 9 games", "tf_512": "512 tile", "tf_2048": "2048 tile", "tf_10k": "10,000 points", "sd_first": "First solve", "sd_hard": "Hard puzzle", "sd_wins20": "20 solves"}, "bg": {"g2048": "🔢 2048", "sudoku": "🧩 Sudoku"}}};
 for (const l of Object.keys(EXTRA13)) { D[l].b = { ...(D[l].b || {}), ...EXTRA13[l].b }; D[l].bg = { ...(D[l].bg || {}), ...EXTRA13[l].bg }; }
+// v14: turnir tomosha rejimi
+const EXTRA14 = { uz: { watching: 'Tomosha rejimi', exitWatch: 'Chiqish' }, ru: { watching: 'Режим просмотра', exitWatch: 'Выйти' }, en: { watching: 'Watching', exitWatch: 'Exit' } };
+for (const l of Object.keys(EXTRA14)) Object.assign(D[l], EXTRA14[l]);
 
 // Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)
 export const LANGS = [

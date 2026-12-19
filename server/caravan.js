@@ -165,7 +165,7 @@ export class CaravanGame {
   tick() {
     if (this.phase === 'over' || this.now() < this.deadline) return false;
     const p = this.players[this.cur];
-    if (!p.isBot && !p.auto) { p.timeouts++; if (p.timeouts >= 2) { p.auto = true; this.emit({ k: 'auto', p: this.cur }); } }
+    if (!p.isBot && !p.auto) { p.timeouts++; if (p.timeouts >= (this.autoAfter || 2)) { p.auto = true; this.emit({ k: 'auto', p: this.cur }); } }
     if (this.phase === 'roll') this.roll(this.cur);
     else this.move(this.cur, this.bestMove(this.cur, 'normal'));
     return true;
