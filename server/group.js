@@ -187,6 +187,8 @@ export class GroupGames {
       s.room = r;
       s.createdAt = Date.now();
       this.live.add(s);
+      // ilovasi ochiq turganlarni darhol xonaga olib kiramiz (Telegram eski ochiq ilovani qayta ochganda havola parametri yangilanmaydi)
+      for (const p of r.players) if (!p.isBot) this.goTo(s, p.id);
     } catch (e) { console.error('[group] start', e); s.state = 'expired'; }
     this.update(s);
   }
@@ -206,6 +208,18 @@ export class GroupGames {
     r.players.push(...users.map((u) => H.seat(u)));
     while (r.players.length < max) r.players.push(H.botSeat('normal', r.players.map((p) => p.name)));
     return r;
+  }
+
+  // o'yinchini ilovada to'g'ridan-to'g'ri o'yin xonasiga yuborish
+  goTo(s, id) {
+    if (!this.hub.clients.has(id) || s.done) return;
+    const H = this.hubOf(s);
+    if ((H.userRoom?.get(id)) === s.room.code && s.opened.has(id)) return;
+    this.hub.send(id, { t: 'gGo', game: s.g.key, code: s.room.code });
+  }
+  // ilovaga (qayta) ulandi: guruhdan boshlangan o'yini bo'lsa — o'sha xonaga
+  resume(id) {
+    for (const s of this.live) if (!s.done && s.room.players.some((p) => p.id === id)) { this.goTo(s, id); return; }
   }
 
   // hub'lar chaqiradi: yozilgan o'yinchi ilovani ochdi

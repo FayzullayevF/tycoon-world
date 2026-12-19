@@ -111,6 +111,24 @@ assert(!hub.sea.rooms.has(sc));
 assert.deepEqual([await bot.isGroupMember('1'), await bot.isGroupMember('2'), await bot.isGroupMember('3')], [true, false, null]);
 assert.equal(hub.liveMsg().online, hub.clients.size);
 await hub.liveLoop(); assert(hub.today >= 5, 'bugungi o\'yinlar sanaldi');
+// 5. ilovasi ochiq o'yinchi (boshqa ekranda) — boshlanganda o'zi xonaga yuboriladi; keyin ulangan — ulanishi bilan
+{
+  const on = await connect(41);
+  await press(41, 'gp:durak:41');
+  const gid = [...msgs.keys()].at(-1);
+  await press(42, find(last(), 'gj'));
+  await press(41, await until(() => find(msgs.get(gid), 'gs'), 'Boshlash'));
+  const go = await until(() => on.last('gGo'), "ochiq ilovaga gGo");
+  assert.equal(go.game, 'durak');
+  assert.equal(go.code, code(msgs.get(gid)));
+  const late = await connect(42);
+  const go2 = await until(() => late.last('gGo'), "keyin ulanganga gGo");
+  assert.equal(go2.code, go.code);
+  await hub.handle('41', { t: 'dkJoin', code: go.code });
+  await hub.handle('42', { t: 'dkJoin', code: go.code });
+  await until(() => hub.durak.rooms.get(go.code).game, "ikkalasi kirgach o'yin darhol boshlandi", 3000);
+}
+
 hub.stop();
 console.log('group-smoke OK: ro\'yxat, yozilish, bot bilan, boshlash, to\'lganda start, avto, natija');
 process.exit(0);

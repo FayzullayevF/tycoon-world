@@ -187,6 +187,15 @@ function onMsg(m) {
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
+    case 'gGo': { // guruhda boshlangan o'yin — to'g'ridan-to'g'ri xonaga kiramiz
+      const go = { tycoon: ['home', 'join'], durak: ['durak', 'dkJoin'], sea: ['sea', 'seaJoin'], boom: ['boom', 'bmJoin'], caravan: ['caravan', 'cvJoin'] }[m.game];
+      if (!go || !/^[A-Z0-9]{4}$/.test(m.code)) break;
+      S.sheet = null; S.modal = null; S.direct = false;
+      S.screen = go[0];
+      send({ t: go[1], code: m.code });
+      haptic('medium');
+      break;
+    }
     case 'live': S.live = m; break;
     case 'groupState': S.groupAsk = m.member === true ? false : m.member === false || ls.get('tw_group') !== '1'; break;
     case 'prices': S.prices = m.prices; S.packs = m.packs || S.packs; break;

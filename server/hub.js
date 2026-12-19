@@ -153,6 +153,7 @@ export class Hub {
       this.sendChatHistory(room, user.id);
     } else this.userRoom.delete(user.id);
     for (const h of this.subs) h.onConnect(user.id);
+    this.group.resume(user.id);
     this.send(user.id, this.liveMsg());
     return true;
   }
