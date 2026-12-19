@@ -13,6 +13,7 @@ const L = {
     tycoonSub: "Joylarni sotib oling, ijara yig'ing, raqiblarni bankrot qiling", seaSub: '1 ga 1 dengiz jangi: bomba, radar va torpeda bilan',
     allGames: "Barcha o'yinlar",
     matchName: "Animal Match", matchSub: "Bir xil rasmlarni ulang — 7 bosqich",
+    tfSub: "Sonlarni birlashtiring va 2048 ga yeting", sdName: "Sudoku", sdSub: "Miya uchun klassik jumboq — 4 daraja",
     blastName: "Blok Master", blastSub: "Kubiklarni joylang — qator va ustunlarni o'chiring",
     boomName: 'Portla!', caravanName: 'Karvon', durakName: 'Durak',
     boomSub: "Portlovchi kartalar — 2–5 kishilik kulgili o'yin", caravanSub: "Karvonni uyga birinchi bo'lib olib keling", durakSub: "Hammaga tanish karta o'yini — Durak",
@@ -53,6 +54,7 @@ const L = {
     tycoonSub: 'Скупайте места, собирайте аренду, разоряйте соперников', seaSub: 'Морской бой 1 на 1: бомбы, радар и торпеды',
     allGames: "Все игры",
     matchName: "Animal Match", matchSub: "Соединяйте одинаковые картинки — 7 уровней",
+    tfSub: "Соединяйте числа и доберитесь до 2048", sdName: "Судоку", sdSub: "Классическая головоломка — 4 уровня",
     blastName: "Блок Мастер", blastSub: "Ставьте кубики — очищайте ряды и столбцы",
     boomName: 'Взрыв!', caravanName: 'Караван', durakName: 'Дурак',
     boomSub: 'Взрывные карты — весёлая игра на 2–5 человек', caravanSub: 'Доведите караван домой первым', durakSub: 'Всем знакомая карточная игра — Дурак',
@@ -93,6 +95,7 @@ const L = {
     tycoonSub: 'Buy places, collect rent, bankrupt your rivals', seaSub: '1v1 naval battle with bombs, radar and torpedoes',
     allGames: "All games",
     matchName: "Animal Match", matchSub: "Connect identical pictures — 7 levels",
+    tfSub: "Merge numbers and reach 2048", sdName: "Sudoku", sdSub: "The classic brain puzzle — 4 levels",
     blastName: "Block Master", blastSub: "Place cubes — clear rows and columns",
     boomName: 'Boom!', caravanName: 'Caravan', durakName: 'Durak',
     boomSub: 'Exploding cards — a fun game for 2–5 players', caravanSub: 'Be the first to bring your caravan home', durakSub: 'The classic card game — Durak',
@@ -331,7 +334,9 @@ export function gamesView() {
     <div class="pad"><h1 class="h1 lch">🎮 ${T('allGames')}</h1></div>
     <div class="pad col" style="gap:10px;margin-top:8px">
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon' })}
-      ${card('match', '🐼', T('matchName'), T('matchSub'), { act: 'openMatch', badge: T('isNew') })}
+      ${card('g2048', '🔢', '2048', T('tfSub'), { act: 'open2048', badge: T('isNew') })}
+      ${card('sudoku', '🧩', T('sdName'), T('sdSub'), { act: 'openSudoku', badge: T('isNew') })}
+      ${card('match', '🐼', T('matchName'), T('matchSub'), { act: 'openMatch' })}
       ${card('blast', '🧱', T('blastName'), T('blastSub'), { act: 'openBlast' })}
       ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak' })}
       ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
@@ -577,11 +582,15 @@ export function click(d) {
     case 'openCaravan': C.S.screen = 'caravan'; C.S.caravan.view = 'home'; return C.render();
     case 'openBlast': C.S.screen = 'blast'; C.S.blast.view = 'home'; return C.render();
     case 'openMatch': C.S.screen = 'match'; C.S.match.view = 'home'; return C.render();
+    case 'open2048': C.S.screen = 'g2048'; C.S.g2048.view = C.S.g2048.game?.moves ? 'home' : 'home'; return C.render();
+    case 'openSudoku': C.S.screen = 'sudoku'; C.S.sudoku.view = 'home'; return C.render();
     case 'rulesOf':
       if (d.g === 'tycoon') { C.S.screen = 'guide'; return C.render(); }
       if (d.g === 'sea') { C.S.screen = 'sea'; s.view = 'rules'; s.rulesFrom = 'games'; return C.render(); }
       if (d.g === 'durak') { C.S.screen = 'durak'; C.S.durak.view = 'rules'; return C.render(); }
       if (d.g === 'match') { C.S.screen = 'match'; C.S.match.view = 'rules'; return C.render(); }
+      if (d.g === 'g2048') { C.S.screen = 'g2048'; C.S.g2048.view = 'rules'; return C.render(); }
+      if (d.g === 'sudoku') { C.S.screen = 'sudoku'; C.S.sudoku.view = 'rules'; return C.render(); }
       if (d.g === 'blast') { C.S.screen = 'blast'; C.S.blast.view = 'rules'; return C.render(); }
       if (d.g === 'boom' || d.g === 'caravan') { C.S.screen = d.g; C.S[d.g].view = 'rules'; return C.render(); }
       return;

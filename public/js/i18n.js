@@ -528,6 +528,8 @@ const EXTRA10 = {
     vipC: ["VIP tuyalar: Oltin va Qorli", "VIP zarlar: Oltin va Billur", "Har o'yinda 1 ta bepul qayta tashlash", "Har o'yinda olmos ×1.5"],
     vipK: ["VIP kubiklar: Oltin va Muz", "Har o'yinda 4 ta qutqaruv (oddiyda 3 ta)", "Qishki VIP maydonlar", "Olmos ×1.5"],
     vipM: ["VIP plitkalar: Oltin va Ayoz", "VIP to'plamlar: Sehrli olam va Yangi yil", "+2 maslahat, +1 aralashtirish, har bosqichga +20 soniya", "Olmos ×1.5"],
+    vipTf: ["VIP plitkalar: Oltin va Galaktika", "+2 ortga qaytarish va +1 bolg'a har o'yinda", "Olmos ×1.5"],
+    vipSd: ["VIP mavzular: Oltin va Sakura", "+2 maslahat va 1 ta qo'shimcha xato imkoni", "Olmos ×1.5"],
     vipS: ['Neon va Oltin kemalar', "Har o'yinda +1 bepul bomba", 'Qishki va Yangi yil dengizi', 'Olmos ×1.5'],
     vipG: ["Kunlik bonus ×2 va kuniga 2 marta g'ildirak", "Qishki va Yangi yil ko'rinishlari", 'Profilda VIP belgi'],
     vipBuy1: '1 oy · {n} ⭐', vipBuy3: '3 oy · {n} ⭐', vipActiveAll: 'Sizda VIP faol — hammasi ochiq ✨', myRankBar: "Siz: {n}-o'rin · {r} ball", notRanked: "Siz hali reytingda yo'qsiz — bir o'yin o'ynang!", myWeekly: 'Bu hafta: {r} ochko' },
@@ -538,6 +540,8 @@ const EXTRA10 = {
     vipC: ["VIP-верблюды: Золото и Снежный", "VIP-кубики: Золото и Хрусталь", "1 бесплатный переброс в каждой игре", "Алмазы ×1.5 за каждую игру"],
     vipK: ["VIP-кубики: Золото и Лёд", "4 спасения в каждой игре (обычно 3)", "Зимние VIP-поля", "Алмазы ×1.5"],
     vipM: ["VIP-плитки: Золото и Мороз", "VIP-наборы: Волшебный мир и Новый год", "+2 подсказки, +1 перемешивание, +20 секунд на уровень", "Алмазы ×1.5"],
+    vipTf: ["VIP-плитки: Золото и Галактика", "+2 отмены и +1 молоток в каждой игре", "Алмазы ×1.5"],
+    vipSd: ["VIP-темы: Золото и Сакура", "+2 подсказки и +1 право на ошибку", "Алмазы ×1.5"],
     vipS: ['Корабли Неон и Золото', '+1 бесплатная бомба в каждой игре', 'Зимнее и новогоднее море', 'Алмазы ×1.5'],
     vipG: ['Ежедневный бонус ×2 и 2 вращения колеса', 'Зимнее и новогоднее оформление', 'Значок VIP в профиле'],
     vipBuy1: '1 месяц · {n} ⭐', vipBuy3: '3 месяца · {n} ⭐', vipActiveAll: 'VIP активен — всё открыто ✨', myRankBar: 'Вы: {n} место · {r} очк.', notRanked: 'Вас пока нет в рейтинге — сыграйте партию!', myWeekly: 'На этой неделе: {r} очк.' },
@@ -548,6 +552,8 @@ const EXTRA10 = {
     vipC: ["VIP camels: Gold and Snowy", "VIP dice: Gold and Crystal", "One free re-roll every game", "Diamonds ×1.5 every game"],
     vipK: ["VIP cubes: Gold and Ice", "4 rescues every game (normally 3)", "Winter VIP boards", "Diamonds ×1.5"],
     vipM: ["VIP tiles: Gold and Frost", "VIP sets: Fantasy and New Year", "+2 hints, +1 shuffle, +20 seconds per level", "Diamonds ×1.5"],
+    vipTf: ["VIP tiles: Gold and Galaxy", "+2 undos and +1 hammer every game", "Diamonds ×1.5"],
+    vipSd: ["VIP themes: Gold and Sakura", "+2 hints and 1 extra mistake allowed", "Diamonds ×1.5"],
     vipS: ['Neon and Gold ships', '+1 free bomb every game', 'Winter and New Year sea', 'Diamonds ×1.5'],
     vipG: ['Daily bonus ×2 and 2 wheel spins a day', 'Winter and New Year looks', 'VIP badge on your profile'],
     vipBuy1: '1 month · {n} ⭐', vipBuy3: '3 months · {n} ⭐', vipActiveAll: 'VIP is active — everything is unlocked ✨', myRankBar: 'You: #{n} · {r} pts', notRanked: "You're not ranked yet — play a game!", myWeekly: 'This week: {r} pts' },
@@ -666,6 +672,10 @@ const EXTRA12 = {
  }
 };
 for (const l of Object.keys(EXTRA12)) { const x = EXTRA12[l]; D[l].b = { ...(D[l].b || {}), ...x.b }; D[l].bg = x.bg; D[l].badgeGoal = x.badgeGoal; D[l].badgeGoalDone = x.badgeGoalDone; D[l].badgeVipGift = x.badgeVipGift; }
+
+// v13: 2048 va Sudoku nishonlari
+const EXTRA13 = {"uz": {"b": {"all7": "Hamma 9 o'yin", "tf_512": "512 plitka", "tf_2048": "2048 plitka", "tf_10k": "10 000 ochko", "sd_first": "Birinchi yechim", "sd_hard": "Qiyin jumboq", "sd_wins20": "20 ta yechim"}, "bg": {"g2048": "🔢 2048", "sudoku": "🧩 Sudoku"}}, "ru": {"b": {"all7": "Все 9 игр", "tf_512": "Плитка 512", "tf_2048": "Плитка 2048", "tf_10k": "10 000 очков", "sd_first": "Первое решение", "sd_hard": "Сложная головоломка", "sd_wins20": "20 решений"}, "bg": {"g2048": "🔢 2048", "sudoku": "🧩 Судоку"}}, "en": {"b": {"all7": "All 9 games", "tf_512": "512 tile", "tf_2048": "2048 tile", "tf_10k": "10,000 points", "sd_first": "First solve", "sd_hard": "Hard puzzle", "sd_wins20": "20 solves"}, "bg": {"g2048": "🔢 2048", "sudoku": "🧩 Sudoku"}}};
+for (const l of Object.keys(EXTRA13)) { D[l].b = { ...(D[l].b || {}), ...EXTRA13[l].b }; D[l].bg = { ...(D[l].bg || {}), ...EXTRA13[l].bg }; }
 
 // Qo'shimcha tillar (qozoq, qirg'iz, tojik) alohida faylda — faqat kerak bo'lganda yuklanadi (ilova yengil qoladi)
 export const LANGS = [

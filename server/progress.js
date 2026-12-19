@@ -99,7 +99,7 @@ export function rollWheel(rnd = Math.random) {
 // ---------- nishonlar ----------
 export const BADGE_REWARD = 25;
 // Barcha o'yinlar bo'yicha umumiy hisob (Tycoon — u.games/u.wins, qolganlari — u.meta[o'yin])
-const GAME_KEYS = ['durak', 'sea', 'boom', 'caravan', 'blast', 'match'];
+const GAME_KEYS = ['durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
 const gm = (u, k) => (u.meta || {})[k] || {};
 export const totalGames = (u) => (u.games || 0) + GAME_KEYS.reduce((s, k) => s + (gm(u, k).games || 0), 0);
 export const totalWins = (u) => (u.wins || 0) + GAME_KEYS.reduce((s, k) => s + (gm(u, k).wins || 0), 0);
@@ -128,6 +128,14 @@ export const BADGES = [
   { id: 'match_lvl3', g: 'match', test: (u) => (gm(u, 'match').maxLevel || 0) >= 3 },
   { id: 'match_games20', g: 'match', test: (u) => (gm(u, 'match').games || 0) >= 20 },
   { id: 'match_all', g: 'match', test: (u) => (gm(u, 'match').wins || 0) >= 1 },
+  // 2048
+  { id: 'tf_512', g: 'g2048', test: (u) => (gm(u, 'g2048').maxTile || 0) >= 512 },
+  { id: 'tf_2048', g: 'g2048', test: (u) => (gm(u, 'g2048').maxTile || 0) >= 2048 },
+  { id: 'tf_10k', g: 'g2048', test: (u) => (gm(u, 'g2048').best || 0) >= 10000 },
+  // Sudoku
+  { id: 'sd_first', g: 'sudoku', test: (u) => (gm(u, 'sudoku').wins || 0) >= 1 },
+  { id: 'sd_hard', g: 'sudoku', test: (u) => ((gm(u, 'sudoku').solved || {}).hard || 0) + ((gm(u, 'sudoku').solved || {}).expert || 0) >= 1 },
+  { id: 'sd_wins20', g: 'sudoku', test: (u) => (gm(u, 'sudoku').wins || 0) >= 20 },
   // Blok Master
   { id: 'blast_1000', g: 'blast', test: (u) => (gm(u, 'blast').best || 0) >= 1000 },
   { id: 'blast_lines100', g: 'blast', test: (u) => (gm(u, 'blast').lines || 0) >= 100 },

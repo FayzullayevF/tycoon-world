@@ -10,6 +10,8 @@ import * as Cv from './caravan.js';
 import * as Bl from './blast.js';
 import * as Mt from './match.js';
 import * as Vi from './viral.js';
+import * as Tf from './g2048.js';
+import * as Sd from './sudoku.js';
 import { morph } from './morph.js';
 
 const tg = window.Telegram?.WebApp;
@@ -167,6 +169,8 @@ function onMsg(m) {
   if (typeof m.t === 'string' && m.t.startsWith('cv')) return Cv.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('bl')) return Bl.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('mt')) return Mt.onMsg(m);
+  if (typeof m.t === 'string' && m.t.startsWith('tf')) return Tf.onMsg(m);
+  if (typeof m.t === 'string' && m.t.startsWith('sd')) return Sd.onMsg(m);
   switch (m.t) {
     case 'hello':
       Object.assign(S, { maps: m.maps, skins: m.skins, reactions: m.reactions, colors: m.colors, prices: m.prices || S.prices, links: m.links || {}, skinPrice: m.skinPrice,
@@ -1292,7 +1296,7 @@ function shopView() {
   const me = S.me;
   const old = { skin: 1, dice: 1, theme: 1, booster: 1 };
   if (old[S.shopTab]) { S.shopSub = S.shopTab; S.shopTab = 'tycoon'; }
-  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')]];
+  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')], ['g2048', '🔢 2048'], ['sudoku', '🧩 ' + Sd.sdT('name')]];
   const tab = tabs.some(([k]) => k === S.shopTab) ? S.shopTab : 'vip';
   let body = '';
   if (tab === 'vip') {
@@ -1323,6 +1327,8 @@ function shopView() {
   else if (tab === 'caravan') body = Cv.shopBody();
   else if (tab === 'blast') body = Bl.shopBody();
   else if (tab === 'match') body = Mt.shopBody();
+  else if (tab === 'g2048') body = Tf.shopBody();
+  else if (tab === 'sudoku') body = Sd.shopBody();
   else body = Sea.shopBody();
   return `<div class="screen">
     <div class="pad row" style="padding-top:18px"><h1 class="h1 grow" style="font-size:22px">${t('shop')}</h1>${diamondPill()}</div>
@@ -1350,7 +1356,7 @@ function settingsView() {
     <div class="pad set-sec">${t('haptics')}</div>
     <div class="pad chips"><button class="chip ${me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="1">${t('on')}</button><button class="chip ${!me.haptics ? 'on' : ''}" data-act="pref" data-key="haptics" data-val="0">${t('off')}</button></div>
     <div class="pad set-sec">🎨 ${t('look')}</div>
-    <div class="pad chips"><button class="chip" data-act="lookOpen" data-game="tycoon">🏙 Tycoon</button><button class="chip" data-act="lookOpen" data-game="durak">🃏 ${Dk.dkT('name')}</button><button class="chip" data-act="lookOpen" data-game="sea">⚓ ${Sea.seaT('sea')}</button><button class="chip" data-act="lookOpen" data-game="boom">💣 ${Bm.bmT('name')}</button><button class="chip" data-act="lookOpen" data-game="caravan">🐪 ${Cv.cvT('name')}</button><button class="chip" data-act="lookOpen" data-game="blast">🧱 ${Bl.blT('name')}</button><button class="chip" data-act="lookOpen" data-game="match">🐼 ${Mt.mtT('name')}</button></div>
+    <div class="pad chips"><button class="chip" data-act="lookOpen" data-game="tycoon">🏙 Tycoon</button><button class="chip" data-act="lookOpen" data-game="durak">🃏 ${Dk.dkT('name')}</button><button class="chip" data-act="lookOpen" data-game="sea">⚓ ${Sea.seaT('sea')}</button><button class="chip" data-act="lookOpen" data-game="boom">💣 ${Bm.bmT('name')}</button><button class="chip" data-act="lookOpen" data-game="caravan">🐪 ${Cv.cvT('name')}</button><button class="chip" data-act="lookOpen" data-game="blast">🧱 ${Bl.blT('name')}</button><button class="chip" data-act="lookOpen" data-game="match">🐼 ${Mt.mtT('name')}</button><button class="chip" data-act="lookOpen" data-game="g2048">🔢 2048</button><button class="chip" data-act="lookOpen" data-game="sudoku">🧩 ${Sd.sdT('name')}</button></div>
     <div class="pad set-sec">🔊 ${t('sound')}</div>
     <div class="pad chips"><button class="chip ${me.sound !== false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="1">${t('on')}</button><button class="chip ${me.sound === false ? 'on' : ''}" data-act="pref" data-key="sound" data-val="0">${t('off')}</button></div>
     <div class="pad set-sec">${t('sfxPack')}</div>
@@ -1372,7 +1378,7 @@ function topView() {
   const game = S.topGame || 'tycoon';
   const weekly = game === 'tycoon' && S.topBy === 'weekly';
   const [a, b, c] = S.weeklyPrizes;
-  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')]];
+  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')], ['g2048', '🔢 2048'], ['sudoku', '🧩 ' + Sd.sdT('name')]];
   const mine = game === 'tycoon' ? null : S.me[game];
   const row = (u, i) => {
     const val = game === 'tycoon' ? (weekly ? u.weekly : u.rating) : u.grating;
@@ -1637,8 +1643,10 @@ function vipAllHtml(game, inline = false) {
     caravan: ['🐪', Cv.cvT('name'), `<div class="vprev pkv">${Cv.vipCaravanPreview()}</div>`, 'vipC'],
     blast: ['🧱', Bl.blT('name'), `<div class="vprev pkv">${Bl.vipBlastPreview()}</div>`, 'vipK'],
     match: ['🐼', Mt.mtT('name'), `<div class="vprev pkv">${Mt.vipMatchPreview()}</div>`, 'vipM'],
+    g2048: ['🔢', '2048', `<div class="vprev pkv">${Tf.vipPreview()}</div>`, 'vipTf'],
+    sudoku: ['🧩', Sd.sdT('name'), `<div class="vprev pkv">${Sd.vipPreview()}</div>`, 'vipSd'],
   };
-  const all = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match'];
+  const all = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
   const order = game && sec[game] ? [game, ...all.filter((g) => g !== game)] : all;
   const card = (g, here) => { const [ic, nm, prev, k] = sec[g]; return `<div class="vsec ${here ? 'here' : ''}">${here ? `<span class="vhere">${t('vipHere')}</span>` : ''}<b>${ic} ${esc(nm)}</b>${prev}${list(k)}</div>`; };
   return `<div class="vipall${inline ? ' inline' : ''}">
@@ -1729,8 +1737,8 @@ function adminView() {
       <div class="arow" style="margin-top:10px;justify-content:center">${A.offset > 0 ? '<button class="btn sm" data-act="admPage" data-d="-30">← Oldingi</button>' : ''}${A.offset + 30 < r.total ? '<button class="btn sm" data-act="admPage" data-d="30">Keyingi →</button>' : ''}</div>`}`;
   } else if (A.tab === 'games') {
     const G = A.games;
-    const GL = { tycoon: ['🏙', 'Tycoon'], durak: ['🃏', 'Durak'], sea: ['⚓', 'Dengiz Jangi'], boom: ['💣', 'Portla!'], caravan: ['🐪', 'Karvon'], blast: ['🧱', 'Blok Master'], match: ['🐼', 'Animal Match'] };
-    const WL = { games: "O'yinlar ro'yxati", home: 'Tycoon menyusi', tycoonRoom: 'Tycoon xonasi (kutmoqda)', tycoonGame: "Tycoon o'yinida", sea: 'Dengiz Jangi', durak: 'Durak', boom: 'Portla!', caravan: 'Karvon', blast: 'Blok Master', match: 'Animal Match', tasks: 'Bonuslar', shop: "Do'kon", top: 'Reyting', profile: 'Profil', settings: 'Sozlamalar', admin: 'Admin panel', guide: "Qo'llanma", archive: 'Arxiv' };
+    const GL = { tycoon: ['🏙', 'Tycoon'], durak: ['🃏', 'Durak'], sea: ['⚓', 'Dengiz Jangi'], boom: ['💣', 'Portla!'], caravan: ['🐪', 'Karvon'], blast: ['🧱', 'Blok Master'], match: ['🐼', 'Animal Match'], g2048: ['🔢', '2048'], sudoku: ['🧩', 'Sudoku'] };
+    const WL = { games: "O'yinlar ro'yxati", home: 'Tycoon menyusi', tycoonRoom: 'Tycoon xonasi (kutmoqda)', tycoonGame: "Tycoon o'yinida", sea: 'Dengiz Jangi', durak: 'Durak', boom: 'Portla!', caravan: 'Karvon', blast: 'Blok Master', match: 'Animal Match', g2048: '2048', sudoku: 'Sudoku', tasks: 'Bonuslar', shop: "Do'kon", top: 'Reyting', profile: 'Profil', settings: 'Sozlamalar', admin: 'Admin panel', guide: "Qo'llanma", archive: 'Arxiv' };
     const dur = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? "<1 daq" : m < 60 ? `${m} daq` : `${Math.floor(m / 60)} soat ${m % 60} daq`; };
     const who = (p, extra = '') => p.bot ? `<span class="gpl bot">🤖 ${esc(p.name)}${extra}</span>` : `<button class="gpl" data-act="admUser" data-id="${esc(p.id)}">${p.online === false ? '○' : '<i style="color:var(--green);font-style:normal">●</i>'} ${esc(p.name)}${extra}</button>`;
     const modeTxt = (g, mode) => g === 'tycoon' ? esc(mapById(mode)?.name?.uz || mode || '') : g === 'durak' ? (mode === 'perevodnoy' ? '↻ Perevodnoy' : '⇄ Podkidnoy') : '';
@@ -1743,7 +1751,7 @@ function adminView() {
       const cards = Object.entries(GL).map(([k, [e, n]]) => {
         const now = G.live.filter((r) => r.game === k).reduce((x, r) => x + r.players.filter((p) => !p.bot).length, 0);
         const td = G.today?.[k] || { games: 0, players: 0 };
-        return `<button class="gcard ${filt === k ? 'on' : ''}" data-act="admGFilter" data-gf="${filt === k ? '' : k}"><div class="row" style="gap:6px"><span style="font-size:20px">${e}</span><b class="grow" style="font-size:12.5px;text-align:left">${n}</b>${now ? `<span class="gnow">${now}</span>` : ''}</div>
+        return `<button class="agcard ${filt === k ? 'on' : ''}" data-act="admGFilter" data-gf="${filt === k ? '' : k}"><div class="row" style="gap:6px"><span style="font-size:20px">${e}</span><b class="grow" style="font-size:12.5px;text-align:left">${n}</b>${now ? `<span class="gnow">${now}</span>` : ''}</div>
           <div class="muted" style="font-size:11px;text-align:left;margin-top:4px">Bugun: ${td.games} o'yin · ${td.players} kishi${G.queues?.[k] ? ` · navbatda ${G.queues[k]}` : ''}</div></button>`;
       }).join('');
       const liveHtml = liveF.length ? liveF.map((r) => {
@@ -1764,7 +1772,7 @@ function adminView() {
         const [e, n] = GL[h.game] || ['🎮', h.game];
         const ps = h.players.slice().sort((x, y) => (y.win ? 1 : 0) - (x.win ? 1 : 0) || (x.place || 99) - (y.place || 99));
         const info = h.info || {};
-        const tags = [modeTxt(h.game, h.mode), h.private && !info.bot ? 'shaxsiy' : '', info.bot ? `bot (${esc(info.bot)})` : '', info.stake ? `stavka ${info.stake}` : '', h.game === 'match' ? (info.won ? 'hammasi o\'tildi ✅' : `${info.level || 0}/7 bosqich o'tildi`) : '', h.game === 'blast' && info.record ? '🏆 yangi rekord' : '', h.reason === 'draw' ? 'durang' : '', h.reason === 'admin' ? "admin to'xtatgan" : ''].filter(Boolean).join(' · ');
+        const tags = [modeTxt(h.game, h.mode), h.private && !info.bot ? 'shaxsiy' : '', info.bot ? `bot (${esc(info.bot)})` : '', info.stake ? `stavka ${info.stake}` : '', h.game === 'match' ? (info.won ? 'hammasi o\'tildi ✅' : `${info.level || 0}/7 bosqich o'tildi`) : '', h.game === 'blast' && info.record ? '🏆 yangi rekord' : '', h.game === 'g2048' ? `${({ classic: '4×4', big: '5×5', small: '3×3' })[info.mode] || ''} · eng katta ${info.maxTile || 0}` : '', h.game === 'sudoku' ? `${({ easy: 'oson', medium: "o'rta", hard: 'qiyin', expert: 'ekspert' })[info.level] || ''}${info.won ? ' · yechildi ✅' : ''} · ${Math.floor((info.secs || 0) / 60)} daq · ${info.mistakes || 0} xato` : '', h.reason === 'draw' ? 'durang' : '', h.reason === 'admin' ? "admin to'xtatgan" : ''].filter(Boolean).join(' · ');
         const pl = ps.map((p) => who(p, `${p.win ? ' 🏆' : ''}${p.lose && h.game === 'durak' ? ' (durak)' : ''}${p.place && h.game !== 'durak' && h.game !== 'sea' && ps.length > 2 ? ` · ${p.place}-o'rin` : ''}${p.score != null && h.game !== 'tycoon' ? ` · ${fmt(p.score)}` : p.score && h.game === 'tycoon' ? ` · ${fmt(p.score)}` : ''}${p.resigned ? ' · chiqib ketgan' : ''}`)).join('');
         return `<div class="ghist"><div class="row" style="gap:8px"><span style="font-size:18px">${e}</span><b class="grow" style="font-size:13px">${n}${tags ? `<span class="muted" style="font-weight:600;font-size:11px"> · ${tags}</span>` : ''}</b><span class="muted" style="font-size:11px;text-align:right">${ago(h.ended_at)}<br>${dur(h.ended_at - (h.started_at || h.ended_at))}</span></div><div class="gpls">${pl}</div></div>`;
       }).join('') : '<div class="muted" style="font-size:12px">Hali o\'yin yo\'q</div>';
@@ -1892,7 +1900,7 @@ function render() {
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view, boom: Bm.view, caravan: Cv.view, blast: Bl.view, match: Mt.view }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view, boom: Bm.view, caravan: Cv.view, blast: Bl.view, match: Mt.view, g2048: Tf.view, sudoku: Sd.view }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -2004,7 +2012,7 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-mt],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-mt],[data-tf],[data-sd],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.sea) return Sea.click(d);
@@ -2013,6 +2021,8 @@ $app.addEventListener('click', (ev) => {
   if (d.cv) return Cv.click(d);
   if (d.bl) return Bl.click(d);
   if (d.mt) return Mt.click(d);
+  if (d.tf) return Tf.click(d);
+  if (d.sd) return Sd.click(d);
   if (d.overlay && ev.target === el) {
     if (d.overlay === 'close') { S.sheet = null; render(); }
     if (d.overlay === 'modal') { S.modal = null; render(); }
@@ -2311,6 +2321,8 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   Cv.init(ctx);
   Bl.init(ctx);
   Mt.init(ctx);
+  Tf.init(ctx);
+  Sd.init(ctx);
   Vi.init(ctx);
   if (tg) {
     try {
@@ -2330,7 +2342,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
       applySafe();
       for (const ev of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged']) tg.onEvent?.(ev, applySafe);
       if (mobile && tg.isVersionAtLeast?.('8.0') && !tg.isFullscreen) { try { tg.requestFullscreen(); } catch { /* */ } }
-      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget() || Bl.backTarget() || Mt.backTarget(); if (b) return b(); S.screen = 'games'; S.sheet = null; render(); });
+      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget() || Bl.backTarget() || Mt.backTarget() || Tf.backTarget() || Sd.backTarget(); if (b) return b(); S.screen = 'games'; S.sheet = null; render(); });
     } catch { /* */ }
   }
   const qLang = new URLSearchParams(location.search).get('lang');

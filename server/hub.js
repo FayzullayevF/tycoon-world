@@ -3,13 +3,15 @@ import { Game } from './engine.js';
 import { SeaHub, seaProfile } from './seahub.js';
 import { DurakHub, durakProfile, DK_BACKS, DK_TABLES, DK_FACES, STAKES } from './durakhub.js';
 import { MatchHub, matchProfile, MT_SKINS, MT_SETS, MT_BOOSTS } from './matchhub.js';
+import { G2048Hub, tfProfile, TF_SKINS, TF_BOOSTS } from './g2048hub.js';
+import { SudokuHub, sdProfile, SD_SKINS, SD_BOOSTS } from './sudokuhub.js';
 import { BlastHub, blastProfile, BL_SKINS, BL_BOOSTS } from './blasthub.js';
 import { makeBoomHub, makeCaravanHub, boomProfile, caravanProfile, PARTY_CATALOG } from './party.js';
 
 // Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
 export const SCENES = [{ id: 'classic', tier: 'std' }, { id: 'slate', tier: 'std' }, { id: 'aurora', tier: 'med' }, { id: 'sunset', tier: 'med' }, { id: 'snow', tier: 'vip' }, { id: 'newyear', tier: 'vip' }];
-const SCENE_GAMES = ['tycoon', 'sea', 'durak', 'boom', 'caravan', 'blast', 'match'];
-export const RATED_GAMES = ['sea', 'durak', 'boom', 'caravan', 'blast', 'match'];
+const SCENE_GAMES = ['tycoon', 'sea', 'durak', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
+export const RATED_GAMES = ['sea', 'durak', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
 function scenesOf(u, vip) {
   const m = (u.meta || {}).scenes || {};
   const out = {};
@@ -66,7 +68,9 @@ export class Hub {
     this.caravan = makeCaravanHub(this); // Karvon
     this.blast = new BlastHub(this); // Blok Master
     this.match = new MatchHub(this); // Animal Match
-    this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast, this.match];
+    this.g2048 = new G2048Hub(this); // 2048
+    this.sudoku = new SudokuHub(this); // Sudoku
+    this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast, this.match, this.g2048, this.sudoku];
     this.imgV = 1;
     store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
     this.timer = setInterval(() => this.loop(), 500);
@@ -109,6 +113,8 @@ export class Hub {
       caravan: caravanProfile(u, vip),
       blast: blastProfile(u, vip),
       match: matchProfile(u, vip),
+      g2048: tfProfile(u, vip),
+      sudoku: sdProfile(u, vip),
       scenes: scenesOf(u, vip),
     };
   }
@@ -131,7 +137,7 @@ export class Hub {
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeGroups: BADGES.map((b) => b.g), badgeVipDays: ALL_BADGES_VIP_DAYS, badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
-      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: { ...PARTY_CATALOG, blast: { skins: BL_SKINS, boosts: BL_BOOSTS }, match: { skins: MT_SKINS, sets: MT_SETS, boosts: MT_BOOSTS } }, scenes: SCENES, packs: publicPacks(),
+      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: { ...PARTY_CATALOG, blast: { skins: BL_SKINS, boosts: BL_BOOSTS }, match: { skins: MT_SKINS, sets: MT_SETS, boosts: MT_BOOSTS }, g2048: { skins: TF_SKINS, boosts: TF_BOOSTS }, sudoku: { skins: SD_SKINS, boosts: SD_BOOSTS } }, scenes: SCENES, packs: publicPacks(),
     });
     // boshqa o'yinlardagi oldingi yutuqlar uchun ham nishonlar beriladi
     await this.giveBadges(user.id, null);
@@ -237,6 +243,8 @@ export class Hub {
     if (msg.t.startsWith('cv')) return this.caravan.handle(id, msg);
     if (msg.t.startsWith('bl')) return this.blast.handle(id, msg);
     if (msg.t.startsWith('mt')) return this.match.handle(id, msg);
+    if (msg.t.startsWith('tf')) return this.g2048.handle(id, msg);
+    if (msg.t.startsWith('sd')) return this.sudoku.handle(id, msg);
     switch (msg.t) {
       case 'quick': this.exitGames(id); return this.joinQueue(id, msg.mapId);
       case 'create': this.exitGames(id); return this.createRoom(id, msg.mapId);
@@ -992,17 +1000,18 @@ export class Hub {
       live.push({ game: key, code: r.code, status: r.status, mode: r.set?.mode || null, quick: !!r.quick, bot: ps.some((p) => p.isBot), botLevel: r.bot || null, stake: r.set?.stake || 0, priv: !!(r.set?.priv || r.priv),
         players: ps.map(pl), startedAt: r.startedAt || null, createdAt: r.createdAt || null });
     }
-    for (const [h, key] of [[this.blast, 'blast'], [this.match, 'match']]) for (const [uid, sess] of h.games) {
+    for (const [h, key] of [[this.blast, 'blast'], [this.match, 'match'], [this.g2048, 'g2048'], [this.sudoku, 'sudoku']]) for (const [uid, sess] of h.games) {
       if (sess.rewarded) continue;
       const u = this.clients.get(uid)?.user;
       const g = sess.game;
       live.push({ game: key, code: null, status: g.phase === 'paused' ? 'paused' : 'playing', players: [{ id: uid, name: u?.name || uid, bot: false, online: this.clients.has(uid) }],
-        score: g.score || 0, level: g.level != null ? g.level + 1 : null, startedAt: sess.at });
+        score: typeof g.score === 'number' ? g.score : 0, level: typeof g.level === 'number' ? g.level + 1 : null, mode: key === 'sudoku' ? g.level : sess.mode || null,
+        maxTile: g.maxTile || null, left: key === 'sudoku' ? g.left() : null, mistakes: key === 'sudoku' ? g.mistakes : null, startedAt: sess.at });
     }
     const gameOf = (uid) => {
       if (this.userRoom.has(uid)) return 'tycoon';
       for (const [h, key] of roomHubs) if (h.userRoom.has(uid)) return key;
-      for (const [h, key] of [[this.blast, 'blast'], [this.match, 'match']]) { const ss = h.games.get(uid); if (ss && !ss.rewarded) return key; }
+      for (const [h, key] of [[this.blast, 'blast'], [this.match, 'match'], [this.g2048, 'g2048'], [this.sudoku, 'sudoku']]) { const ss = h.games.get(uid); if (ss && !ss.rewarded) return key; }
       return null;
     };
     const queues = {};
@@ -1016,7 +1025,7 @@ export class Hub {
   }
 
   async gamesData(msg) {
-    const game = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match'].includes(msg.game) ? msg.game : null;
+    const game = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'].includes(msg.game) ? msg.game : null;
     const offset = Math.max(0, Number(msg.offset) || 0);
     const t0 = Date.now() - ((Date.now() + 5 * 36e5) % 864e5); // bugun (Toshkent vaqti)
     const [history, today] = await Promise.all([this.store.listPlays(game, 30, offset), this.store.playsSummary(t0)]);

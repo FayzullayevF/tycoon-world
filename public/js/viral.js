@@ -47,6 +47,8 @@ const D = {
 const GAMES = {
   tycoon: { e: '🏙', img: 'tycoon', n: { uz: 'Tycoon World', ru: 'Tycoon World', en: 'Tycoon World' } },
   match: { e: '🐼', img: 'match', n: { uz: 'Animal Match', ru: 'Animal Match', en: 'Animal Match' } },
+  g2048: { e: '🔢', img: 'g2048', n: { uz: '2048', ru: '2048', en: '2048' } },
+  sudoku: { e: '🧩', img: 'sudoku', n: { uz: 'Sudoku', ru: 'Судоку', en: 'Sudoku', kk: 'Судоку', ky: 'Судоку', tg: 'Судоку' } },
   blast: { e: '🧱', img: 'blast', n: { uz: 'Blok Master', ru: 'Блок Мастер', en: 'Block Master', kk: 'Блок Мастер', ky: 'Блок Мастер', tg: 'Блок Мастер' } },
   durak: { e: '🃏', img: 'durak', n: { uz: 'Durak', ru: 'Дурак', en: 'Durak', kk: 'Дурак', ky: 'Дурак', tg: 'Дурак' } },
   sea: { e: '⚓', img: 'sea', n: { uz: 'Dengiz Jangi+', ru: 'Морской бой+', en: 'Sea Battle+', kk: 'Теңіз шайқасы+', ky: 'Деңиз согушу+', tg: 'Ҷанги баҳрӣ+' } },
