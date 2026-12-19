@@ -1,4 +1,3 @@
-import { MAPS } from './maps.js';
 // Telegram bot: /start xabari, Mini App tugmasi, Stars to'lovlari (long polling — webhook sozlash shart emas)
 
 // Stars bilan sotiladigan narsalar: barcha o'yinlar uchun umumiy olmos to'plamlari va o'yinlarning maxsus to'plamlari
@@ -151,6 +150,8 @@ const ABOUT = {
   },
 };
 
+// O'yinchilar guruhi (mini app'dagi taklif oynasi shu yerga olib kiradi)
+export const GROUP = (process.env.GROUP || 'tycoon_world_official').replace(/^@/, '');
 const CHANNEL = (process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '');
 
 // /start xabari — 3 tilda (rasm ostidagi matn 1024 belgidan oshmasligi kerak)
@@ -168,21 +169,10 @@ function welcomeText(langCode) {
 const GAME_HINT = "guruhda yozing · пишите в группе · use it in a group";
 const GROUP_WELCOME = `🎲 <b>Tycoon World</b> guruhga qo'shildi! · добавлен в группу! · joined the group!
 
-🇺🇿 O'yin boshlash uchun /game yozing — 4 kishilik xona ochiladi (VIP bo'lsangiz — 6 kishilik).
-🇷🇺 Чтобы начать, напишите /game — откроется комната на 4 игрока (для VIP — на 6).
-🇬🇧 Type /game to start — a 4-player room opens (6 players for VIP).`;
+🇺🇿 /game yozing va 9 ta o'yindan birini tanlang. Hech kim qo'shilmasa — bot bilan o'ynaysiz.
+🇷🇺 Напишите /game и выберите одну из 9 игр. Если никто не присоединится — сыграете с ботом.
+🇬🇧 Type /game and pick one of 9 games. If nobody joins, you play with a bot.`;
 
-const GT = {
-  uz: { newGame: "🎲 <b>Tycoon World</b> — yangi o'yin!", map: 'Xarita', players: "O'yinchilar", nobody: "hali hech kim yo'q", code: 'Kod',
-    howJoin: "👇 Qo'shilish uchun tugmani bosing. Xona egasi (⭐) o'yinni boshlaydi.", join: "🎮 O'yinga qo'shilish", joinAlt: "🤖 Ochilmasa — bot orqali",
-    started: "▶️ <b>O'yin boshlandi!</b>", finished: "🏁 O'yin tugadi", over: "🏁 <b>O'yin tugadi!</b>", winner: "G'olib", bankrupt: 'bankrot', again: "Yana o'ynash: /game" },
-  ru: { newGame: '🎲 <b>Tycoon World</b> — новая игра!', map: 'Карта', players: 'Игроки', nobody: 'пока никого', code: 'Код',
-    howJoin: '👇 Нажмите кнопку, чтобы присоединиться. Хозяин комнаты (⭐) начинает игру.', join: '🎮 Присоединиться', joinAlt: '🤖 Не открывается — через бота',
-    started: '▶️ <b>Игра началась!</b>', finished: '🏁 Игра окончена', over: '🏁 <b>Игра окончена!</b>', winner: 'Победитель', bankrupt: 'банкрот', again: 'Сыграть ещё: /game' },
-  en: { newGame: '🎲 <b>Tycoon World</b> — new game!', map: 'Map', players: 'Players', nobody: 'nobody yet', code: 'Code',
-    howJoin: '👇 Tap the button to join. The room host (⭐) starts the game.', join: '🎮 Join the game', joinAlt: "🤖 Doesn't open? Via the bot",
-    started: '▶️ <b>The game has started!</b>', finished: '🏁 Game over', over: '🏁 <b>Game over!</b>', winner: 'Winner', bankrupt: 'bankrupt', again: 'Play again: /game' },
-};
 const pickLang = (l) => (/^(kk|ky|tg)/.test(l || '') ? l.slice(0, 2) : /^(ru|uk|be)/.test(l || '') ? 'ru' : /^uz/.test(l || '') ? 'uz' : /^en/.test(l || '') ? 'en' : 'uz');
 // Qozoq, qirg'iz, tojik tillari uchun qisqa matnlar (qolganlari ruscha)
 const ruBase = (L) => (['kk', 'ky', 'tg'].includes(L) ? 'ru' : L);
@@ -198,6 +188,7 @@ export class TelegramBot {
     this.store = store;
     this.onVip = onVip; // (userId) => void — klientga yangi holatni yuborish
     this.offset = 0;
+    this.members = new Set(); // guruhda borligi aniqlanganlar
     this.running = false;
   }
 
@@ -245,7 +236,7 @@ export class TelegramBot {
     while (this.running) {
       try {
         const updates = await this.api('getUpdates', {
-          offset: this.offset, timeout: 25, allowed_updates: ['message', 'pre_checkout_query'],
+          offset: this.offset, timeout: 25, allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
         });
         for (const u of updates) {
           this.offset = u.update_id + 1;
@@ -264,6 +255,7 @@ export class TelegramBot {
       const ok = typeof q.invoice_payload === 'string' && q.invoice_payload.startsWith('vip:');
       return this.api('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, error_message: ok ? undefined : 'Invalid' });
     }
+    if (u.callback_query) return this.hub?.group.onCallback(u.callback_query);
     const m = u.message;
     if (!m) return;
     if (m.successful_payment) return this.onPaid(m);
@@ -294,7 +286,7 @@ export class TelegramBot {
 
     if (cmd === 'game' || cmd === 'play') {
       if (!isGroup) return this.sendWelcome(m, true);
-      return this.groupGame(m);
+      return this.hub?.group.menu(m);
     }
     if (cmd === 'start' || cmd === 'help' || cmd === 'rules') {
       if (isGroup) return this.groupWelcome(m.chat.id, m.from?.language_code);
@@ -370,69 +362,16 @@ export class TelegramBot {
     }).catch((e) => console.error('[bot] group welcome', e.message));
   }
 
-  async groupGame(m) {
-    if (!this.hub) return;
-    const from = m.from || {};
-    const tgUser = {
-      id: String(from.id), name: [from.first_name, from.last_name].filter(Boolean).join(' ').slice(0, 40) || 'Player',
-      username: from.username || null, photo_url: null, lang: from.language_code || null,
-    };
-    const room = await this.hub.createGroupRoom(tgUser, m.chat);
-    if (!room) return;
-    const msg = await this.api('sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', ...this.groupRoomView(room), link_preview_options: { is_disabled: true } });
-    room.group.msgId = msg.message_id;
-  }
-
-  groupRoomView(room) {
-    const t = GT[ruBase(pickLang(room.group.lang))];
-    const map = MAPS[room.mapId];
-    const mapName = map?.name?.[ruBase(pickLang(room.group.lang))] || map?.name?.en || room.mapId;
-    const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    const players = room.players.map((p, i) => `${i + 1}. ${esc(p.name)}${p.vip ? ' 👑' : ''}${p.isBot ? ' 🤖' : ''}${p.id === room.hostId ? ' ⭐' : ''}`).join('\n');
-    const L = this.links(room.code);
-    let head, kb = [];
-    if (room.status === 'lobby') {
-      head = `${t.newGame}\n\n🗺 ${t.map}: <b>${esc(mapName)}</b>\n👥 ${t.players}: <b>${room.players.length}/${room.max}</b>${room.max === 6 ? ' (VIP)' : ''}\n${players || `<i>${t.nobody}</i>`}\n\n🔑 ${t.code}: <b>${room.code}</b>\n${t.howJoin}`;
-      if (room.players.length < room.max) {
-        kb = [[{ text: t.join, url: L.app }], [{ text: t.joinAlt, url: L.start }]];
-      }
-    } else if (room.status === 'playing') {
-      head = `${t.started}\n\n🗺 ${esc(mapName)} · 🔑 ${room.code}\n${players}`;
-    } else {
-      head = `${t.finished} · 🔑 ${room.code}\n\n${t.again}`;
-    }
-    return { text: head, reply_markup: kb.length ? { inline_keyboard: kb } : undefined };
-  }
-
-  async updateGroupRoom(room) {
-    if (!room.group?.msgId) return;
-    const v = this.groupRoomView(room);
-    const key = v.text + JSON.stringify(v.reply_markup || {});
-    if (room.group.lastKey === key) return;
-    room.group.lastKey = key;
+  // Rasmiy guruhga a'zoligini tekshirish: true / false, bilib bo'lmasa null (bot guruhda admin bo'lishi kerak)
+  async isGroupMember(userId) {
+    if (!/^\d+$/.test(String(userId))) return null;
+    if (this.members.has(String(userId))) return true;
     try {
-      await this.api('editMessageText', { chat_id: room.group.chatId, message_id: room.group.msgId, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...v, reply_markup: v.reply_markup || { inline_keyboard: [] } });
-    } catch (e) {
-      if (!/not modified/.test(e.message)) console.error('[group] edit', e.message);
-    }
-  }
-
-  async postGroupResult(room) {
-    const g = room.game;
-    if (!g?.result || !room.group) return;
-    const t = GT[ruBase(pickLang(room.group.lang))];
-    const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    const medal = ['🥇', '🥈', '🥉'];
-    const lines = g.result.ranking.map((r) => {
-      const p = g.players[r.p];
-      return `${medal[r.place - 1] || `${r.place}.`} ${esc(p.name)}${p.isBot ? ' 🤖' : ''} — ${p.bankrupt ? t.bankrupt : `💰 ${r.worth}`}`;
-    }).join('\n');
-    const winner = g.players[g.result.ranking[0].p];
-    await this.api('sendMessage', {
-      chat_id: room.group.chatId, parse_mode: 'HTML',
-      text: `${t.over} · 🔑 ${room.code}\n\n🏆 ${t.winner}: <b>${esc(winner.name)}</b>\n\n${lines}\n\n${t.again}`,
-    });
-    await this.updateGroupRoom(room);
+      const m = await this.api('getChatMember', { chat_id: `@${GROUP}`, user_id: Number(userId) });
+      const ok = ['creator', 'administrator', 'member'].includes(m.status) || (m.status === 'restricted' && !!m.is_member);
+      if (ok) this.members.add(String(userId));
+      return ok;
+    } catch { return null; }
   }
 
   // Foydalanuvchiga bot orqali xabar (sovg'a, mukofot)

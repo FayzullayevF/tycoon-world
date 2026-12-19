@@ -216,7 +216,14 @@ export class DurakHub {
     const r = this.rooms.get(code);
     const u = this.user(id);
     if (!r) return this.err(id, 'room_not_found');
-    if (r.players.some((p) => p.id === id)) { this.userRoom.set(id, code); this.sendRoom(r); if (r.game) this.sendGame(r); return; }
+    if (r.players.some((p) => p.id === id)) {
+      if (this.userRoom.get(id) !== code) this.enter(id);
+      this.userRoom.set(id, code);
+      this.hub.group.opened(r, id);
+      this.sendRoom(r);
+      if (r.game) this.sendGame(r);
+      return;
+    }
     if (r.status !== 'lobby') return this.err(id, 'room_started');
     if (r.players.length >= r.max) return this.err(id, 'room_full');
     if (!this.canPay(u, r.set.stake)) return this.err(id, 'dk_coins');
@@ -443,13 +450,14 @@ export class DurakHub {
     const r = this.roomOf(id);
     if (!r) return;
     if (r.game) { const p = r.game.players.find((x) => x.id === id); if (p) p.connected = false; }
-    if (r.status === 'lobby') this.leave(id);
+    if (r.status === 'lobby' && !(r.group && !r.group.done)) this.leave(id); // guruh o'yini: joyi saqlanadi
   }
 
   loop() {
     this.processQueue();
     const now = Date.now();
     for (const [code, r] of this.rooms) {
+      if (r.group && !r.group.done && r.status === 'lobby') continue; // guruhdan ochilgan, odamlar hali kirmoqda (group.js kuzatadi)
       if (r.status === 'playing' && r.game) {
         const g = r.game;
         let changed = g.tick();

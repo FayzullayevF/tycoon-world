@@ -208,6 +208,7 @@ export function makeGame(cfg) {
         ${chips('stake', STAKES.map((v) => [v, v ? '🪙 ' + fmtK(v) : T('free0')]))}
         ${chips('players', Array.from({ length: cfg.maxN - 1 }, (_, i) => [i + 2, String(i + 2)]))}
         <div class="setrow"><span>🔒 ${T('priv')}</span><div class="chips"><button class="chip ${set.priv ? 'on' : ''}" data-${A}="priv">${set.priv ? '✓ ' + T('priv') : T('privHint')}</button></div></div>
+        ${cfg.homeExtra ? cfg.homeExtra(api) : ''}
         <button class="btn gold" style="margin-top:10px;height:56px;flex-direction:column;gap:0" data-${A}="playOnline"><span style="font-size:17px">${T('playOnline')}</span><small style="font-size:11px;font-weight:700">${set.priv ? T('friendSub') : T('playOnlineSub')}</small></button>
         <div class="pklevels">${['easy', 'normal', 'hard'].map((l) => `<button class="chip ${s.level === l ? 'on' : ''}" data-${A}="level" data-l="${l}">${T(l)}</button>`).join('')}</div>
         <div class="pkbtns"><button class="btn sm" data-${A}="bot">${T('vsBot')}</button><button class="btn ghost sm" data-${A}="quick">${T('quick')}</button></div>
@@ -261,7 +262,7 @@ export function makeGame(cfg) {
         <div class="dkreacts">${cfg.reactions.map((e) => `<button data-${A}="react" data-e="${e}">${e}</button>`).join('')}${C.chatBtnHtml()}</div>
         <div class="dkquick">${quick.map((q) => `<button data-${A}="say" data-q="${C.esc(q)}">${C.esc(q)}</button>`).join('')}</div>
       </div>
-      ${s.menu ? `<div data-k="${P}menu" class="overlay" data-${A}="menuClose"><div class="sheet"><div class="grab"></div>
+      ${s.menu ? `<div data-k="${P}menu" class="overlay" data-${A}="menuClose"><div class="sheet"><div class="grab"></div>${cfg.menuExtra ? cfg.menuExtra(api) : ''}
         <button class="mitem" data-${A}="rulesIn"><span>📘</span>${T('rules')}</button>
         <button class="mitem" data-act="lookOpen" data-game="${cfg.key}"><span>🎨</span>${T('look')}</button>
         <button class="mitem" data-${A}="resign" style="color:#FF7A7E"><span>🏳️</span>${T('resign')}</button>

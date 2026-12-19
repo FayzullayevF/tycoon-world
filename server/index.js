@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws';
 import { createStore } from './db.js';
 import { verifyInitData } from './auth.js';
 import { Hub } from './hub.js';
-import { TelegramBot } from './telegram.js';
+import { TelegramBot, GROUP } from './telegram.js';
 import { ImageService } from './images.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +32,7 @@ const APP_SHORT_NAME = process.env.APP_SHORT_NAME || '';
 const PRICES = { m1: Number(process.env.VIP_PRICE_1M || 69), m3: Number(process.env.VIP_PRICE_3M || 199) };
 const hub = new Hub({
   store, payments: null, adminUsernames: ADMIN_USERNAMES, adminIds: ADMIN_IDS, prices: PRICES,
-  links: () => ({ bot: bot?.username || process.env.BOT_USERNAME || 'TycoonWorldBot', app: APP_SHORT_NAME }),
+  links: () => ({ bot: bot?.username || process.env.BOT_USERNAME || 'TycoonWorldBot', app: APP_SHORT_NAME, group: GROUP }),
 });
 
 if (BOT_TOKEN) {

@@ -6,6 +6,7 @@ import { MatchHub, matchProfile, MT_SKINS, MT_SETS, MT_BOOSTS } from './matchhub
 import { G2048Hub, tfProfile, TF_SKINS, TF_BOOSTS } from './g2048hub.js';
 import { SudokuHub, sdProfile, SD_SKINS, SD_BOOSTS } from './sudokuhub.js';
 import { BlastHub, blastProfile, BL_SKINS, BL_BOOSTS } from './blasthub.js';
+import { GroupGames } from './group.js';
 import { makeBoomHub, makeCaravanHub, boomProfile, caravanProfile, PARTY_CATALOG } from './party.js';
 
 // Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
@@ -71,11 +72,13 @@ export class Hub {
     this.g2048 = new G2048Hub(this); // 2048
     this.sudoku = new SudokuHub(this); // Sudoku
     this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast, this.match, this.g2048, this.sudoku];
+    this.group = new GroupGames(this); // guruhdagi /game
+    this.today = 0;
     this.imgV = 1;
     store.getSetting('imgV').then((v) => { if (v) this.imgV = Number(v) || 1; }).catch(() => {});
     this.timer = setInterval(() => this.loop(), 500);
-    this.slowTimer = setInterval(() => this.slowLoop(), 60_000);
-    setTimeout(() => this.slowLoop(), 3000);
+    this.slowTimer = setInterval(() => { this.slowLoop(); this.liveLoop(); }, 60_000);
+    setTimeout(() => { this.slowLoop(); this.liveLoop(); }, 3000);
   }
 
   stop() { clearInterval(this.timer); clearInterval(this.slowTimer); }
@@ -150,6 +153,7 @@ export class Hub {
       this.sendChatHistory(room, user.id);
     } else this.userRoom.delete(user.id);
     for (const h of this.subs) h.onConnect(user.id);
+    this.send(user.id, this.liveMsg());
     return true;
   }
 
@@ -198,7 +202,7 @@ export class Hub {
       const p = room.game.players.find((x) => x.id === ws.userId);
       if (p) p.connected = false;
       this.broadcast(room);
-    } else if (room.status === 'lobby') {
+    } else if (room.status === 'lobby' && !(room.group && !room.group.done)) { // guruh o'yini: joyi saqlanadi
       this.leaveRoom(ws.userId);
     }
   }
@@ -282,6 +286,10 @@ export class Hub {
       case 'myGames': {
         const list = await this.store.listUserGames(id, 30, Number(msg.offset) || 0);
         return this.send(id, { t: 'myGames', offset: Number(msg.offset) || 0, list });
+      }
+      case 'groupCheck': { // rasmiy guruhga a'zomi? (bot guruhda bo'lmasa yoki DEV rejimda — null)
+        const member = this.payments?.isGroupMember ? await this.payments.isGroupMember(id) : null;
+        return this.send(id, { t: 'groupState', member });
       }
       case 'where': { // admin uchun: foydalanuvchi ilovaning qaysi ekranida
         const c = this.clients.get(id);
@@ -503,41 +511,25 @@ export class Hub {
     return room;
   }
 
-  // Telegram guruhida /game: xona ochiladi, guruhga "Qo'shilish" tugmali xabar chiqadi
-  async createGroupRoom(tgUser, chat) {
-    const u = await this.store.getOrCreate(tgUser.id, tgUser);
-    delete u._created;
-    if (u.banned) return null;
-    const vip = this.isVip(u);
-    const mapId = 'uz';
-    const room = { code: this.newCode(), hostId: u.id, mapId, players: [], status: 'lobby', game: null,
-      quick: false, max: vip ? 6 : 4, botAt: 0, reactAt: {}, createdAt: Date.now(), minutes: 20, votes: {},
-      group: { chatId: chat.id, title: chat.title || '', lang: tgUser.lang, msgId: null, by: u.name, vip } };
-    this.rooms.set(room.code, room);
-    return room;
-  }
-
-  // Guruhdagi xabarni yangilash (o'yinchilar ro'yxati, holat) — 1.5 soniyada bir marta
-  groupUpdate(room) {
-    if (!room.group || !this.payments?.updateGroupRoom) return;
-    clearTimeout(room.group.timer);
-    room.group.timer = setTimeout(() => this.payments.updateGroupRoom(room).catch((e) => console.error('[group]', e.message)), 1500);
-  }
-
   joinRoom(id, code) {
     const u = this.clients.get(id)?.user;
     const room = this.rooms.get(code);
     if (!u) return;
     if (!room) return this.err(id, 'room_not_found');
-    if (room.players.some((p) => p.id === id)) { this.userRoom.set(id, code); this.sendChatHistory(room, id); return this.sendRoom(room); }
+    if (room.players.some((p) => p.id === id)) {
+      if (this.userRoom.get(id) !== code) this.leaveRoom(id);
+      this.userRoom.set(id, code);
+      this.group.opened(room, id);
+      this.sendChatHistory(room, id);
+      return this.sendRoom(room);
+    }
     if (room.status !== 'lobby') return this.err(id, 'room_started');
     if (room.players.length >= room.max) return this.err(id, 'room_full');
     this.leaveRoom(id);
     room.players.push(this.seat(u));
     this.userRoom.set(id, code);
-    // guruh xonasi: /game yozgan odam hali kirmagan bo'lsa, birinchi kirgan xona egasi bo'ladi
+    this.group.opened(room, id);
     if (!room.players.some((p) => p.id === room.hostId)) room.hostId = room.players.find((p) => !p.isBot)?.id || id;
-    if (room.group && room.group.hostTg === undefined) room.group.hostTg = room.hostId;
     this.sendRoom(room);
     this.sendChatHistory(room, id);
   }
@@ -558,7 +550,7 @@ export class Hub {
     }
     const humans = (room.status === 'playing' ? room.game.players.filter((p) => !p.isBot && this.userRoom.get(p.id) === code)
       : room.players.filter((p) => !p.isBot));
-    if (!humans.length && !(room.group && room.status === 'lobby')) { this.rooms.delete(code); return; }
+    if (!humans.length) { this.rooms.delete(code); return; }
     if (room.hostId === id && humans.length) room.hostId = humans[0].id;
     this.sendRoom(room);
   }
@@ -887,7 +879,6 @@ export class Hub {
     }
     g.result.rewards = rewards;
     this.sendRoom(room);
-    if (room.group && this.payments?.postGroupResult) this.payments.postGroupResult(room).catch((e) => console.error('[group result]', e.message));
     this.recordPlay('tycoon', room, g.players.map((p, i) => { const r = g.result.ranking.find((x) => x.p === i); return { id: p.id, name: p.name, bot: !!p.isBot, place: r?.place, win: r?.place === 1, score: r?.worth ?? 0 }; }), { mode: room.mapId, private: privateGame, reason: g.result.reason, info: { group: !!room.group, quick: !!room.quick } });
     try {
       await this.store.addGame({
@@ -911,7 +902,6 @@ export class Hub {
   }
 
   sendRoom(room) {
-    if (room.group) this.groupUpdate(room);
     const pub = this.roomPublic(room);
     const ids = new Set(room.players.filter((p) => !p.isBot).map((p) => p.id));
     if (room.game) room.game.players.forEach((p) => !p.isBot && ids.add(p.id));
@@ -926,6 +916,7 @@ export class Hub {
     try {
       this.processQueue();
       for (const h of this.subs) h.loop();
+      this.group.tick();
       const now = Date.now();
       for (const room of this.rooms.values()) {
         if (room.status !== 'playing') continue;
@@ -953,6 +944,22 @@ export class Hub {
     } catch (e) {
       console.error('[loop]', e);
     }
+  }
+
+  // O'yinlar ro'yxati tepasidagi raqamlar: haqiqiy onlayn odamlar, hozir ketayotgan va bugun o'ynalgan o'yinlar
+  liveMsg() {
+    const solo = [this.blast, this.match, this.g2048, this.sudoku].reduce((n, h) => n + [...h.games].filter(([uid, x]) => !x.rewarded && x.game.phase !== 'paused' && this.clients.has(uid)).length, 0);
+    const games = [...this.rooms.values()].filter((r) => r.status === 'playing').length
+      + [this.sea, this.durak, this.boom, this.caravan].reduce((n, h) => n + h.liveCount(), 0) + solo;
+    return { t: 'live', online: this.clients.size, games, today: this.today };
+  }
+  async liveLoop() {
+    try {
+      const t0 = Date.now() - ((Date.now() + 5 * 36e5) % 864e5); // bugun (Toshkent vaqti)
+      this.today = Object.values(await this.store.playsSummary(t0)).reduce((n, x) => n + x.games, 0);
+    } catch (e) { console.error('[live]', e.message); }
+    const m = this.liveMsg();
+    for (const id of this.clients.keys()) this.send(id, m);
   }
 
   // Haftalik reyting: yangi hafta boshlanganda top-3 ga olmos beriladi va hisob nolga tushadi

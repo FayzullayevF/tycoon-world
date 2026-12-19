@@ -332,6 +332,7 @@ export function gamesView() {
     <div class="pad row" style="padding-top:16px;gap:10px">${C.avatar(me, 44)}<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${C.esc(me.name)} ${me.vip ? '<span class="badge-vip">VIP</span>' : ''}</div><div class="muted" style="font-size:12px">${T('gamesSub')}</div></div>${C.langBtn()}${C.diamondPill()}</div>
     ${C.launcherBanners()}
     <div class="pad"><h1 class="h1 lch">🎮 ${T('allGames')}</h1></div>
+    ${C.liveChips()}
     <div class="pad col" style="gap:10px;margin-top:8px">
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon' })}
       ${card('g2048', '🔢', '2048', T('tfSub'), { act: 'open2048', badge: T('isNew') })}

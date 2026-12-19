@@ -21,7 +21,7 @@ export class CaravanGame {
   constructor({ players, rnd = Math.random, now = Date.now }) {
     this.rnd = rnd; this.now = now;
     const seats = SEATS[players.length] || SEATS[4];
-    this.players = players.map((p, i) => ({ id: p.id, name: p.name, isBot: !!p.isBot, vip: !!p.vip, level: p.level || 'normal', skin: p.skin || 'classic',
+    this.players = players.map((p, i) => ({ id: p.id, name: p.name, isBot: !!p.isBot, vip: !!p.vip, level: p.level || 'normal', skin: p.skin || 'classic', die: p.die || 'classic',
       seat: seats[i], camels: Array(CAMELS).fill(-1), rerolls: p.rerolls || 0, out: false, place: 0, timeouts: 0, auto: false, connected: true, home: 0 }));
     this.cur = Math.floor(rnd() * this.players.length);
     this.phase = 'roll'; // roll | move | over
@@ -221,7 +221,7 @@ export class CaravanGame {
       movable: me && this.phase === 'move' && this.cur === i ? this.movable(i) : [],
       rerolls: me ? me.rerolls : 0, canReroll: !!me && this.phase === 'move' && this.cur === i && me.rerolls > 0 && !this.usedReroll,
       deadline: this.deadline, serverNow: this.now(), waiting: this.waitingFor(),
-      players: this.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, vip: p.vip, skin: p.skin, seat: p.seat, camels: p.camels, home: p.home, out: p.out, place: p.place,
+      players: this.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, vip: p.vip, skin: p.skin, die: p.die, seat: p.seat, camels: p.camels, home: p.home, out: p.out, place: p.place,
         auto: p.auto, connected: p.connected, resigned: !!p.resigned })),
     };
   }

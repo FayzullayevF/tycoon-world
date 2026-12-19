@@ -177,6 +177,9 @@ function onMsg(m) {
         catalog: m.catalog, uiThemes: m.uiThemes || [], imgV: m.imgV || 1,
         wheel: m.wheel || [], badgesAll: m.badges || [], badgeGroups: m.badgeGroups || [], badgeVipDays: m.badgeVipDays || 1, dailyRewards: m.dailyRewards || [], weeklyPrizes: m.weeklyPrizes || [], refBonus: m.refBonus || 100, badgeReward: m.badgeReward || 25,
         seaCat: m.sea || { skins: [], items: [] }, dkCat: m.durak || { backs: [], tables: [] }, partyCat: m.party || {}, packs: m.packs || [] });
+      // o'yinga taklif bilan kirgan bo'lsa, guruh oynasi chiqmaydi
+      if (!S.groupChecked && !S.pendingDk && !S.pendingSea && !S.pendingBm && !S.pendingCv && !S.pendingCode && !S.direct) send({ t: 'groupCheck' });
+      S.groupChecked = true;
       if (S.pendingDk) { send({ t: 'dkJoin', code: S.pendingDk }); S.pendingDk = null; }
       if (S.pendingSea) { send({ t: 'seaJoin', code: S.pendingSea }); S.pendingSea = null; }
       if (S.pendingBm) { send({ t: 'bmJoin', code: S.pendingBm }); S.pendingBm = null; }
@@ -184,6 +187,8 @@ function onMsg(m) {
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
+    case 'live': S.live = m; break;
+    case 'groupState': S.groupAsk = m.member === true ? false : m.member === false || ls.get('tw_group') !== '1'; break;
     case 'prices': S.prices = m.prices; S.packs = m.packs || S.packs; break;
     case 'me': {
       const first = !S.me;
@@ -194,7 +199,7 @@ function onMsg(m) {
         loadLang(want).then(() => { document.documentElement.lang = getLang(); render(); if (S.me.lang !== getLang()) send({ t: 'setLang', lang: getLang() }); });
       }
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
-      if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; S.modal = { type: 'daily' }; }
+      if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; if (S.modal?.type === 'group') S.groupAsk = true; /* guruh oynasi bonusdan keyin */ S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
       if (first && !S.room && S.me.games === 0 && !ls.get('tw_guide') && !S.pendingCode && !S.pendingSea && !S.pendingDk && !S.pendingBm && !S.pendingCv && S.screen === 'home') { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
       if (first && S.me.admin && new URLSearchParams(location.search).get('screen') === 'admin') {
@@ -1614,6 +1619,8 @@ function modalHtml() {
       <div style="text-align:center;font-weight:800;color:var(--gold)">+${m.n} 💎</div>${m.vip ? `<div class="bgoal done" style="text-align:center;font-weight:800">${t('badgeVipGift', { d: m.vip })}</div>` : ''}<button class="btn gold" data-act="closeModal">OK</button>`;
   } else if (m.type === 'prize') {
     body = `<div style="font-size:44px;text-align:center">${m.vip ? '👑' : '🎉'}</div><b style="font-size:20px;text-align:center">${m.text}</b><button class="btn gold" data-act="closeModal">OK</button>`;
+  } else if (m.type === 'group') {
+    body = Vi.groupModal();
   } else if (m.type === 'vipAll') {
     body = vipAllHtml(m.game);
   } else if (m.type === 'premiumPreview' || m.type === 'vipLock') {
@@ -1888,6 +1895,7 @@ function render() {
     const w = S.room ? (S.game ? 'tycoonGame' : 'tycoonRoom') : Sea.active() ? 'sea' : Dk.active() ? 'durak' : Bm.active() ? 'boom' : Cv.active() ? 'caravan' : S.screen;
     if (w !== lastWhere) { lastWhere = w; send({ t: 'where', s: w }); }
   }
+  if (S.groupAsk && S.me && !S.modal && !S.room && S.screen === 'games' && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active()) { S.groupAsk = false; S.modal = { type: 'group' }; }
   let html;
   if (!S.me) {
     html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px"><div class="spinner"></div><div class="muted">${t('connecting')}</div></div>`;
@@ -2187,6 +2195,12 @@ $app.addEventListener('click', (ev) => {
       if (!S.room) S.screen = 'shop';
       return render();
     case 'closeModal': S.modal = null; return render();
+    case 'groupGo': {
+      haptic('medium'); ls.set('tw_group', '1'); S.modal = null; render();
+      const link = `https://t.me/${S.links?.group || 'tycoon_world_official'}`;
+      if (tg?.openTelegramLink) tg.openTelegramLink(link); else window.open(link, '_blank');
+      return;
+    }
     case 'chatOpen': haptic(); return S.chat.open ? chatClose() : chatOpen();
     case 'menuOpen': S.sheet = { type: 'menu' }; return render();
     case 'historyOpen': S.histList = null; S.sheet = { type: 'history' }; send({ t: 'history' }); chatClose(); return render();
@@ -2314,7 +2328,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
 
 // ---------------- ishga tushirish ----------------
 (function init() {
-  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml, nav, storyBtn: Vi.storyBtn, launcherBanners: Vi.launcherBanners };
+  const ctx = { S, send, render, t, tRaw, esc, fmt, haptic, notify, toast, ask, sfx, ICON, diamondPill, avatar, getLang, shareRich, shareLink, pack, langBtn, syncChat, chatBtnHtml, sceneFx, openLook, gemsHtml, nav, storyBtn: Vi.storyBtn, launcherBanners: Vi.launcherBanners, liveChips: Vi.liveChips };
   Dk.init(ctx);
   Sea.init(ctx);
   Bm.init(ctx);
@@ -2360,6 +2374,9 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
     const v = (new RegExp(`^${pre}_`, 'i').test(raw) ? raw.slice(3) : new URLSearchParams(location.search).get(pre) || '').toUpperCase();
     if (/^[A-Z0-9]{4}$/.test(v)) { S[key] = v; S.screen = scr; }
   }
+  // guruhdagi /game ro'yxatidan bir kishilik o'yin: startapp=g_match
+  const solo = (/^g_([a-z0-9]+)$/i.exec(tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('g') || '') || [])[1]?.toLowerCase();
+  if (['match', 'blast', 'g2048', 'sudoku'].includes(solo)) { S.screen = solo; S.direct = true; }
   if (/^SEA_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('sea')) { if (/^[A-Z0-9]{4}$/.test(sp)) { S.pendingSea = sp; S.screen = 'sea'; } }
   render();
   connect();

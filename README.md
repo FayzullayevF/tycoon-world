@@ -18,6 +18,7 @@ Telegram Mini App ichidagi biznes o'yin (Monopoliya lite): kubik tashla, shaharl
 server/
   index.js     — HTTP + WebSocket server, keep-alive
   engine.js    — o'yin qoidalari (dvigatel)
+  group.js     — guruhdagi /game: ro'yxat, yozilish, bot bilan / Boshlash, natija
   hub.js       — xonalar, tezkor o'yin navbati, botlar, mukofotlar
   maps.js      — doska va davlatlar (yangi davlat = shu faylga bitta obyekt)
   telegram.js  — bot: /start, Mini App tugmasi, Stars to'lovlari

@@ -7,36 +7,48 @@ const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { retur
 
 const D = {
   uz: {
+    liveOn: "{n} onlayn", liveGames: "{n} o'yin ketyapti", liveToday: "bugun {n} o'yin",
+    grT: "Guruhimizga qo'shiling!", grD: "Guruhda o'ynash qulayroq: /game yozasiz, o'yinni tanlaysiz va raqib shu yerning o'zida topiladi.", grGo: "Guruhga kirish", grLater: "Keyinroq",
     story: "📸 Story'ga joylash", send: "📤 Do'stlarga yuborish",
     score: "{e} {g}da {v} ochko to'pladim! Rekordimni yengib ko'r 👇", win: "🏆 {g}da g'alaba qozondim! Meni yenga olasanmi? 👇",
     play: "O'ynash", inv: "🎁 Do'stingni chaqir", invSub: 'Ikkalangizga +{n} 💎 · Taklif qilganlar: {r}', invBtn: 'Chaqirish',
     home: "📲 Bosh ekranga qo'shish", homeSub: "Tycoon World bir bosishda ochiladi", homeBtn: "Qo'shish", homeOk: "✅ Bosh ekranga qo'shildi!",
   },
   ru: {
+    liveOn: "{n} онлайн", liveGames: "идёт игр: {n}", liveToday: "сегодня игр: {n}",
+    grT: "Вступайте в нашу группу!", grD: "В группе играть удобнее: пишете /game, выбираете игру, и соперник находится прямо там.", grGo: "Вступить в группу", grLater: "Позже",
     story: '📸 Выложить в Story', send: '📤 Отправить друзьям',
     score: '{e} Набрал {v} очков в {g}! Побей мой рекорд 👇', win: '🏆 Я победил в {g}! Сможешь обыграть меня? 👇',
     play: 'Играть', inv: '🎁 Пригласи друга', invSub: 'Вам обоим +{n} 💎 · Приглашено: {r}', invBtn: 'Позвать',
     home: '📲 Добавить на главный экран', homeSub: 'Tycoon World будет открываться в одно касание', homeBtn: 'Добавить', homeOk: '✅ Добавлено на главный экран!',
   },
   en: {
+    liveOn: "{n} online", liveGames: "{n} games on now", liveToday: "{n} games today",
+    grT: "Join our group!", grD: "Playing in the group is easier: type /game, pick a game, and find opponents right there.", grGo: "Join the group", grLater: "Later",
     story: '📸 Post to Story', send: '📤 Send to friends',
     score: '{e} I scored {v} in {g}! Beat my record 👇', win: '🏆 I won in {g}! Can you beat me? 👇',
     play: 'Play', inv: '🎁 Invite a friend', invSub: '+{n} 💎 for both of you · Invited: {r}', invBtn: 'Invite',
     home: '📲 Add to Home Screen', homeSub: 'Open Tycoon World with one tap', homeBtn: 'Add', homeOk: '✅ Added to Home Screen!',
   },
   kk: {
+    liveOn: "{n} онлайн", liveGames: "қазір {n} ойын", liveToday: "бүгін {n} ойын",
+    grT: "Тобымызға қосылыңыз!", grD: "Топта ойнау ыңғайлырақ: /game деп жазып, ойынды таңдайсыз, қарсылас сол жерде табылады.", grGo: "Топқа кіру", grLater: "Кейінірек",
     story: '📸 Story-ге салу', send: '📤 Достарға жіберу',
     score: '{e} {g} ойынында {v} ұпай жинадым! Рекордымды жеңіп көр 👇', win: '🏆 {g} ойынында жеңдім! Мені жеңе аласың ба? 👇',
     play: 'Ойнау', inv: '🎁 Досыңды шақыр', invSub: 'Екеуіңізге +{n} 💎 · Шақырылды: {r}', invBtn: 'Шақыру',
     home: '📲 Басты экранға қосу', homeSub: 'Tycoon World бір басумен ашылады', homeBtn: 'Қосу', homeOk: '✅ Басты экранға қосылды!',
   },
   ky: {
+    liveOn: "{n} онлайн", liveGames: "азыр {n} оюн", liveToday: "бүгүн {n} оюн",
+    grT: "Тобубузга кошулуңуз!", grD: "Топто ойноо ыңгайлуураак: /game деп жазып, оюнду тандайсыз, атаандаш ошол жерден табылат.", grGo: "Топко кирүү", grLater: "Кийинчерээк",
     story: '📸 Story-ге жайгаштыруу', send: '📤 Досторго жөнөтүү',
     score: '{e} {g} оюнунда {v} упай топтодум! Рекордумду жеңип көр 👇', win: '🏆 {g} оюнунда жеңдим! Мени жеңе аласыңбы? 👇',
     play: 'Ойноо', inv: '🎁 Досуңду чакыр', invSub: 'Экөөңүзгө +{n} 💎 · Чакырылды: {r}', invBtn: 'Чакыруу',
     home: '📲 Башкы экранга кошуу', homeSub: 'Tycoon World бир басуу менен ачылат', homeBtn: 'Кошуу', homeOk: '✅ Башкы экранга кошулду!',
   },
   tg: {
+    liveOn: "{n} онлайн", liveGames: "ҳозир {n} бозӣ", liveToday: "имрӯз {n} бозӣ",
+    grT: "Ба гурӯҳи мо ҳамроҳ шавед!", grD: "Дар гурӯҳ бозӣ кардан қулайтар аст: /game нависед, бозиро интихоб кунед ва рақиб ҳамон ҷо ёфт мешавад.", grGo: "Ба гурӯҳ даромадан", grLater: "Баъдтар",
     story: '📸 Ба Story гузоштан', send: '📤 Ба дӯстон фиристодан',
     score: '{e} Дар {g} {v} хол ҷамъ кардам! Рекорди маро шикан 👇', win: '🏆 Дар {g} ғалаба кардам! Маро мағлуб карда метавонӣ? 👇',
     play: 'Бозӣ', inv: '🎁 Дӯстатро даъват кун', invSub: 'Ба ҳардуи шумо +{n} 💎 · Даъват шуд: {r}', invBtn: 'Даъват',
@@ -101,6 +113,16 @@ export function story(d) {
 }
 
 // O'yinlar ro'yxatining tepasidagi bannerlar
+// O'yinlar ro'yxati tepasida: haqiqiy raqamlar, server har daqiqada yuboradi
+export function liveChips() {
+  const v = C.S.live;
+  if (!v) return '<div class="livechips"></div>';
+  return `<div class="livechips"><span><i class="ldot"></i>${T('liveOn', { n: C.fmt(v.online) })}</span><span>🎲 ${T('liveGames', { n: C.fmt(v.games) })}</span>${v.today ? `<span>🏁 ${T('liveToday', { n: C.fmt(v.today) })}</span>` : ''}</div>`;
+}
+export const groupModal = () => `<div style="font-size:44px;text-align:center">👥</div><b style="font-size:20px;text-align:center">${T('grT')}</b>
+  <div class="muted" style="text-align:center;font-size:14px;line-height:1.45">${T('grD')}</div>
+  <button class="btn gold" data-act="groupGo">${T('grGo')}</button><button class="btn ghost" data-act="closeModal">${T('grLater')}</button>`;
+
 export function launcherBanners() {
   const me = C.S.me;
   const inv = `<button class="invban" data-act="invite"><span class="ibg">🎁</span><div class="grow" style="text-align:left;min-width:0"><b>${T('inv').replace(/^🎁\s*/, '')}</b><span>${T('invSub', { n: C.S.refBonus || 100, r: me.refs || 0 })}</span></div><span class="ibtn">${T('invBtn')}</span></button>`;

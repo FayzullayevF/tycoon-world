@@ -680,7 +680,7 @@ export class Game {
   // Vaqt tugaganda yoki bot uchun
   autoAct(pi, timeout = false) {
     const p = this.players[pi];
-    const save = p.timeouts;
+    const save = p.timeouts, auto = p.auto;
     let r;
     if (this.phase === 'auction') return { ok: true };
     if (this.trade && this.trade.from === pi) this.endTrade('cancel');
@@ -693,7 +693,7 @@ export class Game {
       if (p.isBot || p.auto) this.botBuild(pi);
       r = this.actIdx(pi, 'end');
     }
-    p.timeouts = save; // actIdx nolga tushirib yubormasin
+    p.timeouts = save; p.auto = auto; // actIdx nolga tushirib yubormasin (avto-rejim faqat o'yinchi o'zi bosganda o'chadi)
     return r;
   }
 
