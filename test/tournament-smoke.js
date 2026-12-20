@@ -1,5 +1,5 @@
 // Turnir: rejalash (teng guruhlar), joylashtirish (bo'sh o'tishlar), to'liq turnir oqimi, durang/qur'a, ilovani ochmaganlar, sovrinlar.
-process.env.GROUP_OPEN_MS = '300'; process.env.GROUP_EXPIRE_MS = '800'; process.env.TOUR_NEXT_MS = '50'; process.env.TOUR_REG_MS = '600000';
+process.env.GROUP_OPEN_MS = '300'; process.env.GROUP_EXPIRE_MS = '800'; process.env.TOUR_NEXT_MS = '50'; process.env.TOUR_REG_MS = '600000'; process.env.TOUR_BRACKET_MS = '50';
 import assert from 'node:assert';
 const { createStore } = await import('../server/db.js');
 const { Hub } = await import('../server/hub.js');
@@ -50,6 +50,7 @@ bot.api = async (method, b) => {
   if (method === 'getChatMember') return { status: b.user_id === 1 ? 'administrator' : 'member' };
   return true;
 };
+bot.apiForm = async (method, b, file) => { calls.push({ method, b, file }); assert(file.data.length > 1000 && file.data.slice(1, 4).toString() === 'PNG', 'PNG rasm'); return { message_id: ++mid }; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, what, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await sleep(15); } assert.fail('kutildi: ' + what); };
 const chat = { id: -700, type: 'supergroup', title: 'T' };
@@ -110,7 +111,12 @@ assert(T.groups.every((g) => g.players.length === 3 && g.s.room.players.length =
 assert.equal(new Set(T.groups.flatMap((g) => g.players.map((p) => p.id))).size, 18);
 const go = sockets.get('100').out.find((m) => m.t === 'gGo');
 assert(go && go.game === 'durak' && /Turnir/.test(go.note), 'gGo + izoh');
-assert.match(msgs.get(T.stageMsg).text, /Guruh bosqichi/);
+assert(calls.some((c) => c.method === 'sendPhoto'), 'setka rasmi yuborildi');
+assert(calls.some((c) => c.method === 'pinChatMessage'), 'setka pin qilindi');
+assert(calls.some((c) => /Guruh bosqichi/.test(c.b?.text || '') && /boshlandi/.test(c.b.text)), "bosqich e'loni");
+const matchMsgs = calls.filter((c) => c.method === 'sendMessage' && /Turnir — . guruh/.test(c.b.text || ''));
+assert.equal(matchMsgs.length, 6, "har guruhga alohida xabar");
+assert(matchMsgs.every((c) => /startapp=dk_/.test(c.b.reply_markup.inline_keyboard[0][0].url)), 'kirish/tomosha tugmasi');
 
 // guruh natijalari:
 //  A — 1-o'rin ilovani ochmagan → 2-o'rin chiqadi; B — hech kim ochmadi (muddati o'tdi) → g'olib yo'q; qolganlar — oddiy
@@ -125,11 +131,10 @@ assert.equal(B.winner, null);
 // pley-off: 6 g'olib (biri null) → 8 lik setka
 await until(() => T.rounds.length === 1 && T.state === 'ko', 'chorak final');
 let R = T.rounds[0];
-assert.equal(R[0].label, 'Chorak final');
+assert.equal(R[0].round, 'Chorak final');
 assert.equal(R.length, 4);
-assert(R.every((m) => m.a || m.b));
 const byes = R.filter((m) => !m.a || !m.b);
-assert(byes.every((m) => m.winner && /bo'sh/.test(m.note)), "bo'sh o'tish");
+assert(byes.every((m) => (m.a || m.b ? m.winner && /bo'sh/.test(m.note) : m.winner === null)), "bo'sh o'tish");
 for (const m of liveSlots(T)) assert.equal(m.s.room.players.length, 2, '1x1');
 // durang → qayta o'yin; 3-durangda qur'a
 const M = liveSlots(T)[0];
@@ -143,18 +148,22 @@ await until(() => M.winner !== undefined, "qur'a");
 assert(pair.includes(M.winner.id) && /qur'a/.test(M.note));
 for (const m of liveSlots(T)) endMatch(m.s, [m.a.id, m.b.id]);
 await until(() => T.rounds.length === 2, 'yarim final');
-assert.equal(T.rounds[1][0].label, 'Yarim final');
+assert.equal(T.rounds[1][0].round, 'Yarim final');
+const dBefore = {}; for (const p of T.players) dBefore[p.id] = (await store.get(p.id))?.diamonds || 0; // final bo'sh o'tish bo'lsa turnir shu zahoti tugaydi
 for (const m of liveSlots(T)) endMatch(m.s, [m.b.id, m.a.id]);
 await until(() => T.rounds.length === 3, 'final');
 const F = T.rounds[2][0];
-assert.match(F.label, /Final/);
-const before = (await store.get(F.a.id))?.diamonds || 0;
-endMatch(F.s, [F.a.id, F.b.id]);
+assert.match(F.round, /Final/);
+const champ = F.a && F.b ? F.a : F.a || F.b; // final bo'sh o'tish bo'lishi ham mumkin (B guruhidan g'olib chiqmadi)
+const before = dBefore[champ.id];
+if (F.s) endMatch(F.s, [F.a.id, F.b.id]);
 await until(() => T.state === 'done', 'turnir tugadi');
-assert.equal((await store.get(F.a.id)).diamonds - before, prizesFor(18)[1]);
+await until(() => calls.filter((c) => c.method === 'editMessageMedia').length >= 2, 'setka rasmi yangilandi');
+assert.equal(T.champion.id, champ.id);
+{ let got = 0; for (let k = 0; k < 200 && got < before + prizesFor(18)[1]; k++) { got = (await store.get(champ.id))?.diamonds || 0; await sleep(20); } assert.equal(got - before, prizesFor(18)[1], 'sovrin'); }
 assert.deepEqual(prizesFor(8), { 1: 180, 2: 90, 3: 50 }); assert.deepEqual(prizesFor(16), { 1: 260, 2: 130, 3: 70 }); assert.equal(prizesFor(100)[1], 500);
 const fin = calls.filter((c) => c.method === 'sendMessage').at(-1).b.text;
-assert(/chempioni/.test(fin) && /280/.test(fin) && /140/.test(fin), 'yakuniy xabar');
+assert(/chempioni/.test(fin) && /280/.test(fin), 'yakuniy xabar');
 
 // ---- 3. Dengiz jangi: 8 kishi → 4 guruh × 2, bekor qilish ----
 await cmd(1);
@@ -181,8 +190,8 @@ assert.equal(S.groups[0].winner, undefined, 'bekor qilingan turnir natijasi hiso
   for (let id = 300; id < 308; id++) { await connect(id); await press(id, `tj:${K.tid}`); }
   await press(1, `ts:${K.tid}`);
   const losers = new Set();
-  const playStage = async () => {
-    const slots = await until(() => { const l = liveSlots(K); return l.length && l.every((x) => x.s.room) && l; }, 'bosqich');
+  const playStage = async (n) => {
+    const slots = await until(() => { const l = liveSlots(K); return l.length === n && l.every((x) => x.s.room) && l; }, 'bosqich');
     const info = slots.map((sl) => ({ sl, code: sl.s.room.code, pl: sl.s.room.players.map((p) => p.id) }));
     for (const { code, pl } of info) for (const id of pl) await hub.handle(id, { t: 'cvJoin', code }); // hamma kiradi
     for (const { sl, code, pl } of info) {
@@ -193,9 +202,9 @@ assert.equal(S.groups[0].winner, undefined, 'bekor qilingan turnir natijasi hiso
       assert.equal(sl.winner?.id, pl[0], "taslim bo'lmagan g'olib");
     }
   };
-  await playStage();                                   // guruhlar
-  await until(() => K.rounds.length === 1, 'yarim final'); await playStage();
-  await until(() => K.rounds.length === 2, 'final'); await playStage();
+  await playStage(4);                                  // guruhlar
+  await until(() => K.rounds.length === 1, 'yarim final'); await playStage(2);
+  await until(() => K.rounds.length === 2, 'final'); await playStage(1);
   await until(() => K.state === 'done', 'karvon turniri tugadi');
   assert(!losers.has(K.rounds[1][0].winner.id));
 }

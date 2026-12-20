@@ -10,6 +10,8 @@
 // O'yin xonalari GroupGames (/game) mexanizmi bilan ochiladi: o'yinchilar ilovada o'zi xonaga kiritiladi (gGo),
 // kirmaganlar o'rniga avto-rejim, natija bu modulga matchDone() orqali qaytadi.
 import { GROUP_GAMES } from './group.js';
+import { bracketSvg, renderPng } from './bracket.js';
+const BRACKET_MS = Number(process.env.TOUR_BRACKET_MS || 3000); // setka rasmi ko'pi bilan shuncha vaqtda bir yangilanadi
 
 export const MIN_GROUPS = 4;
 export const MAX_GROUPS = 32;
@@ -87,6 +89,7 @@ const TX = {
     reserve: 'Zaxirada', bye: "bo'sh o'tish", draw: 'durang — qayta o\'yin', coin: "qur'a", champion: 'Turnir chempioni', prizes: 'Sovrinlar', noChamp: "G'olib aniqlanmadi",
     cancelled: 'Turnir bekor qilindi', expiredReg: "Yetarli odam yig'ilmadi, turnir bekor qilindi", next: 'Keyingi bosqich tez orada boshlanadi', hint: "Kirish uchun tugmani bosing — ilova ochiq bo'lsa, o'zi o'yinga olib kiradi",
     note: (r) => `🏆 Turnir · ${r}`, vs: 'vs',
+    bracket: 'Turnir setkasi', groupStageK: 'GURUH BOSQICHI', championK: 'CHEMPION', live: 'LIVE', winnerOf: (n) => `${n} g'olibi`, enter: "🎮 O'yinga kirish / 👁 Tomosha", stageStart: (r, n) => `▶️ <b>${r}</b> boshlandi — ${n} ta o'yin. Har o'yinning tugmasi pastda: o'yinchilar kiradi, qolganlar tomosha qiladi.`, game: "o'yin", players2: "o'yinchi", groupsX: (g, s) => `${g} guruh × ${s}`, champPrize: (n) => `chempionga ${n} olmos`,
     out: { afk: "3 ta yurishni o'tkazib yubordi", left: "o'yindan chiqdi", noshow: "o'yinga kirmadi" }, autoLoss: "avtomatik mag'lubiyat", ended: "o'yin tugadi", begun: "▶️ O'yinlar boshlandi!", watch: "Qatnashmaganlar tugmani bosib tomosha qilishi mumkin", place: "o'rin",
   },
   ru: {
@@ -101,6 +104,7 @@ const TX = {
     reserve: 'В запасе', bye: 'проход без игры', draw: 'ничья — переигровка', coin: 'жребий', champion: 'Чемпион турнира', prizes: 'Призы', noChamp: 'Победитель не определён',
     cancelled: 'Турнир отменён', expiredReg: 'Не набралось участников, турнир отменён', next: 'Следующий этап скоро начнётся', hint: 'Нажмите кнопку — если приложение открыто, оно само переведёт в игру',
     note: (r) => `🏆 Турнир · ${r}`, vs: 'vs',
+    bracket: 'Сетка турнира', groupStageK: 'ГРУППОВОЙ ЭТАП', championK: 'ЧЕМПИОН', live: 'LIVE', winnerOf: (n) => `Победитель ${n}`, enter: '🎮 Войти в игру / 👁 Смотреть', stageStart: (r, n) => `▶️ <b>${r}</b> начался — ${n} игр. Кнопки игр ниже: игроки заходят, остальные смотрят.`, game: 'игра', players2: 'игроков', groupsX: (g, s) => `${g} групп × ${s}`, champPrize: (n) => `чемпиону ${n} алмазов`,
     out: { afk: 'пропустил 3 хода', left: 'вышел из игры', noshow: 'не зашёл в игру' }, autoLoss: 'автоматическое поражение', ended: 'игра окончена', begun: '▶️ Игры начались!', watch: 'Остальные могут нажать кнопку и смотреть', place: 'место',
   },
   en: {
@@ -115,6 +119,7 @@ const TX = {
     reserve: 'Reserve', bye: 'bye', draw: 'draw — replay', coin: 'coin toss', champion: 'Tournament champion', prizes: 'Prizes', noChamp: 'No winner was decided',
     cancelled: 'The tournament was cancelled', expiredReg: 'Not enough players joined, the tournament was cancelled', next: 'The next stage starts shortly', hint: 'Tap the button — if the app is open, it takes you into the game by itself',
     note: (r) => `🏆 Tournament · ${r}`, vs: 'vs',
+    bracket: 'Tournament bracket', groupStageK: 'GROUP STAGE', championK: 'CHAMPION', live: 'LIVE', winnerOf: (n) => `Winner ${n}`, enter: '🎮 Enter game / 👁 Watch', stageStart: (r, n) => `▶️ <b>${r}</b> has started — ${n} games. Game buttons are below: players join, everyone else watches.`, game: 'game', players2: 'players', groupsX: (g, s) => `${g} groups × ${s}`, champPrize: (n) => `${n} diamonds for the champion`,
     out: { afk: 'missed 3 turns', left: 'left the game', noshow: 'did not join the game' }, autoLoss: 'automatic loss', ended: 'game over', begun: '▶️ The games have started!', watch: 'Everyone else can tap a button to watch', place: 'place',
   },
 };
@@ -228,6 +233,7 @@ export class Tournaments {
     T.state = 'cancelled'; T.cancelReason = reason;
     // ochiq o'yinlar o'z holicha tugaydi, natijasi endi hisobga olinmaydi
     for (const s of this.matchesOf(T)) s.tour.dead = true;
+    clearTimeout(T.bracketTimer); T.bracketTimer = null;
     if (was === 'reg') this.edit(T, T.msgId, this.regView(T));
     else this.say(T, `🏆 <b>${esc(T.g.name[T.L])}</b> — ${esc(reason)}`);
   }
@@ -272,8 +278,9 @@ export class Tournaments {
     T.groups = [];
     for (let k = 0; k < plan.groups; k++) T.groups.push({ name: GROUP_NAMES[k], players: mix.slice(k * plan.size, (k + 1) * plan.size), winner: undefined, s: null, replays: 0, note: '', label: `${GROUP_NAMES[k]} ${TX[T.L].group}` });
     this.edit(T, T.msgId, { ...this.regView(T), reply_markup: { inline_keyboard: [] } });
+    await this.postBracket(T);
+    await this.postStage(T, TX[T.L].groupStage, T.groups.length);
     for (const gr of T.groups) await this.launch(T, gr, gr.players, gr.label);
-    await this.postStage(T);
   }
 
   // bitta o'yin (guruh yoki pley-off juftligi) — GroupGames xonasi sifatida
@@ -293,6 +300,8 @@ export class Tournaments {
       slot.s = s;
       G.live.add(s);
       for (const p of r.players) if (!p.isBot) G.goTo(s, p.id);
+      this.postMatch(T, slot);
+      this.bracketSoon(T);
     } catch (e) {
       console.error('[tour] launch', e);
       slot.s = null;
@@ -323,7 +332,7 @@ export class Tournaments {
       if (slot.replays < MAX_REPLAYS) {
         slot.replays++;
         slot.note = `🤝 ${TX[T.L].draw}`;
-        this.refreshStage(T);
+        this.bracketSoon(T);
         const plist = slot.players || [slot.a, slot.b];
         setTimeout(() => { if (T.state !== 'cancelled') this.launch(T, slot, plist, slot.label || ''); }, 1500);
         return;
@@ -347,7 +356,7 @@ export class Tournaments {
     slot.winner = list.find((p) => p.id === winId) || null;
     slot.s = null;
     if (s) this.postResult(T, slot, s, order);
-    this.refreshStage(T);
+    this.bracketSoon(T);
     this.advance(T);
   }
   // har o'yin natijasi guruhga: g'olib ✅, qolganlar ✖️ (sababi bilan)
@@ -361,7 +370,78 @@ export class Tournaments {
     if (slot.winner) lines.push(`✅ ${mention(slot.winner)}`);
     for (const p of rest) lines.push(`✖️ ${mention(p)}${out.has(p.id) ? ` — ${t.out[out.get(p.id)]}` : ''}`);
     if (!slot.winner) lines.push('', `— ${t.noWinner}`);
-    this.say(T, lines.join('\n'));
+    const text = lines.join('\n');
+    if (slot.msgId) this.edit(T, slot.msgId, { text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [] } }, 'k' + slot.msgId);
+    this.say(T, text, slot.msgId);
+  }
+  // har o'yin uchun alohida xabar: o'yinchilar ro'yxati va kirish/tomosha tugmasi
+  async postMatch(T, slot) {
+    const t = TX[T.L], s = slot.s;
+    if (!s) return;
+    const bot = this.bot.username || 'TycoonWorldBot';
+    const list = slot.players || [slot.a, slot.b];
+    const text = [`🏆 <b>${t.title} — ${esc(slot.label || '')}</b>${slot.replays ? ` · 🔁 ${slot.replays}` : ''}`, ...list.map((p) => `▪️ ${mention(p)}${p.vip ? ' 👑' : ''}`)].join('\n');
+    const v = { text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: t.enter, url: `https://t.me/${bot}?startapp=${T.g.link}${s.room.code}`, style: 'primary' }]] } };
+    if (slot.msgId) return this.edit(T, slot.msgId, v, 'k' + slot.msgId); // qayta o'yin: yangi xona havolasi
+    try {
+      const sent = await this.bot.api('sendMessage', { chat_id: T.chatId, ...(T.thread ? { message_thread_id: T.thread } : {}), ...v });
+      slot.msgId = sent.message_id; T['k' + slot.msgId] = JSON.stringify(v);
+    } catch (e) { console.error('[tour] match msg', e.message); }
+  }
+
+  // ---------- setka rasmi ----------
+  model(T) {
+    const t = TX[T.L];
+    const pub = (p) => (p ? { id: p.id, name: p.name } : p);
+    const pr = prizesFor(T.plan?.used || T.players.length);
+    return {
+      title: `${t.title.toUpperCase()} · ${T.g.name[T.L].toUpperCase()}`,
+      subtitle: `${T.plan?.used || T.players.length} ${t.players2} · ${t.groupsX(T.plan?.groups || 0, T.plan?.size || 0)} · ${t.champPrize(pr[1])}`,
+      labels: { groupStage: t.groupStageK, champion: t.championK, live: t.live, winnerOf: t.winnerOf },
+      roundLabel: (left) => ROUND(left, T.L).replace(/^🏆\s*/, '').toUpperCase(),
+      groups: T.groups.map((g) => ({ name: g.label, players: g.players.map(pub), winner: g.winner === undefined ? undefined : pub(g.winner), live: !!g.s && g.winner === undefined })),
+      rounds: T.rounds.map((rd) => ({ label: rd[0].round.replace(/^🏆\s*/, '').toUpperCase(), matches: rd.map((m) => ({ a: pub(m.a), b: pub(m.b), winner: m.winner === undefined ? undefined : pub(m.winner), live: !!m.s && m.winner === undefined })) })),
+      champion: T.state === 'done' ? pub(T.champion) : null,
+    };
+  }
+  png(T) { return renderPng(bracketSvg(this.model(T))); }
+  caption(T) {
+    const t = TX[T.L], pr = prizesFor(T.plan?.used || T.players.length);
+    const lines = [`🏆 <b>${t.bracket} — ${esc(T.g.name[T.L])}</b> · ${T.plan?.used || T.players.length} ${t.players2}`, `🥇 ${pr[1]} 💎 · 🥈 ${pr[2]} 💎 · 🥉 ${pr[3]} 💎`];
+    if (T.state === 'done') lines.push(T.champion ? `👑 ${t.champion}: ${mention(T.champion)}` : t.noChamp);
+    return lines.join('\n');
+  }
+  async postBracket(T) {
+    try {
+      const sent = await this.bot.apiForm('sendPhoto', { chat_id: T.chatId, ...(T.thread ? { message_thread_id: T.thread } : {}), caption: this.caption(T), parse_mode: 'HTML' }, { field: 'photo', data: this.png(T), name: 'bracket.png' });
+      T.bracketMsg = sent.message_id;
+      this.bot.api('pinChatMessage', { chat_id: T.chatId, message_id: sent.message_id, disable_notification: true }).then(() => { T.pinned = true; }).catch(() => {});
+    } catch (e) { console.error('[tour] bracket', e.message); }
+  }
+  // tez-tez o'zgarishlarni yig'ib, rasmni bir marta yangilaymiz
+  bracketSoon(T, now = false) {
+    if (!T.bracketMsg) return;
+    T.bracketDirty = true;
+    if (T.bracketTimer) return;
+    T.bracketTimer = setTimeout(() => { T.bracketTimer = null; this.bracketNow(T); }, now ? 0 : BRACKET_MS);
+  }
+  bracketNow(T) {
+    if (!T.bracketDirty || !T.bracketMsg) return T.chain;
+    T.bracketDirty = false;
+    T.chain = T.chain.then(async () => {
+      for (let k = 0; k < 2; k++) {
+        try {
+          await this.bot.apiForm('editMessageMedia', { chat_id: T.chatId, message_id: T.bracketMsg, media: { type: 'photo', media: 'attach://photo', caption: this.caption(T), parse_mode: 'HTML' } }, { field: 'photo', data: this.png(T), name: 'bracket.png' });
+          return;
+        } catch (e) {
+          if (/not modified/.test(e.message)) return;
+          const wait = Number((/retry after (\d+)/i.exec(e.message) || [])[1]);
+          if (!wait || wait > 60) { console.error('[tour] bracket edit', e.message); return; }
+          await new Promise((res) => setTimeout(res, wait * 1000));
+        }
+      }
+    });
+    return T.chain;
   }
 
   // hub.loop → tick: turnir o'yinlarida 3 ta yurish o'tkazib yuborish / chiqib ketish / kirmaslik — darhol mag'lubiyat
@@ -407,9 +487,9 @@ export class Tournaments {
   advance(T) {
     if (T.state === 'groups') {
       if (T.groups.some((g) => g.winner === undefined)) return;
-      // g'olibi chiqmagan guruhlar setkaga kirmaydi; qolganlar uchun bo'sh o'tishlar to'g'ri taqsimlanadi
-      const w = T.groups.map((g) => g.winner).filter(Boolean);
-      if (w.length <= 1) return this.finishTour(T, { a: w[0] || null, b: null, winner: w[0] || null });
+      // setka rasmdagi bilan bir xil: g'olibi chiqmagan guruh o'rni — bo'sh (raqibi o'tadi)
+      const w = T.groups.map((g) => g.winner || null);
+      if (w.filter(Boolean).length <= 1 && T.groups.length < 2) return this.finishTour(T, { a: w.find(Boolean) || null, b: null, winner: w.find(Boolean) || null });
       T.state = 'between';
       setTimeout(() => this.koRound(T, firstRound(w)), NEXT_MS);
       return;
@@ -428,13 +508,14 @@ export class Tournaments {
     if (T.state !== 'between') return;
     T.state = 'ko';
     const label = ROUND(pairs.length * 2, T.L);
-    const round = pairs.map(([a, b]) => ({ a, b, winner: undefined, s: null, replays: 0, note: '', label }));
+    const round = pairs.map(([a, b]) => ({ a, b, winner: undefined, s: null, replays: 0, note: '', label, round: label }));
     T.rounds.push(round);
-    for (const m of round) {
-      if (!m.a || !m.b) { m.note = m.a || m.b ? `➡️ ${TX[T.L].bye}` : ''; m.winner = m.a || m.b || null; continue; }
-      await this.launch(T, m, [m.a, m.b], label);
-    }
-    await this.postStage(T);
+    const real = round.filter((m) => m.a && m.b);
+    round.forEach((m, i) => { m.label = `${label} · ${i + 1}`; });
+    for (const m of round) if (!m.a || !m.b) { m.note = m.a || m.b ? `➡️ ${TX[T.L].bye}` : ''; m.winner = m.a || m.b || null; }
+    if (real.length) await this.postStage(T, label, real.length);
+    for (const m of real) await this.launch(T, m, [m.a, m.b], m.label);
+    this.bracketSoon(T);
     this.advance(T); // hammasi bo'sh o'tish bo'lsa
   }
 
@@ -442,6 +523,8 @@ export class Tournaments {
     T.state = 'done';
     const t = TX[T.L];
     const champ = finalMatch.winner;
+    T.champion = champ || null;
+    clearTimeout(T.bracketTimer); T.bracketTimer = null; T.bracketDirty = true; this.bracketNow(T);
     const runner = champ ? [finalMatch.a, finalMatch.b].find((p) => p && p.id !== champ.id) : null;
     const semis = [];
     if (T.rounds.length >= 2) for (const m of T.rounds[T.rounds.length - 2]) { const l = [m.a, m.b].find((p) => p && m.winner && p.id !== m.winner.id); if (l) semis.push(l); }
@@ -462,45 +545,11 @@ export class Tournaments {
 
   // ---------- guruhdagi xabarlar ----------
   matchesOf(T) { return [...T.groups, ...T.rounds.flat()].map((x) => x.s).filter(Boolean); }
-  stageView(T) {
-    const t = TX[T.L], g = T.g;
-    const bot = this.bot.username || 'TycoonWorldBot';
-    const url = (s) => `https://t.me/${bot}?startapp=${g.link}${s.room.code}`;
-    const head = `🏆 <b>${t.title}: ${g.e} ${esc(g.name[T.L])}</b>`;
-    const kb = [];
-    const res = (slot) => (slot.winner === undefined ? `⏳ ${t.playing}${slot.note ? ' · ' + slot.note : ''}` : slot.winner ? `✅ ${mention(slot.winner)}${slot.note ? ' · ' + slot.note : ''}` : `— ${t.noWinner}`);
-    let lines;
-    if (T.rounds.length) {
-      const round = T.rounds[T.rounds.length - 1];
-      lines = [head, `<b>${round[0].label}</b>`, ''];
-      round.forEach((m, i) => {
-        lines.push(`${i + 1}. ${mention(m.a)} ${t.vs} ${mention(m.b)}\n    ${res(m)}`);
-        if (m.s && m.winner === undefined) kb.push({ text: `🎮👁 ${i + 1}. ${m.a.name.slice(0, 10)} – ${m.b.name.slice(0, 10)}`, url: url(m.s) });
-      });
-    } else {
-      lines = [head, `${t.started} <b>${t.groupStage}</b>: ${T.plan.groups} × ${T.plan.size}`, ''];
-      for (const gr of T.groups) {
-        lines.push(`<b>${gr.name}</b>: ${gr.players.map(mention).join(', ')}\n    ${res(gr)}`);
-        if (gr.s && gr.winner === undefined) kb.push({ text: `🎮👁 ${gr.name} ${t.group}`, url: url(gr.s) });
-      }
-      if (T.extras.length) lines.push('', `🪑 ${t.reserve}: ${T.extras.map(mention).join(', ')}`);
-    }
-    lines.push('', kb.length ? `${t.begun}\n👇 ${t.hint}\n👁 ${t.watch}` : `⏭ ${t.next}`);
-    // tugmalar: 2 tadan qatorda
-    const rows = [];
-    for (let i = 0; i < kb.length; i += 2) rows.push(kb.slice(i, i + 2));
-    return { text: lines.join('\n'), parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: rows } };
+  async postStage(T, label, n) {
+    await this.say(T, TX[T.L].stageStart(esc(label), n));
   }
-  async postStage(T) {
-    const v = this.stageView(T);
-    try {
-      const sent = await this.bot.api('sendMessage', { chat_id: T.chatId, ...(T.thread ? { message_thread_id: T.thread } : {}), ...v });
-      T.stageMsg = sent.message_id; T.stageKey = JSON.stringify(v);
-    } catch (e) { console.error('[tour] stage', e.message); }
-  }
-  refreshStage(T) { if (T.stageMsg) this.edit(T, T.stageMsg, this.stageView(T), 'stageKey'); }
-  say(T, text) {
-    return this.bot.api('sendMessage', { chat_id: T.chatId, ...(T.thread ? { message_thread_id: T.thread } : {}), text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }).catch((e) => console.error('[tour] say', e.message));
+  say(T, text, replyTo = null) {
+    return this.bot.api('sendMessage', { chat_id: T.chatId, ...(T.thread ? { message_thread_id: T.thread } : {}), text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}) }).catch((e) => console.error('[tour] say', e.message));
   }
   edit(T, msgId, v, keyName = 'lastKey') {
     T.chain = T.chain.then(async () => {

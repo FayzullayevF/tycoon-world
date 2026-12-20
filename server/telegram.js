@@ -203,6 +203,17 @@ export class TelegramBot {
     return j.result;
   }
 
+  // fayl bilan so'rov (rasm yuborish / almashtirish)
+  async apiForm(method, fields = {}, file = null) {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) if (v != null) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    if (file) fd.append(file.field, new Blob([file.data], { type: file.type || 'image/png' }), file.name || 'image.png');
+    const res = await fetch(`https://api.telegram.org/bot${this.token}/${method}`, { method: 'POST', body: fd });
+    const j = await res.json();
+    if (!j.ok) throw new Error(`${method}: ${j.description}`);
+    return j.result;
+  }
+
   async setup() {
     try {
       await this.api('deleteWebhook', { drop_pending_updates: false });
