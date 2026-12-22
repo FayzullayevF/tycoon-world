@@ -968,6 +968,7 @@ export class Hub {
     return { t: 'live', online: this.clients.size, games, today: this.today };
   }
   async liveLoop() {
+    if (!this.clients.size) return; // hech kim onlayn bo'lmasa bazaga so'rov yo'q — Neon uxlay oladi
     try {
       const t0 = Date.now() - ((Date.now() + 5 * 36e5) % 864e5); // bugun (Toshkent vaqti)
       this.today = Object.values(await this.store.playsSummary(t0)).reduce((n, x) => n + x.games, 0);
@@ -980,7 +981,10 @@ export class Hub {
   async slowLoop() {
     try {
       const wk = weekKey();
+      // bazani har daqiqa uyg'otmaslik uchun: hafta o'zgarmaguncha DB'ga murojaat qilmaymiz (Neon bepul limiti)
+      if (this.weekSeen === wk) return;
       const saved = await this.store.getSetting('week');
+      if (saved === wk) { this.weekSeen = wk; return; }
       if (!saved) { await this.store.setSetting('week', wk); return; }
       if (saved === wk) return;
       const winners = await this.store.top(3, 'weekly', saved);
