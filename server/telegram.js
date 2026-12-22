@@ -195,9 +195,20 @@ export class TelegramBot {
   }
 
   async api(method, body = {}) {
-    const res = await fetch(`https://api.telegram.org/bot${this.token}/${method}`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-    });
+    // tarmoq uzilishi (fetch failed) bo'lsa 2 marta qayta urinamiz; sababini logga yozamiz
+    let res;
+    for (let k = 0; ; k++) {
+      try {
+        res = await fetch(`https://api.telegram.org/bot${this.token}/${method}`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+          signal: AbortSignal.timeout(((body.timeout || 0) + 20) * 1000),
+        });
+        break;
+      } catch (e) {
+        if (k >= 2) throw new Error(`${method}: ${e.message}${e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : ''}`);
+        await new Promise((r) => setTimeout(r, 1000 * (k + 1)));
+      }
+    }
     const j = await res.json();
     if (!j.ok) throw new Error(`${method}: ${j.description}`);
     return j.result;
