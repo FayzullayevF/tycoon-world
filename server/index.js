@@ -18,7 +18,8 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL ||
 const DEV_MODE = process.env.DEV_MODE === '1' || !BOT_TOKEN; // tokensiz — brauzerda test rejimi
 const ADMIN_USERNAMES = (process.env.ADMIN_USERNAMES || 'fatxullofayzullayev').split(',').map((s) => s.trim().replace(/^@/, '')).filter(Boolean);
 const ADMIN_IDS = (process.env.ADMIN_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
-const KEEPALIVE_MIN = Number(process.env.KEEPALIVE_MINUTES || 10);
+// keep-alive faqat Render bepul tarifida kerak (boshqa hostinglarda server uxlamaydi)
+const KEEPALIVE_MIN = Number(process.env.KEEPALIVE_MINUTES ?? (process.env.RENDER ? 10 : 0));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
