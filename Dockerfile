@@ -7,4 +7,5 @@ RUN npm ci --omit=dev
 COPY server ./server
 COPY public ./public
 EXPOSE 8080
-CMD ["node", "server/index.js"]
+# 256 MB konteyner: V8 xotirani chegaralangan holda tozalab turadi
+CMD ["node", "--max-old-space-size=150", "--max-semi-space-size=8", "server/index.js"]
