@@ -156,7 +156,9 @@ function connect() {
   ws.onopen = () => { S.conn = true; S.everConnected = true; retry = 0; render(); };
   ws.onmessage = (e) => { try { onMsg(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   ws.onclose = (e) => {
-    S.conn = false; render();
+    S.conn = false; S.connTries = (S.connTries || 0) + 1; S.connErr = `ws ${e.code}`;
+    if (e.code === 4001) S.authFail = true;
+    render();
     if (e.code === 4001) return;
     setTimeout(connect, Math.min(800 * 2 ** retry++, 8000));
   };
@@ -1924,7 +1926,7 @@ function render() {
   if (S.groupAsk && S.me && !S.modal && !S.room && S.screen === 'games' && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active()) { S.groupAsk = false; S.modal = { type: 'group' }; }
   let html;
   if (!S.me) {
-    html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px"><div class="spinner"></div><div class="muted">${t('connecting')}</div></div>`;
+    html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px">${S.authFail ? '' : '<div class="spinner"></div>'}<div class="muted">${S.authFail ? '⚠️ Telegram login tekshiruvi o\'tmadi (auth). Botni qayta ochib ko\'ring.' : t('connecting')}</div>${S.connTries > 2 ? `<div class="muted" style="font-size:12px;opacity:.7">#${S.connTries} · ${S.connErr || ''}</div>` : ''}</div>`;
   } else if (S.guideInGame) html = guideView();
   else if (Sea.active() && !(S.room && S.game)) html = Sea.seaView() + Sea.rulesOverlay();
   else if (Dk.active() && !(S.room && S.game)) html = Dk.view();

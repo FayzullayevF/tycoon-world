@@ -90,7 +90,11 @@ wss.on('connection', async (ws, req) => {
     const name = url.searchParams.get('dev').slice(0, 20);
     user = { id: 'dev_' + name.toLowerCase().replace(/[^a-z0-9]/g, ''), name, username: name.toLowerCase(), photo_url: null, lang: url.searchParams.get('lang') || null };
   }
-  if (!user) { ws.send(JSON.stringify({ t: 'error', code: 'auth' })); return ws.close(4001, 'auth'); }
+  if (!user) {
+    const tg = url.searchParams.get('tg') || '';
+    console.warn(`[ws] auth rad etildi: initData ${tg ? tg.length + ' belgi' : 'yo\'q'}, hash ${/hash=/.test(tg) ? 'bor' : 'yo\'q'}, token ${BOT_TOKEN ? 'bor' : 'yo\'q'}`);
+    ws.send(JSON.stringify({ t: 'error', code: 'auth' })); return ws.close(4001, 'auth');
+  }
   // Taklif havolasi: startapp=ref_123 (initData ichida) yoki ?ref=ref_123
   const ref = [user.start, url.searchParams.get('ref')].find((x) => /^ref_[A-Za-z0-9_]+$/.test(x || '')) || null;
   user.ref = ref;
@@ -109,8 +113,9 @@ wss.on('connection', async (ws, req) => {
   });
   ws.on('close', () => hub.disconnect(ws));
   try {
-    if (!(await hub.connect(ws, user))) return;
+    if (!(await hub.connect(ws, user))) return console.warn(`[ws] ${user.id} ulanmadi (hub rad etdi)`);
     ready = true;
+    console.log(`[ws] + ${user.id} (${user.name})`);
     for (const m of early) await hub.handle(ws.userId, m);
   } catch (e) {
     console.error('[ws] connect', e);
