@@ -8,12 +8,13 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/css/app.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="screen" style="align-items:center;justify-content:center;gap:16px;min-height:100vh;display:flex;flex-direction:column"><div class="spinner"></div><div class="muted">Tycoon World…</div></div></div>
+<script>try{var w=window.Telegram&&Telegram.WebApp;if(w){w.ready();w.expand();w.setHeaderColor&&w.setHeaderColor('#0E1324');w.setBackgroundColor&&w.setBackgroundColor('#0E1324');}}catch(e){}</script>
 <script type="module" src="/js/app.js"></script>
 </body>
 </html>

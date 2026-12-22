@@ -1,6 +1,8 @@
 // Tycoon World server: statik UI + WebSocket o'yin + Telegram bot + keep-alive
 import http from 'node:http';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -74,12 +76,49 @@ const server = http.createServer((req, res) => {
   }
   const full = path.normalize(path.join(PUBLIC_DIR, file));
   if (!full.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
-  fs.readFile(full, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-cache' });
-    res.end(data);
-  });
+  serveStatic(req, res, full);
 });
+
+// Statik fayllar: matnlar (js/css/svg/json) bir marta siqiladi (brotli/gzip) va xotirada turadi;
+// ETag bilan telefon faylni qayta yuklamaydi (304). Rasmlar siqilmaydi, faqat ETag.
+const TEXT = new Set(['.js', '.css', '.svg', '.json', '.html', '.txt', '.webmanifest']);
+const SCACHE = new Map();
+function staticEntry(full, cb) {
+  fs.stat(full, (err, st) => {
+    if (err || !st.isFile()) return cb(null);
+    const key = `${st.size}-${st.mtimeMs}`;
+    const c = SCACHE.get(full);
+    if (c && c.key === key) return cb(c);
+    const ext = path.extname(full);
+    const e = { key, ext, etag: `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`, size: st.size };
+    if (!TEXT.has(ext) || DEV_MODE) { SCACHE.set(full, e); return cb(e); }
+    fs.readFile(full, (err2, data) => {
+      if (err2) return cb(null);
+      e.etag = `"${crypto.createHash('sha1').update(data).digest('base64url').slice(0, 16)}"`;
+      e.raw = data;
+      e.br = zlib.brotliCompressSync(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } });
+      e.gz = zlib.gzipSync(data, { level: 9 });
+      SCACHE.set(full, e); cb(e);
+    });
+  });
+}
+function serveStatic(req, res, full) {
+  staticEntry(full, (e) => {
+    if (!e) { res.writeHead(404); return res.end('Not found'); }
+    const h = { 'content-type': MIME[e.ext] || 'application/octet-stream', etag: e.etag, vary: 'accept-encoding',
+      'cache-control': TEXT.has(e.ext) ? 'no-cache' : 'public, max-age=86400' };
+    if (req.headers['if-none-match'] === e.etag) { res.writeHead(304, h); return res.end(); }
+    if (e.raw) {
+      const ae = String(req.headers['accept-encoding'] || '');
+      const body = /\bbr\b/.test(ae) ? (h['content-encoding'] = 'br', e.br) : /gzip/.test(ae) ? (h['content-encoding'] = 'gzip', e.gz) : e.raw;
+      h['content-length'] = body.length;
+      res.writeHead(200, h); return res.end(body);
+    }
+    h['content-length'] = e.size;
+    res.writeHead(200, h);
+    fs.createReadStream(full).on('error', () => res.destroy()).pipe(res);
+  });
+}
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1536 * 1024 });
 
@@ -145,3 +184,14 @@ server.listen(PORT, () => console.log(`[server] http://localhost:${PORT} (dev=${
 const shutdown = () => { hub.stop(); server.close(); process.exit(0); };
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
+
+// Ishga tushganda js/css'ni oldindan siqib qo'yamiz — birinchi o'yinchi kutib qolmasin
+setTimeout(() => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? walk(path.join(d, x.name)) : [path.join(d, x.name)]));
+  try {
+    const files = walk(PUBLIC_DIR).filter((f) => ['.js', '.css', '.svg'].includes(path.extname(f)));
+    let i = 0;
+    const next = () => { if (i < files.length) staticEntry(files[i++], () => setImmediate(next)); };
+    next();
+  } catch (e) { console.error('[static] warm', e.message); }
+}, 1500);
