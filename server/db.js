@@ -163,11 +163,14 @@ class PgStore {
     // sslmode ni URL'dan olib tashlaymiz — SSL'ni o'zimiz sozlaymiz (pg ogohlantirishi chiqmasin)
     let conn = url;
     try { const u = new URL(url); u.searchParams.delete('sslmode'); u.searchParams.delete('channel_binding'); conn = u.toString(); } catch { /* */ }
-    this.pool = new pg.Pool({ connectionString: conn, ssl: local ? false : { rejectUnauthorized: false }, max: 5 });
+    this.pool = new pg.Pool({ connectionString: conn, ssl: local ? false : { rejectUnauthorized: false }, max: 5,
+      // osilib qolmaslik: ulanish 15 s, so'rov 20 s dan oshsa xato qaytadi (o'yinchi abadiy "loading"da qolmaydi)
+      connectionTimeoutMillis: 15000, query_timeout: 20000, idleTimeoutMillis: 10000, keepAlive: true });
     this.pool.on('error', (e) => console.error('[db] pool', e.message));
     this.kind = 'postgres';
   }
   q(sql, args) { return this.pool.query(sql, args); }
+  async ping() { const t = Date.now(); await this.q('SELECT 1'); return Date.now() - t; }
   async init() {
     await this.q(`
       CREATE TABLE IF NOT EXISTS users (

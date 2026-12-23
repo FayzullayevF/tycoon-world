@@ -64,8 +64,12 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/img')) return images.handle(req, res, url).catch(() => { res.writeHead(500); res.end(); });
   if (url.pathname === '/health') {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ ok: true, ...hub.stats(), db: store.kind, uptime: Math.round(process.uptime()) }));
+    const base = { ok: true, ...hub.stats(), db: store.kind, uptime: Math.round(process.uptime()), mem: Math.round(process.memoryUsage().rss / 1048576) };
+    // ?db=1 — bazani ham tekshiradi (oddiy /health bazani uyg'otmaydi, Neon uxlay olsin)
+    if (!url.searchParams.has('db') || !store.ping) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(base)); }
+    return Promise.race([store.ping(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout 20s')), 20000))])
+      .then((ms) => ({ ...base, dbOk: true, dbMs: ms }), (e) => ({ ...base, ok: false, dbOk: false, dbErr: String(e.message).slice(0, 200) }))
+      .then((r) => { res.writeHead(r.ok ? 200 : 503, { 'content-type': 'application/json' }); res.end(JSON.stringify(r)); });
   }
   let file = decodeURIComponent(url.pathname);
   if (file === '/privacy' || file === '/terms') file += '.html';
@@ -158,7 +162,7 @@ wss.on('connection', async (ws, req) => {
     for (const m of early) await hub.handle(ws.userId, m);
   } catch (e) {
     console.error('[ws] connect', e);
-    ws.close(1011, 'server');
+    ws.close(1011, String(e.message || 'server').slice(0, 100));
   }
 });
 

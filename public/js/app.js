@@ -156,7 +156,7 @@ function connect() {
   ws.onopen = () => { S.conn = true; S.everConnected = true; retry = 0; render(); };
   ws.onmessage = (e) => { try { onMsg(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   ws.onclose = (e) => {
-    S.conn = false; S.connTries = (S.connTries || 0) + 1; S.connErr = `ws ${e.code}`;
+    S.conn = false; S.connTries = (S.connTries || 0) + 1; S.connErr = `ws ${e.code}${e.reason ? ' · ' + String(e.reason).slice(0, 60) : ''}`;
     if (e.code === 4001) S.authFail = true;
     render();
     if (e.code === 4001) return;
