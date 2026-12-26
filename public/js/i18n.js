@@ -48,7 +48,7 @@ const D = {
     },
     errors: {
       room_not_found: 'Xona topilmadi', room_full: "Xona to'la", room_started: "O'yin allaqachon boshlangan", need_players: "Kamida 2 o'yinchi kerak",
-      need_vip: 'Bu VIP uchun', no_diamonds: 'Olmos yetarli emas', money: 'Pul yetarli emas', nd_bad_move: "Bunday yurish mumkin emas", ck_bad_move: "Bunday yurish mumkin emas", ch_bad_move: "Bunday yurish mumkin emas", un_bad: "Bu kartani hozir tashlab bo'lmaydi", not_your_turn: 'Hozir sizning navbatingiz emas',
+      need_vip: 'Bu VIP uchun', no_diamonds: 'Olmos yetarli emas', money: 'Pul yetarli emas', nd_bad_move: "Bunday yurish mumkin emas", ck_bad_move: "Bunday yurish mumkin emas", ch_bad_move: "Bunday yurish mumkin emas", mf_same_save: "Shifokor bir odamni ketma-ket ikki kecha qutqara olmaydi", un_bad: "Bu kartani hozir tashlab bo'lmaydi", not_your_turn: 'Hozir sizning navbatingiz emas',
       cant_build: "Bu yerga qurib bo'lmaydi", has_houses: 'Avval guruhdagi uylarni soting', payments_off: "To'lov hozircha ishlamayapti", auth: 'Telegram orqali kiring',
       kicked: 'Sizni xonadan chiqarishdi',
     },
@@ -101,7 +101,7 @@ const D = {
     },
     errors: {
       room_not_found: 'Комната не найдена', room_full: 'Комната заполнена', room_started: 'Игра уже началась', need_players: 'Нужно минимум 2 игрока',
-      need_vip: 'Только для VIP', no_diamonds: 'Не хватает алмазов', money: 'Не хватает денег', nd_bad_move: 'Так ходить нельзя', ck_bad_move: 'Так ходить нельзя', ch_bad_move: 'Так ходить нельзя', un_bad: 'Эту карту сейчас нельзя сыграть', not_your_turn: 'Сейчас не ваш ход',
+      need_vip: 'Только для VIP', no_diamonds: 'Не хватает алмазов', money: 'Не хватает денег', nd_bad_move: 'Так ходить нельзя', ck_bad_move: 'Так ходить нельзя', ch_bad_move: 'Так ходить нельзя', mf_same_save: "Доктор не может спасать одного и того же две ночи подряд", un_bad: 'Эту карту сейчас нельзя сыграть', not_your_turn: 'Сейчас не ваш ход',
       cant_build: 'Здесь нельзя строить', has_houses: 'Сначала продайте дома в группе', payments_off: 'Оплата временно недоступна', auth: 'Откройте через Telegram',
       kicked: 'Вас удалили из комнаты',
     },
@@ -154,7 +154,7 @@ const D = {
     },
     errors: {
       room_not_found: 'Room not found', room_full: 'Room is full', room_started: 'Game already started', need_players: 'At least 2 players needed',
-      need_vip: 'VIP only', no_diamonds: 'Not enough diamonds', money: 'Not enough money', nd_bad_move: "That move isn't allowed", ck_bad_move: "That move isn't allowed", ch_bad_move: "That move isn't allowed", un_bad: "You can't play that card now", not_your_turn: 'Not your turn',
+      need_vip: 'VIP only', no_diamonds: 'Not enough diamonds', money: 'Not enough money', nd_bad_move: "That move isn't allowed", ck_bad_move: "That move isn't allowed", ch_bad_move: "That move isn't allowed", mf_same_save: "The doctor can't save the same person two nights in a row", un_bad: "You can't play that card now", not_your_turn: 'Not your turn',
       cant_build: "Can't build here", has_houses: 'Sell the houses in this group first', payments_off: 'Payments unavailable right now', auth: 'Open via Telegram',
       kicked: 'You were removed from the room',
     },

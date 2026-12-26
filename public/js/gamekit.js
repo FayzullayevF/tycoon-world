@@ -194,6 +194,7 @@ export function makeGame(cfg) {
     if (!s.watching) { s.watching = true; send('Tables'); }
     const set = s.set;
     if (set.n > cfg.maxN) set.n = cfg.maxN;
+    if (set.n < (cfg.minN || 2)) set.n = cfg.minN || 2;
     const coins = p.coins ?? 1000;
     const A = cfg.attr;
     return `<div class="screen pkhome pk-${cfg.key}">
@@ -206,7 +207,7 @@ export function makeGame(cfg) {
       <div class="pad" style="margin-top:12px"><div class="card dkset">
         <b style="font-size:15px">⚙️ ${T('settingsT')}</b>
         ${chips('stake', STAKES.map((v) => [v, v ? '🪙 ' + fmtK(v) : T('free0')]))}
-        ${chips('players', Array.from({ length: cfg.maxN - 1 }, (_, i) => [i + 2, String(i + 2)]))}
+        ${cfg.maxN > 2 ? chips('players', Array.from({ length: cfg.maxN - (cfg.minN || 2) + 1 }, (_, i) => [i + (cfg.minN || 2), String(i + (cfg.minN || 2))])) : ''}
         <div class="setrow"><span>🔒 ${T('priv')}</span><div class="chips"><button class="chip ${set.priv ? 'on' : ''}" data-${A}="priv">${set.priv ? '✓ ' + T('priv') : T('privHint')}</button></div></div>
         ${cfg.homeExtra ? cfg.homeExtra(api) : ''}
         <button class="btn gold" style="margin-top:10px;height:56px;flex-direction:column;gap:0" data-${A}="playOnline"><span style="font-size:17px">${T('playOnline')}</span><small style="font-size:11px;font-weight:700">${set.priv ? T('friendSub') : T('playOnlineSub')}</small></button>

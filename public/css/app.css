@@ -1766,3 +1766,32 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .qzhero{display:flex;gap:12px;justify-content:center;font-size:42px}
 .qzmini{display:inline-flex;width:44px;height:44px;border-radius:12px;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff;background:linear-gradient(160deg,#2B2F6B,#151837)}
 .qzmini.qt-ocean{background:linear-gradient(160deg,#0F4C75,#082A45)}.qzmini.qt-sunset{background:linear-gradient(160deg,#7A2E4A,#2E1131)}.qzmini.qt-gold{background:linear-gradient(160deg,#C98B20,#5A4210);box-shadow:0 0 0 2px #FFD66B}
+/* ===== Mafia ===== */
+.mfwrap{padding:6px 10px;display:flex;flex-direction:column;gap:8px;transition:background .6s}
+.mfphase{text-align:center;font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:17px;padding:8px;border-radius:14px;background:rgba(255,255,255,.06)}
+.ph-night .mfphase{background:linear-gradient(135deg,#141A46,#2A1E5C);box-shadow:inset 0 0 20px rgba(120,100,255,.3)}
+.ph-day .mfphase,.ph-morning .mfphase{background:linear-gradient(135deg,#B9741F,#E3B04B);color:#1B1530}
+.ph-verdict .mfphase{background:linear-gradient(135deg,#6B1220,#B0283B)}
+.mfcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 12px;border-radius:16px;text-align:center;cursor:pointer;
+  background:linear-gradient(160deg,#2A2140,#151022);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12)}
+.mfcard .mfrl{font-size:11px;opacity:.65;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.mfcard b{font-size:19px}.mfcard small{font-size:12px;opacity:.8;line-height:1.3}
+.mfcard.mc-noir{background:linear-gradient(160deg,#1A1A1A,#000);box-shadow:inset 0 0 0 1.5px #555}
+.mfcard.mc-neon{background:linear-gradient(160deg,#0B0F2B,#1C0B3A);box-shadow:inset 0 0 0 1.5px #39F0FF,0 0 12px rgba(57,240,255,.35)}
+.mfcard.mc-gold{background:linear-gradient(160deg,#5A4210,#211606);box-shadow:inset 0 0 0 1.5px #FFD66B,0 0 14px rgba(255,214,107,.35)}
+.mfcard.pv{width:52px;height:52px;padding:0;justify-content:center}.mfcard.pv b{font-size:24px}
+.mfnews{padding:10px 12px;border-radius:14px;background:rgba(255,90,90,.14);box-shadow:inset 0 0 0 1.5px rgba(255,90,90,.4);font-weight:800;font-size:14px;text-align:center}
+.mfgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mfp{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;border-radius:14px;border:0;background:rgba(255,255,255,.06);color:inherit;min-width:0}
+.mfp b{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfp.me{box-shadow:inset 0 0 0 1.5px rgba(255,214,107,.6)}
+.mfp.sel{background:rgba(59,227,138,.12);box-shadow:inset 0 0 0 2px #3BE38A;animation:ndpulse .9s ease-in-out infinite alternate;cursor:pointer}
+.mfp.tg{background:rgba(255,90,90,.2);box-shadow:inset 0 0 0 2px #FF5A5A}
+.mfp.dead{opacity:.45;filter:grayscale(1)}
+.mfp .mfbot{position:absolute;left:4px;top:3px;font-size:10px}
+.mfp em{font-style:normal}
+.mfrole{position:absolute;right:4px;top:2px;font-size:15px}
+.mfchk{font-size:10px;font-weight:900;border-radius:8px;padding:1px 5px}.mfchk.bad{background:#B0283B}.mfchk.ok{background:#1F7A45}.mfchk.mate{background:#4A1F2A}
+.mfaim{position:absolute;left:50%;top:22px;transform:translateX(-50%);font-size:20px}
+.mfvotes{position:absolute;right:4px;top:3px;min-width:20px;height:20px;border-radius:10px;background:#FF5A5A;color:#fff;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center}
+.mfdone{position:absolute;left:5px;bottom:4px;font-style:normal;color:#3BE38A;font-weight:900}

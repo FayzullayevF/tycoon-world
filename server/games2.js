@@ -6,6 +6,7 @@ import { CheckersGame } from './checkers.js';
 import { ChessGame } from './chess.js';
 import { UnoGame } from './uno.js';
 import { QuizGame } from './quiz.js';
+import { MafiaGame } from './mafia.js';
 
 const std = (id) => ({ id, price: 0, tier: 'std' });
 const med = (id, price) => ({ id, price, tier: 'med' });
@@ -75,6 +76,20 @@ export const QUIZ_CFG = {
   act(g, pi, msg) { return msg.a === 'ans' ? g.answer(pi, msg.k) : { err: 'bad' }; },
 };
 
+// ---- Mafia ----
+export const MF_CARDS = [std('classic'), std('noir'), med('neon', 150), vip('gold')];
+export const MAFIA_CFG = {
+  key: 'mafia', prefix: 'mf', minN: 5, maxN: 8, botEnv: 'MF_BOT_MS', botMs: 900, Game: MafiaGame,
+  kinds: [{ kind: 'card', plural: 'cards', list: MF_CARDS, vipDefault: 'gold' }],
+  boostItems: [],
+  async boosts() { return {}; },
+  act(g, pi, msg) {
+    if (msg.a === 'act') return g.act(pi, msg.t);
+    if (msg.a === 'vote') return g.vote(pi, msg.t);
+    return { err: 'bad' };
+  },
+};
+
 // key, prefix (xabar boshi), guruhdagi /game uchun: emoji, nom, max o'yinchi, havola
 export const GAMES2 = [
   { key: 'nardi', prefix: 'nd', cfg: NARDI_CFG, e: '🎲', name: { uz: 'Nardi', ru: 'Нарды', en: 'Nardi' }, max: 2, catalog: { boards: ND_BOARDS, skins: ND_SKINS, dice: ND_DICE, boosts: [] } },
@@ -82,6 +97,7 @@ export const GAMES2 = [
   { key: 'chess', prefix: 'ch', cfg: CHESS_CFG, e: '♟', name: { uz: 'Shaxmat', ru: 'Шахматы', en: 'Chess' }, max: 2, catalog: { boards: CH_BOARDS, skins: CH_SKINS, boosts: [] } },
   { key: 'uno', prefix: 'un', cfg: UNO_CFG, e: '🌈', name: { uz: 'Rangli', ru: 'Цвета', en: 'Colors' }, max: 4, catalog: { backs: UN_BACKS, boosts: [] } },
   { key: 'quiz', prefix: 'qz', cfg: QUIZ_CFG, e: '❓', name: { uz: 'Viktorina', ru: 'Викторина', en: 'Quiz' }, max: 6, catalog: { themes: QZ_THEMES, boosts: [] } },
+  { key: 'mafia', prefix: 'mf', cfg: MAFIA_CFG, e: '🎭', name: { uz: 'Mafia', ru: 'Мафия', en: 'Mafia' }, max: 8, groupBots: 4, catalog: { cards: MF_CARDS, boosts: [] } },
 ];
 export const GAMES2_KEYS = GAMES2.map((g) => g.key);
 export const makeGames2 = (hub) => Object.fromEntries(GAMES2.map((g) => [g.key, new TableHub(hub, g.cfg)]));
