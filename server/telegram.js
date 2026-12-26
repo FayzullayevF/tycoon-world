@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { POSTS, postCaption, postLink } from './posts.js';
+import { greetBtn } from './greet.js';
 const POST_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'img', 'post');
 
 // Stars bilan sotiladigan narsalar: barcha o'yinlar uchun umumiy olmos to'plamlari va o'yinlarning maxsus to'plamlari
@@ -287,6 +288,7 @@ export class TelegramBot {
       return this.api('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, error_message: ok ? undefined : 'Invalid' });
     }
     if (u.callback_query && /^post:/.test(u.callback_query.data || '')) return this.onPostCb(u.callback_query);
+    if (u.callback_query && u.callback_query.data === 'greet:off') return this.setGreet(u.callback_query.from, false, u.callback_query);
     if (u.callback_query) return this.hub?.group.onCallback(u.callback_query);
     const m = u.message;
     if (!m) return;
@@ -307,6 +309,7 @@ export class TelegramBot {
         reply_markup: { inline_keyboard: [[{ text: '🛡 Admin panelni ochish', web_app: { url: `${this.webAppUrl}/?screen=admin` } }]] },
       });
     }
+    if (typeof m.text === 'string' && /^\/salom(@\w+)?$/.test(m.text.trim()) && m.chat.type === 'private') return this.setGreet(m.from, true);
     if (typeof m.text === 'string' && /^\/posts?(@\w+)?$/.test(m.text.trim()) && m.chat.type === 'private') {
       if (!admin) return;
       return this.sendPosts(m.chat.id);
@@ -332,6 +335,19 @@ export class TelegramBot {
       if (isGroup) return this.groupWelcome(m.chat.id, m.from?.language_code);
       return this.sendWelcome(m);
     }
+  }
+
+  // ertalabki salomni yoqish/o'chirish
+  async setGreet(from, on, q = null) {
+    const u = await this.store.get(String(from.id));
+    const b = greetBtn(u?.lang || from.language_code);
+    // o'chirganlar ro'yxati alohida sozlamada (o'yin ma'lumotlari bilan aralashmasin)
+    let off = []; try { off = JSON.parse((await this.store.getSetting('greet_off')) || '[]'); } catch { off = []; }
+    const id = String(from.id);
+    off = on ? off.filter((x) => x !== id) : [...new Set([...off, id])];
+    await this.store.setSetting('greet_off', JSON.stringify(off));
+    if (q) this.api('answerCallbackQuery', { callback_query_id: q.id, text: on ? b.onDone : b.offDone }).catch(() => {});
+    return this.api('sendMessage', { chat_id: from.id, text: on ? b.onDone : b.offDone }).catch(() => {});
   }
 
   // ---- kanal postlari (/posts) ----

@@ -148,6 +148,7 @@ class MemoryStore {
     return r;
   }
   async allUserIds() { return [...this.users.values()].filter((u) => !u.banned).map((u) => u.id); }
+  async greetTargets() { return [...this.users.values()].filter((u) => !u.banned).map((u) => ({ id: u.id, name: u.name, lang: u.lang, meta: u.meta || {} })); }
   async resetWeekly() { for (const u of this.users.values()) { u.weekly = 0; } }
   async getSetting(k) { return this.settings.get(k) ?? null; }
   async setSetting(k, v) { this.settings.set(k, v); }
@@ -400,6 +401,7 @@ class PgStore {
     return rows[0]?.r ?? null;
   }
   async allUserIds() { return (await this.q('SELECT id FROM users WHERE NOT banned')).rows.map((r) => r.id); }
+  async greetTargets() { return (await this.q('SELECT id, name, lang, meta FROM users WHERE NOT banned')).rows.map((r) => ({ id: r.id, name: r.name, lang: r.lang, meta: typeof r.meta === 'string' ? JSON.parse(r.meta || '{}') : r.meta || {} })); }
   async resetWeekly() { await this.q('UPDATE users SET weekly=0 WHERE weekly<>0'); }
   async getSetting(k) { return (await this.q('SELECT value FROM settings WHERE key=$1', [k])).rows[0]?.value ?? null; }
   async setSetting(k, v) { await this.q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, JSON.stringify(v)]); }

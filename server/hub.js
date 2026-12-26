@@ -979,6 +979,7 @@ export class Hub {
 
   // Haftalik reyting: yangi hafta boshlanganda top-3 ga olmos beriladi va hisob nolga tushadi
   async slowLoop() {
+    this.greeter?.tick().catch(() => {});
     try {
       const wk = weekKey();
       // bazani har daqiqa uyg'otmaslik uchun: hafta o'zgarmaguncha DB'ga murojaat qilmaymiz (Neon bepul limiti)

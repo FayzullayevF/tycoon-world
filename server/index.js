@@ -2,6 +2,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import { DailyGreeter } from './greet.js';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +43,7 @@ if (BOT_TOKEN) {
   bot = new TelegramBot({ token: BOT_TOKEN, webAppUrl: PUBLIC_URL, store, onVip: (id) => hub.refreshUser(id), isAdmin: (u) => hub.isAdmin(u) });
   hub.payments = bot;
   bot.hub = hub;
+  hub.greeter = new DailyGreeter({ store, bot });
   bot.start();
 } else {
   console.log('[bot] BOT_TOKEN yo\'q — bot o\'chiq, DEV rejim (brauzerda ?dev=Ism bilan kirish mumkin)');
