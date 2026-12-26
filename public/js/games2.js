@@ -1,9 +1,13 @@
 // Yangi navbatli o'yinlar (klient ro'yxati): app.js shu ro'yxat orqali ulaydi.
 import * as Nd from './nardi.js';
+import * as Ck from './checkers.js';
+import * as Ch from './chess.js';
 
-// key, prefix, emoji, modul, nom funksiyasi, VIP ko'rinish namunasi
+// key, prefix (xabar), attr (data-*), emoji, modul, nom, VIP namunasi
 export const G2 = [
-  { key: 'nardi', prefix: 'nd', e: '🎲', mod: Nd, name: () => Nd.ndT('name'), vip: () => Nd.vipNardiPreview() },
+  { key: 'nardi', prefix: 'nd', attr: 'nd', e: '🎲', mod: Nd, name: () => Nd.ndT('name'), vip: () => Nd.vipNardiPreview() },
+  { key: 'checkers', prefix: 'ck', attr: 'ck', e: '⚪', mod: Ck, name: () => Ck.ckT('name'), vip: () => Ck.vipPreview() },
+  { key: 'chess', prefix: 'ch', attr: 'chs', e: '♟', mod: Ch, name: () => Ch.chT('name'), vip: () => Ch.vipPreview() },
 ];
 export const G2_KEYS = G2.map((g) => g.key);
 // xabar turi: prefiks + Katta harf (masalan ndGame); 'chat', 'unwatch' kabilar bilan adashmaslik uchun

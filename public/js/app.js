@@ -8,7 +8,7 @@ import * as Dk from './durak.js';
 import * as Bm from './boom.js';
 import * as Cv from './caravan.js';
 import { G2, G2_KEYS, g2ByPrefix, g2Active } from './games2.js';
-const G2_SEL = G2.map((g) => `[data-${g.prefix}],`).join('');
+const G2_SEL = G2.map((g) => `[data-${g.attr}],`).join('');
 import * as Bl from './blast.js';
 import * as Mt from './match.js';
 import * as Vi from './viral.js';
@@ -2072,7 +2072,7 @@ $app.addEventListener('click', (ev) => {
   if (d.dk) return Dk.click(d);
   if (d.bm) return Bm.click(d);
   if (d.cv) return Cv.click(d);
-  for (const g of G2) if (d[g.prefix]) return g.mod.click(d);
+  for (const g of G2) if (d[g.attr]) return g.mod.click(d);
   if (d.bl) return Bl.click(d);
   if (d.mt) return Mt.click(d);
   if (d.tf) return Tf.click(d);
