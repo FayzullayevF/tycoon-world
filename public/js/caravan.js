@@ -8,6 +8,14 @@ const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6,
 
 const STEP_MS = 130;  // bitta katakka yurish
 const SMOKE_MS = 1300; // VIP izi qancha turadi
+const SPIN_MS = 650;   // zar aylanishi
+const SHOW_MS = 2000;  // tushgan son tashlagan o'yinchi yonida shuncha turadi
+// zar aylanayotganda ekran yangilanib turadi (yuzlar almashadi)
+function spinTicks(api, ms = SHOW_MS + 50) {
+  const t0 = Date.now();
+  clearInterval(spinTicks.t);
+  spinTicks.t = setInterval(() => { api.C.render(); if (Date.now() - t0 > ms) clearInterval(spinTicks.t); }, 75);
+}
 
 const L = {
   uz: {
@@ -208,7 +216,7 @@ const game = makeGame({
     const s = st(), me = g.me;
     const nm = (i) => (i === me && !g.spectator ? T('you') : C.esc(g.players[i]?.name || '?'));
     for (const e of events) {
-      if (e.k === 'roll') { C.sfx('dice'); (s.lastBy ||= {})[e.p] = e.d; s.rolled = { d: e.d, at: Date.now(), p: e.p }; s.pin = ['info', T('evRoll', { p: nm(e.p), d: e.d })]; }
+      if (e.k === 'roll') { C.sfx('dice'); (s.lastBy ||= {})[e.p] = e.d; s.rolled = { d: e.d, at: Date.now(), p: e.p }; (s.recBy ||= {})[e.p] = { d: e.d, at: Date.now() }; spinTicks(api); s.pin = ['info', T('evRoll', { p: nm(e.p), d: e.d })]; }
       else if (e.k === 'move') walk(api, g, e);
       else if (e.k === 'capture') { C.sfx('boom'); if (e.victim === me) { s.pin = ['bad', T('capturedYou', { p: nm(e.p) })]; C.notify('warning'); } else s.pin = ['good', T('evCapture', { p: nm(e.p), v: nm(e.victim) })]; }
       else if (e.k === 'home') { C.sfx('win'); s.pin = ['good', T('evHome', { p: nm(e.p) })]; }
@@ -264,18 +272,26 @@ const game = makeGame({
       }
     }
     const card = (p, i) => `<div class="cvpl ${i === g.cur ? 'cur' : ''} ${p.out ? 'dead' : ''}" style="--sc:${SEAT_COL[p.seat]}"><div class="avring ${i === g.cur ? 'on' : ''}">${C.avatar(i === me && !g.spectator ? { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip } : p, 30)}</div><div class="grow" style="min-width:0"><b>${C.esc(i === me && !g.spectator ? T('you') : p.name)}</b><span>${T('homeN', { n: p.home })}${p.auto ? ' · ' + T('auto') : ''}</span></div></div>`;
-    const rolling = s.rolled && Date.now() - s.rolled.at < 600;
-    const die = g.die || g.lastRoll?.d || null;
-    const rollerI = g.phase === 'roll' && g.cur !== g.lastRoll?.p ? g.cur : g.lastRoll?.p ?? g.cur;
+    // Zar: bosilganda aylanadi (yuzlari almashib turadi) va tushgan son bilan to'xtaydi.
+    // Natija tashlagan o'yinchi yonida ~1.5 s ko'rinib turadi (navbat o'tib ketsa ham), boshqalarning zari qimirlamaydi.
+    const now = Date.now();
+    const recOf = (i) => { const r = s.recBy?.[i]; return r && now - r.at < SHOW_MS ? r : null; };
+    const tapSpin = s.tapAt && now - s.tapAt < 2000 && !(s.rolled && s.rolled.at >= s.tapAt);
+    const spinFace = 1 + (Math.floor(now / 75) % 6);
     const canRoll = myTurn && g.phase === 'roll';
-    // Ludo stolida kartalar burchaklarda, kubik navbatdagi o'yinchining yonida turadi
+    const idleI = g.phase === 'roll' ? g.cur : g.lastRoll?.p ?? g.cur;
     const corner = (seat) => {
       const i = g.players.findIndex((p) => p.seat === seat);
       if (i < 0) return '<div class="cvcor"></div>';
-      const show = i === rollerI;
-      // zar faqat navbatdagi/oxirgi tashlagan o'yinchi yonida; o'z navbatingda zarning o'zini bosasan
-      const live = show && canRoll && i === me;
-      return `<div class="cvcor s${seat}">${card(g.players[i], i)}<div class="cvslot ${live ? 'live' : ''} ${i === me ? 'mine' : ''}" ${live ? 'data-cv="roll"' : ''}>${show ? dieHtml(canRoll && i === me ? (s.lastBy?.[me] || 6) : die, dieOf(i), `mid ${rolling && s.rolled?.p === i ? 'spin' : ''}`) : ''}${live ? '<em class="cvtap">👆</em>' : ''}</div></div>`;
+      let inner = '';
+      const rec = recOf(i), recSpin = rec && now - rec.at < SPIN_MS;
+      const mineSpin = i === me && tapSpin;
+      const live = canRoll && i === me && !mineSpin && !recSpin;
+      if (mineSpin) inner = dieHtml(spinFace, dieOf(i), 'mid tumble');
+      else if (rec && !live) inner = dieHtml(recSpin ? spinFace : rec.d, dieOf(i), `mid ${recSpin ? 'tumble' : 'land'}`);
+      else if (live) inner = dieHtml(s.lastBy?.[me] || 6, dieOf(i), 'mid');
+      else if (!rec && i === idleI) inner = dieHtml(g.lastRoll?.p === i ? g.lastRoll.d : (s.lastBy?.[i] || 6), dieOf(i), 'mid idle');
+      return `<div class="cvcor s${seat}">${card(g.players[i], i)}<div class="cvslot ${live ? 'live' : ''} ${i === me ? 'mine' : ''}" ${live ? 'data-cv="roll"' : ''}>${inner}${live ? '<em class="cvtap">👆</em>' : ''}</div></div>`;
     };
     const status = myTurn ? (g.phase === 'roll' ? ['my', T('tapDie')] : g.autoMove ? ['my', T('autoGo')] : ['my', T('pickCamel')]) : ['info', T('turnOf', { p: C.esc(g.players[g.cur]?.name || '') })];
     const pin = s.pin ? `<div class="bmpin ${s.pin[0]}">${s.pin[1]}</div>` : '';
@@ -300,7 +316,7 @@ const game = makeGame({
     const { C, send } = api;
     switch (d.cv) {
       case 'board': C.haptic(); return send('Use', { kind: 'board', id: d.id });
-      case 'roll': C.haptic('medium'); return send('Act', { a: 'roll' });
+      case 'roll': { C.haptic('medium'); const s = api.st(); if (s.tapAt && Date.now() - s.tapAt < 800) return undefined; s.tapAt = Date.now(); spinTicks(api, 2000); C.render(); return send('Act', { a: 'roll' }); }
       case 'reroll': C.haptic('medium'); return send('Act', { a: 'reroll' });
       case 'move': C.haptic('medium'); return send('Act', { a: 'move', c: Number(d.c) });
       default: return undefined;

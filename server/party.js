@@ -56,7 +56,7 @@ export const BOOM_CFG = {
   },
 };
 export const CARAVAN_CFG = {
-  key: 'caravan', prefix: 'cv', minN: 2, maxN: 4, botEnv: 'CV_BOT_MS', botMs: 900, Game: CaravanGame,
+  key: 'caravan', prefix: 'cv', minN: 2, maxN: 4, botEnv: 'CV_BOT_MS', botMs: 1300, Game: CaravanGame,
   kinds: [{ kind: 'skin', plural: 'skins', list: CV_SKINS, vipDefault: 'shadow' }, { kind: 'die', plural: 'dice', list: CV_DICE, vipDefault: 'shadow' }, { kind: 'board', plural: 'boards', list: CV_BOARDS, vipDefault: 'classic' }],
   boostItems: CV_BOOSTS,
   // har o'yinda: VIP — 1 ta bepul qayta tashlash; zaxiradan +1 (yechiladi)

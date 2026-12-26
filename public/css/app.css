@@ -1548,3 +1548,16 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .cvboard.garden .cvc.start{background:var(--sc)}
 .cvboard.garden .cvc.lane{background:color-mix(in srgb,var(--sc) 55%,#fff)}
 .cvmini.garden{background:radial-gradient(circle,#A8E6A1,#3E9B57)}.cvmini.garden i{border-color:#F1FBEA}
+/* Ludo 2 zar (v25): kichik, bosilganda aylanadi va son bilan to'xtaydi */
+.cvslot{width:40px;height:40px;border-radius:11px}
+.cvslot.live{width:46px;height:46px}
+.cvslot .cvdie.mid{width:32px;height:32px;padding:4px;border-radius:8px;gap:1px}
+.cvslot .cvdie.mid i{margin:1px}
+.cvslot.live .cvdie.mid{width:36px;height:36px}
+.cvslot.live .cvdie{transform:none}
+.cvslot .cvdie.idle{opacity:.85}
+.cvdie.tumble{animation:cvtumble .3s linear infinite;box-shadow:0 6px 14px rgba(0,0,0,.45)}
+.cvdie.land{animation:cvland .35s ease-out}
+@keyframes cvtumble{0%{transform:translateY(0) rotate(0) scale(1.15)}25%{transform:translateY(-6px) rotate(90deg) scale(1.2)}50%{transform:translateY(0) rotate(180deg) scale(1.15)}75%{transform:translateY(-4px) rotate(270deg) scale(1.2)}100%{transform:translateY(0) rotate(360deg) scale(1.15)}}
+@keyframes cvland{0%{transform:scale(1.3)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+.cvtap{font-size:15px;right:-7px;bottom:-9px}
