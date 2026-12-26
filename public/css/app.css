@@ -1586,3 +1586,60 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 /* Blok Master: shaklni ushlash maydoni kattaroq, brauzer surishi aralashmaydi */
 .bltray [data-pi]{min-height:100px;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .bltray{touch-action:none}
+/* ===== Nardi ===== */
+.ndwrap{padding:6px 8px;display:flex;justify-content:center}
+.ndboard{position:relative;width:min(94vw,430px,calc((100dvh - var(--safe-t) - var(--safe-b) - 300px) / .9));aspect-ratio:1/.9;border-radius:14px;overflow:hidden;
+  --fr:#5A3A1E;--fd:#E9CFA2;--t1:#8B5A2B;--t2:#F7EBD3;--bar:#4A2F17;background:var(--fr);box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.08)}
+.ndboard.nb-green{--fr:#3B2A18;--fd:#1F6B45;--t1:#E8D9B0;--t2:#9C2F2F;--bar:#2B1E10}
+.ndboard.nb-royal{--fr:#1A0B12;--fd:#3A1424;--t1:#E3B04B;--t2:#7A1E34;--bar:#120609;box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 0 2px #E3B04B,0 0 18px rgba(227,176,75,.35)}
+.ndhalf{position:absolute;top:2.5%;bottom:2.5%;background:var(--fd);border-radius:4px;box-shadow:inset 0 0 18px rgba(0,0,0,.25)}
+.ndhalf.l{left:2.5%;width:41%}.ndhalf.r{left:47.5%;width:41%}
+.ndbar{position:absolute;left:43.5%;width:4%;top:0;bottom:0;background:var(--bar)}
+.ndpt{position:absolute;width:6.8333%;height:44%;display:flex;flex-direction:column;align-items:center}
+.ndpt.top{top:3%}.ndpt.bot{bottom:3%;flex-direction:column-reverse}
+.ndtri{position:absolute;inset:0 4%;background:var(--t1);clip-path:polygon(0 0,100% 0,50% 92%)}
+.ndpt.odd .ndtri{background:var(--t2)}
+.ndpt.bot .ndtri{clip-path:polygon(0 100%,100% 100%,50% 8%)}
+.ndpt.lto .ndtri{filter:brightness(1.35) saturate(1.3)}.ndpt.lfrom .ndtri{filter:brightness(.8)}
+.ndstack{position:relative;z-index:1;display:flex;flex-direction:inherit;width:100%;align-items:center}
+.ndc{display:block;position:relative;width:96%;aspect-ratio:1;border-radius:50%;margin:-1px 0;font-style:normal;
+  background:radial-gradient(circle at 35% 30%,#fff,#E8E8E8 55%,#BDBDBD);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 1.5px 2px rgba(0,0,0,.45)}
+.ndc::after{content:"";position:absolute;inset:22%;border-radius:50%;border:1.5px solid rgba(0,0,0,.12)}
+.ndc.s1{background:radial-gradient(circle at 35% 30%,#666,#2A2A2A 55%,#111)}.ndc.s1::after{border-color:rgba(255,255,255,.14)}
+.ndc b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#E5484D;z-index:1}
+.ndc.s1 b{color:#FFD66B}
+.ndc.ns-wood{background:radial-gradient(circle at 35% 30%,#F6DDB0,#E2B676 60%,#B9853F)}.ndc.ns-wood.s1{background:radial-gradient(circle at 35% 30%,#9A6234,#6B3E1E 60%,#43230E)}
+.ndc.ns-marble{background:radial-gradient(circle at 30% 25%,#fff,#ECEFF3 40%,#C9D1DA 70%,#E9EDF2)}.ndc.ns-marble.s1{background:radial-gradient(circle at 30% 25%,#5B8070,#244236 55%,#0F2219)}
+.ndc.ns-jade{background:radial-gradient(circle at 35% 30%,#C8F7DB,#7FDAA6 60%,#3E9E68)}.ndc.ns-jade.s1{background:radial-gradient(circle at 35% 30%,#3D8E66,#155E3C 60%,#073222)}
+.ndc.ns-gold{background:radial-gradient(circle at 35% 30%,#FFF4C2,#F2C14E 55%,#B8862A);box-shadow:inset 0 -2px 0 rgba(120,70,0,.4),0 0 6px rgba(255,214,107,.6)}
+.ndc.ns-gold.s1{background:radial-gradient(circle at 35% 30%,#555,#1C1C1C 60%,#000);box-shadow:inset 0 0 0 2px #F2C14E,0 0 6px rgba(255,214,107,.5)}
+.ndc.ns-ruby{background:radial-gradient(circle at 35% 30%,#FFB3C1,#E0284F 55%,#8A0F2A);box-shadow:inset 0 -2px 0 rgba(0,0,0,.3),0 0 6px rgba(224,40,79,.6)}
+.ndc.ns-ruby.s1{background:radial-gradient(circle at 35% 30%,#4A4A4A,#161616 60%,#000);box-shadow:inset 0 0 0 2px #E0284F,0 0 6px rgba(224,40,79,.5)}
+.ndc.mv{box-shadow:0 0 0 2px #3BE38A,0 0 10px #3BE38A;animation:ndpulse 1s ease-in-out infinite alternate}
+.ndc.sel{transform:scale(1.12);box-shadow:0 0 0 3px #fff,0 0 0 5px #3BE38A,0 0 14px #3BE38A;z-index:2}
+@keyframes ndpulse{to{filter:brightness(1.18)}}
+.ndtgt{position:absolute;left:50%;width:62%;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:#3BE38A;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 14px #3BE38A;z-index:3;animation:ndpulse .7s ease-in-out infinite alternate}
+.ndpt.top .ndtgt{bottom:6%}.ndpt.bot .ndtgt{top:6%}
+.ndoff{position:absolute;right:2%;width:8.5%;height:44%;border-radius:6px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;font-weight:900;font-size:12px}
+.ndoff.top{top:3%}.ndoff.bot{bottom:3%}
+.ndoff .ndc{width:80%}
+.ndoff.live{background:rgba(59,227,138,.3);box-shadow:inset 0 0 0 2px #3BE38A;animation:ndpulse .7s ease-in-out infinite alternate}
+.ndoff em{font-style:normal;font-size:9px;writing-mode:vertical-rl;transform:rotate(180deg)}
+.ndpl{display:flex;align-items:center;gap:8px;margin:4px 10px;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.06)}
+.ndpl.cur{background:rgba(255,214,107,.14);box-shadow:inset 0 0 0 1.5px rgba(255,214,107,.6)}
+.ndpl b{font-size:14px}.ndstat{font-size:12px;opacity:.8;display:flex;align-items:center;gap:4px}
+.ndc.xs{width:14px;display:inline-block;margin:0}.ndc.xs::after{display:none}
+.nddice{display:flex;gap:5px;align-items:center;position:relative;padding:3px;border-radius:10px}
+.nddice .cvdie{width:30px;height:30px;padding:4px;border-radius:7px;gap:1px}
+.nddice .cvdie i{margin:1px}
+.nddice .cvdie.used{opacity:.3}
+.nddice.live{background:rgba(255,214,107,.16);box-shadow:0 0 0 2px rgba(255,214,107,.8);cursor:pointer}
+.nddbl{font-weight:900;font-size:13px;color:var(--gold)}
+.ndhero{display:flex;align-items:center;justify-content:center;gap:10px}
+.ndhero .ndc.big,.dkrulesdemo .ndc.big{width:46px}
+.pkpv .ndc.pv{width:26px;display:inline-block;margin:0 2px}
+.ndmini{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;width:52px;height:40px;padding:4px;border-radius:6px;--fr:#5A3A1E;--fd:#E9CFA2;--t1:#8B5A2B;background:var(--fr)}
+.ndmini i{background:linear-gradient(180deg,var(--t1) 0 45%,var(--fd) 45% 55%,var(--t1) 55%);clip-path:polygon(0 0,100% 0,50% 45%,100% 100%,0 100%,50% 55%)}
+.ndmini.nb-green{--fr:#3B2A18;--fd:#1F6B45;--t1:#E8D9B0}.ndmini.nb-royal{--fr:#1A0B12;--fd:#3A1424;--t1:#E3B04B}
+.hero-nardi{background:linear-gradient(160deg,#5A3A1E,#2A1A0C)}
+.nddice{flex:none}.ndpl>.grow{flex:1 1 auto}

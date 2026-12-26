@@ -1,7 +1,8 @@
 // Turnir o'yinlarini tomosha qilish. O'yinda qatnashmagan odam o'yin havolasini ochsa, tomoshabin bo'lib kiradi:
 // o'yin holatini ko'radi (birorta o'yinchining qo'li/kemalari ko'rsatilmaydi), harakat qila olmaydi.
 // Tomoshabinlar soni o'yinchilarga ham, tomoshabinlarga ham ko'rinadi (watchN).
-const MSG = { durak: ['dkRoom', 'dkGame'], sea: ['seaRoom', 'seaGame'], boom: ['bmRoom', 'bmGame'], caravan: ['cvRoom', 'cvGame'], tycoon: ['room', 'game'] };
+import { GAMES2 } from './games2.js';
+const MSG = { durak: ['dkRoom', 'dkGame'], sea: ['seaRoom', 'seaGame'], boom: ['bmRoom', 'bmGame'], caravan: ['cvRoom', 'cvGame'], tycoon: ['room', 'game'], ...Object.fromEntries(GAMES2.map((g) => [g.key, [g.prefix + 'Room', g.prefix + 'Game']])) };
 
 // o'yinchi 0 nuqtai nazaridan, lekin yashirin narsalarsiz
 export function spectatorView(key, g) {
@@ -19,7 +20,7 @@ export class Watchers {
     this.by = new Map(); // xona kodi -> Set(id)
     this.of = new Map(); // id -> { key, code }
   }
-  keyOf(H) { return H === this.hub ? 'tycoon' : ['durak', 'sea', 'boom', 'caravan'].find((k) => this.hub[k] === H); }
+  keyOf(H) { return H === this.hub ? 'tycoon' : ['durak', 'sea', 'boom', 'caravan', ...GAMES2.map((g) => g.key)].find((k) => this.hub[k] === H); }
   hubOf(key) { return key === 'tycoon' ? this.hub : this.hub[key]; }
   ids(code) { return [...(this.by.get(code) || [])].filter((id) => this.hub.clients.has(id)); }
   count(code) { return this.ids(code).length; }

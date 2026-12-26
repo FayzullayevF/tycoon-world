@@ -4,6 +4,8 @@
 //  - bir kishilik o'yinlarda (Animal Match, 2048...) yozilish yo'q: tugma o'yinni to'g'ridan-to'g'ri ochadi
 // Xonalar o'sha o'yinning o'z hub'ida ochiladi; bu modul faqat yozilish, boshlash vaqti va guruhdagi xabarlar uchun javob beradi.
 
+import { GAMES2 } from './games2.js';
+
 const ALONE_MS = Number(process.env.GROUP_ALONE_MS || 15_000);   // yolg'iz kutish → bot bilan
 const START_MS = Number(process.env.GROUP_START_MS || 90_000);   // 2+ kishi, lekin "Boshlash" bosilmasa → o'zi boshlanadi
 const OPEN_MS = Number(process.env.GROUP_OPEN_MS || 20_000);     // birinchi odam ilovani ochgach, qolganlarni kutish
@@ -18,6 +20,7 @@ export const GROUP_GAMES = [
   { key: 'caravan', e: '🐪', name: n3('Ludo 2', 'Ludo 2', 'Ludo 2'), max: 4, bots: 1, link: 'cv_' },
   { key: 'boom', e: '💣', name: n3('Portla!', 'Взрыв!', 'Boom!'), max: 5, bots: 1, link: 'bm_' },
   { key: 'sea', e: '⚓', name: n3('Dengiz Jangi+', 'Морской бой+', 'Sea Battle+'), max: 2, bots: 1, link: 'sea_' },
+  ...GAMES2.map((g) => ({ key: g.key, e: g.e, name: n3(g.name.uz, g.name.ru, g.name.en), max: g.max, bots: g.groupBots || 1, link: g.prefix + '_' })),
   { key: 'match', e: '🐼', name: n3('Animal Match', 'Animal Match', 'Animal Match'), solo: true },
   { key: 'blast', e: '🧱', name: n3('Blok Master', 'Блок Мастер', 'Block Master'), solo: true },
   { key: 'g2048', e: '🔢', name: n3('2048', '2048', '2048'), solo: true },
@@ -79,7 +82,9 @@ export class GroupGames {
     const body = {
       chat_id: m.chat.id, parse_mode: 'HTML', text: T[L].choose,
       ...(m.is_topic_message ? { message_thread_id: m.message_thread_id } : {}),
-      reply_markup: { inline_keyboard: [[btn('tycoon')], [btn('durak'), btn('caravan')], [btn('boom'), btn('sea')], [btn('match'), btn('blast')], [btn('g2048'), btn('sudoku')]] },
+      reply_markup: { inline_keyboard: [[btn('tycoon')], [btn('durak'), btn('caravan')], [btn('boom'), btn('sea')],
+        ...GAMES2.reduce((rows, g, i) => { if (i % 2 === 0) rows.push([btn(g.key)]); else rows[rows.length - 1].push(btn(g.key)); return rows; }, []),
+        [btn('match'), btn('blast')], [btn('g2048'), btn('sudoku')]] },
     };
     // Ro'yxat faqat so'ragan odamga ko'rinadi (Bot API 10.3 "ephemeral"); bo'lmasa — oddiy xabar
     if (uid) {

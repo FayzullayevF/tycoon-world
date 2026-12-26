@@ -99,7 +99,7 @@ export function rollWheel(rnd = Math.random) {
 // ---------- nishonlar ----------
 export const BADGE_REWARD = 25;
 // Barcha o'yinlar bo'yicha umumiy hisob (Tycoon — u.games/u.wins, qolganlari — u.meta[o'yin])
-const GAME_KEYS = ['durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
+const GAME_KEYS = ['durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku', 'nardi', 'checkers', 'chess', 'uno', 'quiz', 'mafia'];
 const gm = (u, k) => (u.meta || {})[k] || {};
 export const totalGames = (u) => (u.games || 0) + GAME_KEYS.reduce((s, k) => s + (gm(u, k).games || 0), 0);
 export const totalWins = (u) => (u.wins || 0) + GAME_KEYS.reduce((s, k) => s + (gm(u, k).wins || 0), 0);

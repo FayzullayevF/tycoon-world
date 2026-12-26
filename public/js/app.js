@@ -7,6 +7,8 @@ import * as Sea from './sea.js';
 import * as Dk from './durak.js';
 import * as Bm from './boom.js';
 import * as Cv from './caravan.js';
+import { G2, G2_KEYS, g2ByPrefix, g2Active } from './games2.js';
+const G2_SEL = G2.map((g) => `[data-${g.prefix}],`).join('');
 import * as Bl from './blast.js';
 import * as Mt from './match.js';
 import * as Vi from './viral.js';
@@ -169,6 +171,7 @@ function onMsg(m) {
   if (typeof m.t === 'string' && m.t.startsWith('dk')) return Dk.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('bm')) return Bm.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('cv')) return Cv.onMsg(m);
+  if (typeof m.t === 'string') { const g2 = g2ByPrefix(m.t); if (g2) return g2.mod.onMsg(m); }
   if (typeof m.t === 'string' && m.t.startsWith('bl')) return Bl.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('mt')) return Mt.onMsg(m);
   if (typeof m.t === 'string' && m.t.startsWith('tf')) return Tf.onMsg(m);
@@ -186,12 +189,13 @@ function onMsg(m) {
       if (S.pendingSea) { send({ t: 'seaJoin', code: S.pendingSea }); S.pendingSea = null; }
       if (S.pendingBm) { send({ t: 'bmJoin', code: S.pendingBm }); S.pendingBm = null; }
       if (S.pendingCv) { send({ t: 'cvJoin', code: S.pendingCv }); S.pendingCv = null; }
+      for (const g of G2) if (S['pend_' + g.prefix]) { send({ t: g.prefix + 'Join', code: S['pend_' + g.prefix] }); S['pend_' + g.prefix] = null; }
       if (!S.maps.some((x) => x.id === S.selMap)) S.selMap = 'uz';
       if (S.pendingCode) { send({ t: 'join', code: S.pendingCode }); S.pendingCode = null; }
       break;
     case 'gGo': { // guruhda boshlangan o'yin — to'g'ridan-to'g'ri xonaga kiramiz
       S.spect = null; S.watchN = null;
-      const go = { tycoon: ['home', 'join'], durak: ['durak', 'dkJoin'], sea: ['sea', 'seaJoin'], boom: ['boom', 'bmJoin'], caravan: ['caravan', 'cvJoin'] }[m.game];
+      const go = { tycoon: ['home', 'join'], durak: ['durak', 'dkJoin'], sea: ['sea', 'seaJoin'], boom: ['boom', 'bmJoin'], caravan: ['caravan', 'cvJoin'], ...Object.fromEntries(G2.map((g) => [g.key, [g.key, g.prefix + 'Join']])) }[m.game];
       if (!go || !/^[A-Z0-9]{4}$/.test(m.code)) break;
       S.sheet = null; S.modal = null; S.direct = false;
       S.screen = go[0];
@@ -204,7 +208,7 @@ function onMsg(m) {
       if (m.on) {
         S.spect = { game: m.game, code: m.code, note: m.note || '' };
         S.sheet = null; S.modal = null;
-        S.screen = { tycoon: 'home', durak: 'durak', sea: 'sea', boom: 'boom', caravan: 'caravan' }[m.game] || S.screen;
+        S.screen = { tycoon: 'home', durak: 'durak', sea: 'sea', boom: 'boom', caravan: 'caravan', ...Object.fromEntries(G2_KEYS.map((k) => [k, k])) }[m.game] || S.screen;
       } else { S.spect = null; S.watchN = null; S.screen = 'games'; }
       break;
     }
@@ -1329,7 +1333,7 @@ function shopView() {
   const me = S.me;
   const old = { skin: 1, dice: 1, theme: 1, booster: 1 };
   if (old[S.shopTab]) { S.shopSub = S.shopTab; S.shopTab = 'tycoon'; }
-  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')], ['g2048', '🔢 2048'], ['sudoku', '🧩 ' + Sd.sdT('name')]];
+  const tabs = [['vip', '👑 VIP'], ['gems', '💎 ' + t('gemsTab')], ['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ...G2.map((g) => [g.key, g.e + ' ' + g.name()]), ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')], ['g2048', '🔢 2048'], ['sudoku', '🧩 ' + Sd.sdT('name')]];
   const tab = tabs.some(([k]) => k === S.shopTab) ? S.shopTab : 'vip';
   let body = '';
   if (tab === 'vip') {
@@ -1358,6 +1362,7 @@ function shopView() {
   } else if (tab === 'durak') body = Dk.shopBody();
   else if (tab === 'boom') body = Bm.shopBody();
   else if (tab === 'caravan') body = Cv.shopBody();
+  else if (G2_KEYS.includes(tab)) body = G2.find((g) => g.key === tab).mod.shopBody();
   else if (tab === 'blast') body = Bl.shopBody();
   else if (tab === 'match') body = Mt.shopBody();
   else if (tab === 'g2048') body = Tf.shopBody();
@@ -1411,7 +1416,7 @@ function topView() {
   const game = S.topGame || 'tycoon';
   const weekly = game === 'tycoon' && S.topBy === 'weekly';
   const [a, b, c] = S.weeklyPrizes;
-  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')], ['g2048', '🔢 2048'], ['sudoku', '🧩 ' + Sd.sdT('name')]];
+  const games = [['tycoon', '🏙 Tycoon'], ['durak', '🃏 ' + Dk.dkT('name')], ['sea', '⚓ ' + Sea.seaT('sea')], ['boom', '💣 ' + Bm.bmT('name')], ['caravan', '🐪 ' + Cv.cvT('name')], ...G2.map((g) => [g.key, g.e + ' ' + g.name()]), ['blast', '🧱 ' + Bl.blT('name')], ['match', '🐼 ' + Mt.mtT('name')], ['g2048', '🔢 2048'], ['sudoku', '🧩 ' + Sd.sdT('name')]];
   const mine = game === 'tycoon' ? null : S.me[game];
   const row = (u, i) => {
     const val = game === 'tycoon' ? (weekly ? u.weekly : u.rating) : u.grating;
@@ -1676,12 +1681,13 @@ function vipAllHtml(game, inline = false) {
     sea: ['⚓', Sea.seaT('sea'), sPrev, 'vipS'],
     boom: ['💣', Bm.bmT('name'), `<div class="vprev pkv">${Bm.vipBoomPreview()}</div>`, 'vipB'],
     caravan: ['🐪', Cv.cvT('name'), `<div class="vprev pkv">${Cv.vipCaravanPreview()}</div>`, 'vipC'],
+    ...Object.fromEntries(G2.map((g) => [g.key, [g.e, g.name(), `<div class="vprev pkv">${g.vip()}</div>`, 'vipG2']])),
     blast: ['🧱', Bl.blT('name'), `<div class="vprev pkv">${Bl.vipBlastPreview()}</div>`, 'vipK'],
     match: ['🐼', Mt.mtT('name'), `<div class="vprev pkv">${Mt.vipMatchPreview()}</div>`, 'vipM'],
     g2048: ['🔢', '2048', `<div class="vprev pkv">${Tf.vipPreview()}</div>`, 'vipTf'],
     sudoku: ['🧩', Sd.sdT('name'), `<div class="vprev pkv">${Sd.vipPreview()}</div>`, 'vipSd'],
   };
-  const all = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
+  const all = ['tycoon', 'durak', 'sea', 'boom', 'caravan', ...G2_KEYS, 'blast', 'match', 'g2048', 'sudoku'];
   const order = game && sec[game] ? [game, ...all.filter((g) => g !== game)] : all;
   const card = (g, here) => { const [ic, nm, prev, k] = sec[g]; return `<div class="vsec ${here ? 'here' : ''}">${here ? `<span class="vhere">${t('vipHere')}</span>` : ''}<b>${ic} ${esc(nm)}</b>${prev}${list(k)}</div>`; };
   return `<div class="vipall${inline ? ' inline' : ''}">
@@ -1920,10 +1926,10 @@ let lastWhere = '';
 function render() {
   // admin panel uchun: hozir qaysi ekrandaman (faqat o'zgarganda yuboriladi)
   if (S.me) {
-    const w = S.room ? (S.game ? 'tycoonGame' : 'tycoonRoom') : Sea.active() ? 'sea' : Dk.active() ? 'durak' : Bm.active() ? 'boom' : Cv.active() ? 'caravan' : S.screen;
+    const w = S.room ? (S.game ? 'tycoonGame' : 'tycoonRoom') : Sea.active() ? 'sea' : Dk.active() ? 'durak' : Bm.active() ? 'boom' : Cv.active() ? 'caravan' : g2Active()?.key || S.screen;
     if (w !== lastWhere) { lastWhere = w; send({ t: 'where', s: w }); }
   }
-  if (S.groupAsk && S.me && !S.modal && !S.room && S.screen === 'games' && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active()) { S.groupAsk = false; S.modal = { type: 'group' }; }
+  if (S.groupAsk && S.me && !S.modal && !S.room && S.screen === 'games' && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active() && !g2Active()) { S.groupAsk = false; S.modal = { type: 'group' }; }
   let html;
   if (!S.me) {
     html = `<div class="screen" style="align-items:center;justify-content:center;gap:16px">${S.authFail ? '' : '<div class="spinner"></div>'}<div class="muted">${S.authFail ? '⚠️ Telegram login tekshiruvi o\'tmadi (auth). Botni qayta ochib ko\'ring.' : t('connecting')}</div>${S.connTries > 2 ? `<div class="muted" style="font-size:12px;opacity:.7">#${S.connTries} · ${S.connErr || ''}</div>` : ''}</div>`;
@@ -1932,11 +1938,12 @@ function render() {
   else if (Dk.active() && !(S.room && S.game)) html = Dk.view();
   else if (Bm.active() && !(S.room && S.game)) html = Bm.view();
   else if (Cv.active() && !(S.room && S.game)) html = Cv.view();
+  else if (g2Active() && !(S.room && S.game)) html = g2Active().mod.view();
   else if (S.room && S.room.status === 'lobby') html = roomView();
   else if (S.room && S.game && S.game.phase === 'over' && S.room.status === 'over') html = resultsView();
   else if (S.room && S.game) html = gameView();
   else {
-    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view, boom: Bm.view, caravan: Cv.view, blast: Bl.view, match: Mt.view, g2048: Tf.view, sudoku: Sd.view }[S.screen]?.() || homeView();
+    html = { home: homeView, map: mapView, shop: shopView, top: topView, profile: profileView, tasks: tasksView, admin: adminView, settings: settingsView, archive: archiveView, guide: guideView, games: Sea.gamesView, sea: Sea.seaView, durak: Dk.view, boom: Bm.view, caravan: Cv.view, ...Object.fromEntries(G2.map((g) => [g.key, g.mod.view])), blast: Bl.view, match: Mt.view, g2048: Tf.view, sudoku: Sd.view }[S.screen]?.() || homeView();
   }
   if (S.me) {
     const inGame = S.game && S.room && S.game.phase !== 'over';
@@ -1961,7 +1968,7 @@ function render() {
     if (S.look) html += lookSheet();
   }
   // turnir: tomosha rejimi va tomoshabinlar soni
-  const GAME_SCREENS = ['durak', 'sea', 'boom', 'caravan'];
+  const GAME_SCREENS = ['durak', 'sea', 'boom', 'caravan', ...G2_KEYS];
   const onGame = GAME_SCREENS.includes(S.screen) || !!S.room;
   if (S.spect) {
     html += `<div class="spectbar" data-k="spectbar"><span>👁 ${t('watching')}${S.spect.note ? ` · ${esc(S.spect.note)}` : ''}</span><b>👁 ${S.watchN?.n || 1}</b><button data-act="unwatch">✕ ${t('exitWatch')}</button></div><div class="spectblock" data-k="spectblock"></div>`;
@@ -1993,7 +2000,7 @@ function render() {
   if (S.sheet?.type === 'code') document.getElementById('codeIn')?.focus();
   // Telegram orqaga tugmasi
   if (tg?.BackButton) {
-    const showBack = !S.room && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active() && S.screen !== 'games';
+    const showBack = !S.room && !Sea.active() && !Dk.active() && !Bm.active() && !Cv.active() && !g2Active() && S.screen !== 'games';
     showBack ? tg.BackButton.show() : tg.BackButton.hide();
   }
 }
@@ -2057,7 +2064,7 @@ function ask(text, cb) {
 }
 
 $app.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-mt],[data-tf],[data-sd],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
+  const el = ev.target.closest(G2_SEL + '[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-mt],[data-tf],[data-sd],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
   if (d.act === 'sheetX') { const ov = el.closest('.overlay'); if (ov) ov.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
@@ -2065,6 +2072,7 @@ $app.addEventListener('click', (ev) => {
   if (d.dk) return Dk.click(d);
   if (d.bm) return Bm.click(d);
   if (d.cv) return Cv.click(d);
+  for (const g of G2) if (d[g.prefix]) return g.mod.click(d);
   if (d.bl) return Bl.click(d);
   if (d.mt) return Mt.click(d);
   if (d.tf) return Tf.click(d);
@@ -2372,6 +2380,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   Sea.init(ctx);
   Bm.init(ctx);
   Cv.init(ctx);
+  for (const g of G2) g.mod.init(ctx);
   Bl.init(ctx);
   Mt.init(ctx);
   Tf.init(ctx);
@@ -2395,7 +2404,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
       applySafe();
       for (const ev of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged']) tg.onEvent?.(ev, applySafe);
       if (mobile && tg.isVersionAtLeast?.('8.0') && !tg.isFullscreen) { try { tg.requestFullscreen(); } catch { /* */ } }
-      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget() || Bl.backTarget() || Mt.backTarget() || Tf.backTarget() || Sd.backTarget(); if (b) return b(); S.screen = 'games'; S.sheet = null; render(); });
+      tg.BackButton?.onClick(() => { const b = Sea.backTarget() || Dk.backTarget() || Bm.backTarget() || Cv.backTarget() || G2.map((g) => g.mod.backTarget()).find(Boolean) || Bl.backTarget() || Mt.backTarget() || Tf.backTarget() || Sd.backTarget(); if (b) return b(); S.screen = 'games'; S.sheet = null; render(); });
     } catch { /* */ }
   }
   const qLang = new URLSearchParams(location.search).get('lang');
@@ -2408,7 +2417,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   const sp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('sea') || '').replace(/^sea_/i, '').toUpperCase();
   const dkp = (tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('dk') || '').replace(/^dk_/i, '').toUpperCase();
   if ((/^DK_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('dk')) && /^[A-Z0-9]{4}$/.test(dkp)) { S.pendingDk = dkp; S.screen = 'durak'; }
-  for (const [pre, key, scr] of [['bm', 'pendingBm', 'boom'], ['cv', 'pendingCv', 'caravan']]) {
+  for (const [pre, key, scr] of [['bm', 'pendingBm', 'boom'], ['cv', 'pendingCv', 'caravan'], ...G2.map((g) => [g.prefix, 'pend_' + g.prefix, g.key])]) {
     const raw = tg?.initDataUnsafe?.start_param || '';
     const v = (new RegExp(`^${pre}_`, 'i').test(raw) ? raw.slice(3) : new URLSearchParams(location.search).get(pre) || '').toUpperCase();
     if (/^[A-Z0-9]{4}$/.test(v)) { S[key] = v; S.screen = scr; }
@@ -2418,7 +2427,7 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   if (['match', 'blast', 'g2048', 'sudoku'].includes(solo)) { S.screen = solo; S.direct = true; }
   // kanal postlaridan: startapp=g_tycoon / g_durak / g_sea / g_boom / g_caravan — o'sha o'yin menyusi ochiladi
   else if (solo === 'tycoon') S.screen = 'home';
-  else if (['durak', 'sea', 'boom', 'caravan'].includes(solo)) { S.screen = solo; if (S[solo]) S[solo].view = 'home'; }
+  else if (['durak', 'sea', 'boom', 'caravan', ...G2_KEYS].includes(solo)) { S.screen = solo; if (S[solo]) S[solo].view = 'home'; }
   if (/^SEA_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('sea')) { if (/^[A-Z0-9]{4}$/.test(sp)) { S.pendingSea = sp; S.screen = 'sea'; } }
   render();
   connect();

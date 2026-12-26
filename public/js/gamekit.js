@@ -305,7 +305,7 @@ export function makeGame(cfg) {
   function shopBody() {
     const s = st(), me = C.S.me, p = pr(), A = cfg.attr;
     const cat = C.S.partyCat?.[cfg.key] || {};
-    const tabs = [...cfg.kinds.map((k) => [k.tab, T(k.tab)]), ['boosts', T('boosts')], ['stars', T('stars')]];
+    const tabs = [...cfg.kinds.map((k) => [k.tab, T(k.tab)]), ...(cfg.noBoosts ? [] : [['boosts', T('boosts')]]), ['stars', T('stars')]];
     if (!tabs.some(([k]) => k === s.shopTab)) s.shopTab = tabs[0][0];
     let body = '';
     const kind = cfg.kinds.find((k) => k.tab === s.shopTab);

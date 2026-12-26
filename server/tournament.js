@@ -9,6 +9,7 @@
 //     natija ko'rsatgan, ilovani ochgan o'yinchiga o'tadi. Hech kim ochmagan bo'lsa — g'olib yo'q, raqib bo'sh o'tadi.
 // O'yin xonalari GroupGames (/game) mexanizmi bilan ochiladi: o'yinchilar ilovada o'zi xonaga kiritiladi (gGo),
 // kirmaganlar o'rniga avto-rejim, natija bu modulga matchDone() orqali qaytadi.
+import { GAMES2 } from './games2.js';
 import { GROUP_GAMES } from './group.js';
 import { bracketSvg, renderPng } from './bracket.js';
 const BRACKET_MS = Number(process.env.TOUR_BRACKET_MS || 3000); // setka rasmi ko'pi bilan shuncha vaqtda bir yangilanadi
@@ -27,7 +28,7 @@ export function prizesFor(n) {
 }
 const NOSHOW_MS = Number(process.env.TOUR_NOSHOW_MS || 60_000); // o'yin boshlangach 1 daqiqada kirmagan — mag'lub
 export const OUT_AFTER = 3;                                       // ketma-ket 3 ta yurishni o'tkazib yuborgan — mag'lub
-const TOUR_GAMES = ['tycoon', 'durak', 'caravan', 'boom', 'sea'];
+const TOUR_GAMES = ['tycoon', 'durak', 'caravan', 'boom', 'sea', ...['nardi', 'checkers', 'chess', 'uno'].filter((k) => GAMES2.some((g) => g.key === k))];
 const gameOf = (k) => GROUP_GAMES.find((g) => g.key === k);
 const GROUP_NAMES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['AA', 'AB', 'AC', 'AD', 'AE', 'AF']);
 

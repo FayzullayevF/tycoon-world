@@ -1,6 +1,8 @@
 // Dengiz Jangi+ — klient: o'yinlar markazi, dengiz jangi ekranlari, do'kon.
 // Server hamma narsani hisoblaydi; bu yerda faqat chizish va tugmalar.
 
+import { G2 } from './games2.js';
+
 const N = 10;
 const FLEET = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1];
 const LETTERS = 'ABCDEFGHIJ';
@@ -326,8 +328,8 @@ export function gamesView() {
   const me = C.S.me;
   // har bir o'yin kartasi: bosilsa o'yin ochiladi, 📘 — shu o'yinning qoidalari
   const card = (id, emoji, title, sub, opts = {}) => `<div class="gcard ${opts.soon ? 'soon' : ''} gc-${id}">
-    <button class="gmain" ${opts.soon ? 'disabled' : `data-sea="${opts.act}"`}><span class="gemo">${emoji}</span><div class="grow" style="text-align:left"><div class="gt">${title}${opts.badge ? `<span class="gbadge">${opts.badge}</span>` : ''}</div><div class="gs">${sub}</div></div></button>
-    <div class="gside">${opts.soon ? `<span class="gplay">${T('soon')}</span>` : `<button class="gplay" data-sea="${opts.act}">${T('play')} ›</button><button class="grules" data-sea="rulesOf" data-g="${id}">📘 ${T('rules')}</button>`}</div></div>`;
+    <button class="gmain" ${opts.soon ? 'disabled' : `data-sea="${opts.act}"${opts.game ? ` data-game="${opts.game}"` : ''}`}><span class="gemo">${emoji}</span><div class="grow" style="text-align:left"><div class="gt">${title}${opts.badge ? `<span class="gbadge">${opts.badge}</span>` : ''}</div><div class="gs">${sub}</div></div></button>
+    <div class="gside">${opts.soon ? `<span class="gplay">${T('soon')}</span>` : `<button class="gplay" data-sea="${opts.act}"${opts.game ? ` data-game="${opts.game}"` : ''}>${T('play')} ›</button><button class="grules" data-sea="rulesOf" data-g="${id}">📘 ${T('rules')}</button>`}</div></div>`;
   return `<div class="screen launcher">
     <div class="pad row" style="padding-top:16px;gap:10px">${C.avatar(me, 44)}<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${C.esc(me.name)} ${me.vip ? '<span class="badge-vip">VIP</span>' : ''}</div><div class="muted" style="font-size:12px">${T('gamesSub')}</div></div>${C.langBtn()}${C.diamondPill()}</div>
     ${C.launcherBanners()}
@@ -340,6 +342,7 @@ export function gamesView() {
       ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak' })}
       ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
       ${card('boom', '💣', T('boomName'), T('boomSub'), { act: 'openBoom' })}
+      ${G2.map((g) => card(g.key, g.e, g.name(), g.mod.subT ? g.mod.subT() : '', { act: 'openG2', game: g.key, badge: T('isNew') })).join('')}
     </div>
     <div class="pad lsec"><div class="lsec-t">🎯 ${T('soloGames')}</div><div class="lsec-s">${T('soloSub')}</div></div>
     <div class="pad col" style="gap:10px">
@@ -585,6 +588,7 @@ export function click(d) {
     case 'openDurak': C.S.screen = 'durak'; C.S.durak.view = 'home'; return C.render();
     case 'openBoom': C.S.screen = 'boom'; C.S.boom.view = 'home'; return C.render();
     case 'openCaravan': C.S.screen = 'caravan'; C.S.caravan.view = 'home'; return C.render();
+    case 'openG2': if (C.S[d.game]) { C.S.screen = d.game; C.S[d.game].view = 'home'; } return C.render();
     case 'openBlast': C.S.screen = 'blast'; C.S.blast.view = 'home'; return C.render();
     case 'openMatch': C.S.screen = 'match'; C.S.match.view = 'home'; return C.render();
     case 'open2048': C.S.screen = 'g2048'; C.S.g2048.view = C.S.g2048.game?.moves ? 'home' : 'home'; return C.render();
@@ -597,7 +601,7 @@ export function click(d) {
       if (d.g === 'g2048') { C.S.screen = 'g2048'; C.S.g2048.view = 'rules'; return C.render(); }
       if (d.g === 'sudoku') { C.S.screen = 'sudoku'; C.S.sudoku.view = 'rules'; return C.render(); }
       if (d.g === 'blast') { C.S.screen = 'blast'; C.S.blast.view = 'rules'; return C.render(); }
-      if (d.g === 'boom' || d.g === 'caravan') { C.S.screen = d.g; C.S[d.g].view = 'rules'; return C.render(); }
+      if (d.g === 'boom' || d.g === 'caravan' || G2.some((g) => g.key === d.g)) { C.S.screen = d.g; C.S[d.g].view = 'rules'; return C.render(); }
       return;
     case 'toGames': C.S.screen = 'games'; return C.render();
     case 'home': s.view = 'home'; return C.render();

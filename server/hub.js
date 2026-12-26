@@ -10,11 +10,12 @@ import { GroupGames } from './group.js';
 import { Tournaments } from './tournament.js';
 import { Watchers } from './watch.js';
 import { makeBoomHub, makeCaravanHub, boomProfile, caravanProfile, PARTY_CATALOG } from './party.js';
+import { GAMES2, GAMES2_KEYS, makeGames2, games2Profiles, GAMES2_CATALOG } from './games2.js';
 
 // Xona ko'rinishlari (har o'yin uchun): 2 standart, 2 o'rta (hamma uchun), 2 premium — VIP, qishki / Yangi yil
 export const SCENES = [{ id: 'classic', tier: 'std' }, { id: 'slate', tier: 'std' }, { id: 'aurora', tier: 'med' }, { id: 'sunset', tier: 'med' }, { id: 'snow', tier: 'vip' }, { id: 'newyear', tier: 'vip' }];
-const SCENE_GAMES = ['tycoon', 'sea', 'durak', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
-export const RATED_GAMES = ['sea', 'durak', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'];
+const SCENE_GAMES = ['tycoon', 'sea', 'durak', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku', ...GAMES2_KEYS];
+export const RATED_GAMES = ['sea', 'durak', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku', ...GAMES2_KEYS];
 function scenesOf(u, vip) {
   const m = (u.meta || {}).scenes || {};
   const out = {};
@@ -73,7 +74,10 @@ export class Hub {
     this.match = new MatchHub(this); // Animal Match
     this.g2048 = new G2048Hub(this); // 2048
     this.sudoku = new SudokuHub(this); // Sudoku
-    this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast, this.match, this.g2048, this.sudoku];
+    // yangi o'yinlar (Nardi, Shashka, Shaxmat, Uno, Viktorina, Mafia) — games2.js ro'yxatidan
+    this.g2 = makeGames2(this);
+    for (const [k, h] of Object.entries(this.g2)) this[k] = h;
+    this.subs = [this.sea, this.durak, this.boom, this.caravan, this.blast, this.match, this.g2048, this.sudoku, ...Object.values(this.g2)];
     this.group = new GroupGames(this); // guruhdagi /game
     this.tour = new Tournaments(this); // guruhdagi /tournament
     this.watch = new Watchers(this); // turnir o'yinlarini tomosha qilish
@@ -122,6 +126,7 @@ export class Hub {
       match: matchProfile(u, vip),
       g2048: tfProfile(u, vip),
       sudoku: sdProfile(u, vip),
+      ...games2Profiles(u, vip),
       scenes: scenesOf(u, vip),
     };
   }
@@ -144,7 +149,7 @@ export class Hub {
       reactions: { free: FREE_REACTIONS, vip: VIP_REACTIONS }, colors: PLAYER_COLORS, prices: this.prices, links: this.links(),
       wheel: WHEEL.map((w) => ({ type: w.type, n: w.n, days: w.days })), badges: BADGES.map((b) => b.id), badgeGroups: BADGES.map((b) => b.g), badgeVipDays: ALL_BADGES_VIP_DAYS, badgeReward: BADGE_REWARD,
       dailyRewards: DAILY_REWARDS, weeklyPrizes: WEEKLY_PRIZES, refBonus: REF_BONUS, imgV: this.imgV,
-      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: { ...PARTY_CATALOG, blast: { skins: BL_SKINS, boosts: BL_BOOSTS }, match: { skins: MT_SKINS, sets: MT_SETS, boosts: MT_BOOSTS }, g2048: { skins: TF_SKINS, boosts: TF_BOOSTS }, sudoku: { skins: SD_SKINS, boosts: SD_BOOSTS } }, scenes: SCENES, packs: publicPacks(),
+      sea: { skins: SEA_SKINS, items: SEA_ITEMS }, durak: { backs: DK_BACKS, tables: DK_TABLES, faces: DK_FACES, stakes: STAKES }, party: { ...PARTY_CATALOG, ...GAMES2_CATALOG, blast: { skins: BL_SKINS, boosts: BL_BOOSTS }, match: { skins: MT_SKINS, sets: MT_SETS, boosts: MT_BOOSTS }, g2048: { skins: TF_SKINS, boosts: TF_BOOSTS }, sudoku: { skins: SD_SKINS, boosts: SD_BOOSTS } }, scenes: SCENES, packs: publicPacks(),
     });
     // boshqa o'yinlardagi oldingi yutuqlar uchun ham nishonlar beriladi
     await this.giveBadges(user.id, null);
@@ -251,6 +256,7 @@ export class Hub {
     if (msg.t.startsWith('dk')) return this.durak.handle(id, msg);
     if (msg.t.startsWith('bm')) return this.boom.handle(id, msg);
     if (msg.t.startsWith('cv')) return this.caravan.handle(id, msg);
+    for (const g of GAMES2) if (msg.t.startsWith(g.prefix) && /^[A-Z]/.test(msg.t.slice(g.prefix.length))) return this[g.key].handle(id, msg);
     if (msg.t.startsWith('bl')) return this.blast.handle(id, msg);
     if (msg.t.startsWith('mt')) return this.match.handle(id, msg);
     if (msg.t.startsWith('tf')) return this.g2048.handle(id, msg);
@@ -275,7 +281,7 @@ export class Hub {
       case 'prepareShare': {
         if (!this.payments?.prepareShare || !/^\d+$/.test(id)) return this.send(id, { t: 'shareFail' });
         try {
-          const kind = ['room', 'invite', 'win', 'sea', 'durak', 'boom', 'caravan'].includes(msg.kind) ? msg.kind : 'invite';
+          const kind = ['room', 'invite', 'win', 'sea', 'durak', 'boom', 'caravan', ...GAMES2_KEYS].includes(msg.kind) ? msg.kind : 'invite';
           const code = String(msg.code || '').toUpperCase().slice(0, 4);
           const prepId = await this.payments.prepareShare(id, kind, code, u);
           return this.send(id, { t: 'shareReady', id: prepId });
@@ -964,7 +970,7 @@ export class Hub {
   liveMsg() {
     const solo = [this.blast, this.match, this.g2048, this.sudoku].reduce((n, h) => n + [...h.games].filter(([uid, x]) => !x.rewarded && x.game.phase !== 'paused' && this.clients.has(uid)).length, 0);
     const games = [...this.rooms.values()].filter((r) => r.status === 'playing').length
-      + [this.sea, this.durak, this.boom, this.caravan].reduce((n, h) => n + h.liveCount(), 0) + solo;
+      + [this.sea, this.durak, this.boom, this.caravan, ...Object.values(this.g2)].reduce((n, h) => n + h.liveCount(), 0) + solo;
     return { t: 'live', online: this.clients.size, games, today: this.today };
   }
   async liveLoop() {
@@ -1020,7 +1026,7 @@ export class Hub {
       live.push({ game: 'tycoon', code: r.code, status: r.status, mode: r.mapId, quick: !!r.quick, group: !!r.group, bot: (r.game ? r.game.players : r.players).some((p) => p.isBot),
         players: (r.game ? r.game.players : r.players).map((p) => ({ ...pl(p), money: p.money, bankrupt: p.bankrupt })), startedAt: r.startedAt || null, createdAt: r.createdAt || null, endsAt: r.game?.endsAt || null });
     }
-    const roomHubs = [[this.sea, 'sea'], [this.durak, 'durak'], [this.boom, 'boom'], [this.caravan, 'caravan']];
+    const roomHubs = [[this.sea, 'sea'], [this.durak, 'durak'], [this.boom, 'boom'], [this.caravan, 'caravan'], ...GAMES2_KEYS.map((k) => [this.g2[k], k])];
     for (const [h, key] of roomHubs) for (const r of h.rooms.values()) {
       const ps = r.game ? r.game.players : r.players;
       live.push({ game: key, code: r.code, status: r.status, mode: r.set?.mode || null, quick: !!r.quick, bot: ps.some((p) => p.isBot), botLevel: r.bot || null, stake: r.set?.stake || 0, priv: !!(r.set?.priv || r.priv),
@@ -1051,7 +1057,7 @@ export class Hub {
   }
 
   async gamesData(msg) {
-    const game = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku'].includes(msg.game) ? msg.game : null;
+    const game = ['tycoon', 'durak', 'sea', 'boom', 'caravan', 'blast', 'match', 'g2048', 'sudoku', ...GAMES2_KEYS].includes(msg.game) ? msg.game : null;
     const offset = Math.max(0, Number(msg.offset) || 0);
     const t0 = Date.now() - ((Date.now() + 5 * 36e5) % 864e5); // bugun (Toshkent vaqti)
     const [history, today] = await Promise.all([this.store.listPlays(game, 30, offset), this.store.playsSummary(t0)]);
