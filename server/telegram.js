@@ -158,6 +158,8 @@ const ABOUT = {
 // O'yinchilar guruhi (mini app'dagi taklif oynasi shu yerga olib kiradi)
 export const GROUP = (process.env.GROUP || 'tycoon_world_official').replace(/^@/, '');
 const CHANNEL = (process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '');
+// /posts qayerga joylanadi (guruh yoki kanal username'i)
+const POST_CHAT = (process.env.POST_CHAT || 'tycoon_world_official').replace(/^@/, '');
 
 // /start xabari — 3 tilda (rasm ostidagi matn 1024 belgidan oshmasligi kerak)
 const WELCOME_PARTS = {
@@ -340,11 +342,11 @@ export class TelegramBot {
       { field: 'photo', data: fs.readFileSync(path.join(POST_DIR, `${p.key}.jpg`)), name: `${p.key}.jpg`, type: 'image/jpeg' });
   }
   async sendPosts(chatId) {
-    await this.api('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: `📢 <b>Kanal postlari</b> (${POSTS.length} ta)\n\nHar birining tagida «📢 Kanalga» tugmasi bor — bosilsa post @${CHANNEL} kanaliga shu ko'rinishda yuboriladi. Matnni nusxalab, o'zingiz ham joylashingiz mumkin.\n\n⚠️ Bot kanalda admin bo'lishi kerak («Post messages» ruxsati bilan).` });
+    await this.api('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: `📢 <b>Kanal postlari</b> (${POSTS.length} ta)\n\nHar birining tagida «📢 Kanalga» tugmasi bor — bosilsa post @${POST_CHAT} ga shu ko'rinishda yuboriladi. Matnni nusxalab, o'zingiz ham joylashingiz mumkin.\n\n⚠️ Bot @${POST_CHAT} da a'zo (kanal bo'lsa — admin) bo'lishi kerak.` });
     for (const p of POSTS) {
-      try { await this.postPhoto(chatId, p, [[{ text: '📢 Kanalga', callback_data: `post:${p.key}` }]]); } catch (e) { console.error('[bot] posts', e.message); }
+      try { await this.postPhoto(chatId, p, [[{ text: `📢 @${POST_CHAT} ga`, callback_data: `post:${p.key}` }]]); } catch (e) { console.error('[bot] posts', e.message); }
     }
-    return this.api('sendMessage', { chat_id: chatId, text: '👆 Hammasini birdan yuborish:', reply_markup: { inline_keyboard: [[{ text: `📢 Hammasini kanalga (${POSTS.length})`, callback_data: 'post:all' }]] } });
+    return this.api('sendMessage', { chat_id: chatId, text: '👆 Hammasini birdan yuborish:', reply_markup: { inline_keyboard: [[{ text: `📢 Hammasini @${POST_CHAT} ga (${POSTS.length})`, callback_data: 'post:all' }]] } });
   }
   async onPostCb(q) {
     const admin = this.isAdmin({ id: String(q.from.id), username: q.from.username });
@@ -354,10 +356,10 @@ export class TelegramBot {
     this.api('answerCallbackQuery', { callback_query_id: q.id, text: `📢 Yuborilmoqda: ${list.length} ta…` }).catch(() => {});
     let ok = 0, err = '';
     for (const p of list) {
-      try { await this.postPhoto('@' + CHANNEL, p); ok++; } catch (e) { err = e.message; }
+      try { await this.postPhoto('@' + POST_CHAT, p); ok++; } catch (e) { err = e.message; }
       if (list.length > 1) await new Promise((r) => setTimeout(r, 1500));
     }
-    return this.api('sendMessage', { chat_id: q.message.chat.id, text: ok === list.length ? `✅ Kanalga yuborildi: ${ok} ta` : `⚠️ Yuborildi: ${ok}/${list.length}. Xato: ${err}\nBot @${CHANNEL} kanalida admin ekanini tekshiring.` }).catch(() => {});
+    return this.api('sendMessage', { chat_id: q.message.chat.id, text: ok === list.length ? `✅ @${POST_CHAT} ga yuborildi: ${ok} ta` : `⚠️ Yuborildi: ${ok}/${list.length}. Xato: ${err}\nBot @${POST_CHAT} ga qo'shilganini tekshiring (kanal bo'lsa — admin).` }).catch(() => {});
   }
 
   links(code) {
