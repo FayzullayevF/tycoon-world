@@ -216,12 +216,11 @@ const game = makeGame({
     const s = st(), me = g.me;
     const nm = (i) => (i === me && !g.spectator ? T('you') : C.esc(g.players[i]?.name || '?'));
     for (const e of events) {
-      if (e.k === 'roll') { C.sfx('dice'); (s.lastBy ||= {})[e.p] = e.d; s.rolled = { d: e.d, at: Date.now(), p: e.p }; (s.recBy ||= {})[e.p] = { d: e.d, at: Date.now() }; spinTicks(api); s.pin = ['info', T('evRoll', { p: nm(e.p), d: e.d })]; }
+      if (e.k === 'roll') { C.sfx('dice'); (s.lastBy ||= {})[e.p] = e.d; s.rolled = { d: e.d, at: Date.now(), p: e.p }; (s.recBy ||= {})[e.p] = { d: e.d, at: Date.now() }; spinTicks(api); }
       else if (e.k === 'move') walk(api, g, e);
       else if (e.k === 'capture') { C.sfx('boom'); if (e.victim === me) { s.pin = ['bad', T('capturedYou', { p: nm(e.p) })]; C.notify('warning'); } else s.pin = ['good', T('evCapture', { p: nm(e.p), v: nm(e.victim) })]; }
       else if (e.k === 'home') { C.sfx('win'); s.pin = ['good', T('evHome', { p: nm(e.p) })]; }
-      else if (e.k === 'nomove') s.pin = ['info', T('evNoMove', { p: nm(e.p) }) + (g.players[e.p] && e.p === me ? ' · ' + T('needSix') : '')];
-      else if (e.k === 'three6') s.pin = ['bad', T('evThree6', { p: nm(e.p) })];
+      else if (e.k === 'three6') setTimeout(() => { s.pin = ['bad', T('evThree6', { p: nm(e.p) })]; C.render(); }, SPIN_MS);
       else if (e.k === 'again' && e.p === me) s.pin = ['good', T('evAgain')];
       else if (e.k === 'over') C.sfx(e.winner === me ? 'win' : 'lose');
     }
@@ -229,7 +228,16 @@ const game = makeGame({
   gameView(api) {
     const { C, T, st } = api;
     const s = st(), g = s.game, me = g.me;
-    const myTurn = g.cur === me && g.phase !== 'over';
+    // Zar aylanayotganda natija sir: navbat, yurish yo'qligi va yurish variantlari zar to'xtagandan keyin ko'rinadi
+    const now = Date.now();
+    const recOf = (i) => { const r = s.recBy?.[i]; return r && now - r.at < SHOW_MS ? r : null; };
+    const tapSpin = s.tapAt && now - s.tapAt < 2000 && !(s.rolled && s.rolled.at >= s.tapAt);
+    let spinI = null;
+    g.players.forEach((_, i) => { const r = recOf(i); if (r && now - r.at < SPIN_MS && (spinI == null || i === me)) spinI = i; });
+    if (tapSpin) spinI = me;
+    const hold = spinI != null && g.phase !== 'over';
+    const shownCur = hold ? spinI : g.cur;
+    const myTurn = g.cur === me && g.phase !== 'over' && !hold;
     const board = boardOf(C), lay = layoutOf(board), ludo = lay === 'ludo';
     const scene = C.S.me?.scenes?.caravan || 'classic';
     const dieOf = (i) => (i === me ? C.S.me?.caravan?.die : g.players[i]?.die) || 'classic';
@@ -271,14 +279,11 @@ const game = makeGame({
         camels.push(`<i class="cvdest" style="--r:${r};--c:${c};--sc:${SEAT_COL[P0.seat]}">${from < 0 ? '↗' : '+' + g.die}</i>`);
       }
     }
-    const card = (p, i) => `<div class="cvpl ${i === g.cur ? 'cur' : ''} ${p.out ? 'dead' : ''}" style="--sc:${SEAT_COL[p.seat]}"><div class="avring ${i === g.cur ? 'on' : ''}">${C.avatar(i === me && !g.spectator ? { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip } : p, 30)}</div><div class="grow" style="min-width:0"><b>${C.esc(i === me && !g.spectator ? T('you') : p.name)}</b><span>${T('homeN', { n: p.home })}${p.auto ? ' · ' + T('auto') : ''}</span></div></div>`;
+    const card = (p, i) => `<div class="cvpl ${i === shownCur ? 'cur' : ''} ${p.out ? 'dead' : ''}" style="--sc:${SEAT_COL[p.seat]}"><div class="avring ${i === shownCur ? 'on' : ''}">${C.avatar(i === me && !g.spectator ? { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip } : p, 30)}</div><div class="grow" style="min-width:0"><b>${C.esc(i === me && !g.spectator ? T('you') : p.name)}</b><span>${T('homeN', { n: p.home })}${p.auto ? ' · ' + T('auto') : ''}</span></div></div>`;
     // Zar: bosilganda aylanadi (yuzlari almashib turadi) va tushgan son bilan to'xtaydi.
     // Natija tashlagan o'yinchi yonida ~1.5 s ko'rinib turadi (navbat o'tib ketsa ham), boshqalarning zari qimirlamaydi.
-    const now = Date.now();
-    const recOf = (i) => { const r = s.recBy?.[i]; return r && now - r.at < SHOW_MS ? r : null; };
-    const tapSpin = s.tapAt && now - s.tapAt < 2000 && !(s.rolled && s.rolled.at >= s.tapAt);
     const spinFace = 1 + (Math.floor(now / 75) % 6);
-    const canRoll = myTurn && g.phase === 'roll';
+    const canRoll = g.cur === me && g.phase === 'roll' && !tapSpin;
     const idleI = g.phase === 'roll' ? g.cur : g.lastRoll?.p ?? g.cur;
     const corner = (seat) => {
       const i = g.players.findIndex((p) => p.seat === seat);
@@ -286,14 +291,15 @@ const game = makeGame({
       let inner = '';
       const rec = recOf(i), recSpin = rec && now - rec.at < SPIN_MS;
       const mineSpin = i === me && tapSpin;
-      const live = canRoll && i === me && !mineSpin && !recSpin;
+      const live = canRoll && i === me && !hold;
       if (mineSpin) inner = dieHtml(spinFace, dieOf(i), 'mid tumble');
       else if (rec && !live) inner = dieHtml(recSpin ? spinFace : rec.d, dieOf(i), `mid ${recSpin ? 'tumble' : 'land'}`);
       else if (live) inner = dieHtml(s.lastBy?.[me] || 6, dieOf(i), 'mid');
-      else if (!rec && i === idleI) inner = dieHtml(g.lastRoll?.p === i ? g.lastRoll.d : (s.lastBy?.[i] || 6), dieOf(i), 'mid idle');
+      else if (!rec && !hold && i === idleI) inner = dieHtml(g.lastRoll?.p === i ? g.lastRoll.d : (s.lastBy?.[i] || 6), dieOf(i), 'mid idle');
       return `<div class="cvcor s${seat}">${card(g.players[i], i)}<div class="cvslot ${live ? 'live' : ''} ${i === me ? 'mine' : ''}" ${live ? 'data-cv="roll"' : ''}>${inner}${live ? '<em class="cvtap">👆</em>' : ''}</div></div>`;
     };
-    const status = myTurn ? (g.phase === 'roll' ? ['my', T('tapDie')] : g.autoMove ? ['my', T('autoGo')] : ['my', T('pickCamel')]) : ['info', T('turnOf', { p: C.esc(g.players[g.cur]?.name || '') })];
+    const status = hold ? (spinI === me ? ['my', '🎲 …'] : ['info', T('turnOf', { p: C.esc(g.players[spinI]?.name || '') })])
+      : myTurn ? (g.phase === 'roll' ? ['my', T('tapDie')] : g.autoMove ? ['my', T('autoGo')] : ['my', T('pickCamel')]) : ['info', T('turnOf', { p: C.esc(g.players[g.cur]?.name || '') })];
     const pin = s.pin ? `<div class="bmpin ${s.pin[0]}">${s.pin[1]}</div>` : '';
     const left = Math.max(0, g.deadline - (Date.now() + (s.clockOff || 0)));
     const btns = [];

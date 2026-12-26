@@ -1561,3 +1561,9 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 @keyframes cvtumble{0%{transform:translateY(0) rotate(0) scale(1.15)}25%{transform:translateY(-6px) rotate(90deg) scale(1.2)}50%{transform:translateY(0) rotate(180deg) scale(1.15)}75%{transform:translateY(-4px) rotate(270deg) scale(1.2)}100%{transform:translateY(0) rotate(360deg) scale(1.15)}}
 @keyframes cvland{0%{transform:scale(1.3)}60%{transform:scale(.92)}100%{transform:scale(1)}}
 .cvtap{font-size:15px;right:-7px;bottom:-9px}
+/* v26: zar hamma holatda bir xil o'lchamda (aylanganda ham, to'xtaganda ham) */
+.cvslot,.cvslot.live{width:42px;height:42px}
+.cvslot .cvdie.mid,.cvslot.live .cvdie.mid{width:34px;height:34px}
+@keyframes cvtumble{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-5px) rotate(90deg)}50%{transform:translateY(0) rotate(180deg)}75%{transform:translateY(-3px) rotate(270deg)}100%{transform:translateY(0) rotate(360deg)}}
+@keyframes cvland{0%{transform:rotate(-12deg)}60%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+.cvdie.tumble{box-shadow:0 4px 10px rgba(0,0,0,.4)}
