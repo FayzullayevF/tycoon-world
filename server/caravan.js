@@ -1,4 +1,4 @@
-// Karvon — 2–4 o'yinchi, har birida 3 ta tuya. Zar tashlanadi, tuyalar sahro yo'li bo'ylab yuradi va karvonsaroyga kiradi.
+// Ludo 2 (Karvon) — 2–4 o'yinchi, har birida 4 ta tuya. Zar tashlanadi, tuyalar sahro yo'li bo'ylab yuradi va karvonsaroyga kiradi.
 // Yo'l — 11×11 maydon chetidagi 40 katak. Har bir o'yinchining tuyasi o'z boshlanish katagidan chiqadi,
 // 38 qadam yurib, o'z yo'lagiga (4 katak) burilad va markazdagi karvonsaroyga (43-qadam) aniq son bilan kiradi.
 // Qoidalar: tuyani chiqarish uchun 6 kerak; 6 tushsa yana tashlanadi; raqib tuyasi ustiga tushsangiz — u bazaga qaytadi
@@ -7,7 +7,8 @@
 export const TRACK = 40;
 export const LANE = 4;
 export const HOME = TRACK - 2 + LANE + 1; // 43 — karvonsaroy
-export const CAMELS = 3;
+export const CAMELS = 4;
+export const AUTO_MS = Number(process.env.CV_AUTO_MS || 900); // yagona variant bo'lsa — shuncha vaqtdan keyin o'zi yuradi
 export const ROLL_MS = 15_000;
 export const MOVE_MS = 20_000;
 // o'tirish joylari: 2 kishi — qarama-qarshi, 3 — 0,1,2, 4 — hammasi
@@ -49,15 +50,8 @@ export class CaravanGame {
       if (pos >= HOME) return;
       if (pos < 0) { if (die === 6) out.push(ci); return; }
       if (pos + die > HOME) return;
-      // o'z tuyasi turgan katakka (yo'lda) tushib bo'lmaydi — ikkita tuya bir katakda turmaydi
-      const np = pos + die;
-      if (np < HOME && p.camels.some((q, k) => k !== ci && q === np)) return;
-      out.push(ci);
+      out.push(ci); // o'z tuyalari bir katakda tura oladi (haqiqiy Ludo kabi) — 6 tushsa bazadan istalgancha chiqariladi
     });
-    if (die === 6 && p.camels.some((q) => q === 0) && out.length) {
-      // boshlanish katagida o'z tuyasi tursa — yangi tuya chiqmaydi
-      return out.filter((ci) => p.camels[ci] >= 0 || !p.camels.some((q) => q === 0));
-    }
     return out;
   }
 
@@ -79,7 +73,10 @@ export class CaravanGame {
     }
     this.phase = 'move';
     this.deadline = this.now() + MOVE_MS;
-    // birgina variant bo'lsa ham o'yinchi o'zi bosadi (avto rejim tick'da yuradi)
+    this.autoPick = null;
+    // tanlov yo'q: yagona tuya yoki hamma variant bir xil (masalan, bazadagi tuyalardan birini chiqarish) — o'zi yuradi
+    const p = this.players[pi];
+    if (!p.isBot && new Set(mv.map((ci) => p.camels[ci])).size === 1) { this.autoPick = mv[0]; this.deadline = this.now() + AUTO_MS; }
     return { ok: true };
   }
 
@@ -89,6 +86,7 @@ export class CaravanGame {
     if (pi !== this.cur || this.phase !== 'move' || p.rerolls <= 0 || this.usedReroll) return { err: 'cv_no_reroll' };
     p.rerolls--;
     this.usedReroll = true;
+    this.autoPick = null;
     if (this.die === 6) this.sixes = Math.max(0, this.sixes - 1);
     this.phase = 'roll';
     this.emit({ k: 'reroll', p: pi });
@@ -99,6 +97,7 @@ export class CaravanGame {
     if (this.phase !== 'move' || pi !== this.cur) return { err: 'not_your_turn' };
     ci = Number(ci);
     if (!this.movable(pi).includes(ci)) return { err: 'cv_cant_move' };
+    this.autoPick = null;
     const p = this.players[pi];
     const from = p.camels[ci];
     const to = from < 0 ? 0 : from + this.die;
@@ -126,6 +125,7 @@ export class CaravanGame {
   }
 
   next() {
+    this.autoPick = null;
     this.sixes = 0;
     this.die = null;
     this.usedReroll = false;
@@ -164,6 +164,7 @@ export class CaravanGame {
 
   tick() {
     if (this.phase === 'over' || this.now() < this.deadline) return false;
+    if (this.phase === 'move' && this.autoPick != null) { this.move(this.cur, this.autoPick); return true; }
     const p = this.players[this.cur];
     if (!p.isBot && !p.auto) { p.timeouts++; if (p.timeouts >= (this.autoAfter || 2)) { p.auto = true; this.emit({ k: 'auto', p: this.cur }); } }
     if (this.phase === 'roll') this.roll(this.cur);
@@ -218,7 +219,7 @@ export class CaravanGame {
     const me = this.players[i];
     return {
       me: i, phase: this.phase, cur: this.cur, die: this.die, lastRoll: this.lastRoll, winner: this.winner,
-      movable: me && this.phase === 'move' && this.cur === i ? this.movable(i) : [],
+      movable: me && this.phase === 'move' && this.cur === i ? this.movable(i) : [], autoMove: this.phase === 'move' && this.autoPick != null,
       rerolls: me ? me.rerolls : 0, canReroll: !!me && this.phase === 'move' && this.cur === i && me.rerolls > 0 && !this.usedReroll,
       deadline: this.deadline, serverNow: this.now(), waiting: this.waitingFor(),
       players: this.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, vip: p.vip, skin: p.skin, die: p.die, seat: p.seat, camels: p.camels, home: p.home, out: p.out, place: p.place,

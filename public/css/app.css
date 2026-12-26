@@ -1496,3 +1496,55 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .launcher .lsec-t{font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
 .launcher .lsec-t::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.18),transparent)}
 .launcher .lsec-s{font-size:12px;opacity:.6;margin-top:3px}
+/* ===== Ludo 2 (v24): kichikroq kataklar/donalar, katta finish, zar bosiladi, yangi stollar ===== */
+.cvboard{width:min(90vw,400px)}
+.camel.tok{width:calc((100% - 12px) / 11 * .64)}
+.camel.tok span{font-size:clamp(9px,2.6vw,13px)}
+.camel.tok.athome{transform:translate(calc(-50% + (var(--o) - 1.5) * 7px),-50%) scale(.72)}
+.camel.tok.pin{width:5.6%;transform:translate(calc(-50% + var(--o) * 4px),calc(-88% - var(--o) * 2.5px))}
+.camel.tok.pin>span{font-size:clamp(7px,2.1vw,10px)}
+.camel.tok.mv{box-shadow:0 0 0 2px #fff,0 0 0 4px #3BE38A,0 0 12px #3BE38A}
+/* sahro/bog' markazi — kattaroq medalyon */
+.cvboard.classic .cvhome{position:relative;z-index:1;transform:scale(1.7);font-size:clamp(14px,4vw,20px);background:radial-gradient(circle,#FFF3C4 0 38%,#F2B94A 62%,#C9801F);
+  box-shadow:0 0 0 2px #fff,0 0 0 3.5px #E0A93E,0 0 18px rgba(255,214,107,.9)}
+.cvboard.classic .cvhome::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.85);animation:cvring 8s linear infinite}
+@keyframes cvring{to{transform:rotate(360deg)}}
+/* ludo/tungi markazi */
+.ludosvg .lhg{fill:none;stroke:#FFD66B;stroke-width:1.6;stroke-dasharray:2 1.2;opacity:.9}
+.ludosvg .lhr{fill:none;stroke:#fff;stroke-width:.9}
+.ludosvg .lhi{fill:#fff;stroke:#F2B94A;stroke-width:.9}
+.cvboard.ludo .cvhome{width:7.4%;height:7.4%;font-size:clamp(11px,3.3vw,17px);background:none;z-index:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+/* zar: o'z navbatingda zarning o'zini bosasan */
+.cvslot{position:relative;width:50px;height:50px}
+.cvslot.live{width:58px;height:58px;background:rgba(255,214,107,.14);box-shadow:0 0 0 2px rgba(255,214,107,.75)}
+.cvslot.live .cvdie{transform:scale(1.08)}
+.cvslot .cvdie.mid{width:42px;height:42px;padding:6px;border-radius:11px}
+.cvslot.live .cvdie.mid{width:48px;height:48px}
+.cvtap{position:absolute;right:-8px;bottom:-10px;font-style:normal;font-size:18px;animation:cvtap 1s ease-in-out infinite;pointer-events:none}
+@keyframes cvtap{50%{transform:translate(-3px,-5px)}}
+/* finish effekti */
+.cvburst{position:absolute;left:calc(6px + (100% - 12px) * (var(--c) + .5) / 11);top:calc(6px + (100% - 12px) * (var(--r) + .5) / 11);width:0;height:0;z-index:6;pointer-events:none}
+.cvboard.ludo .cvburst{left:calc(100% * (var(--c) + .5) / 11);top:calc(100% * (var(--r) + .5) / 11)}
+.cvburst s{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--k);box-shadow:0 0 6px var(--k);animation:cvspark .7s ease-out forwards}
+.cvburst.vip s{width:10px;height:10px;left:-5px;top:-5px;animation-duration:.95s}
+.cvburst u{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:3px solid var(--sc);animation:cvwave .6s ease-out forwards}
+.cvburst.vip u{left:-24px;top:-24px;width:48px;height:48px;border-color:#FFD66B;animation-duration:.85s}
+.cvburst b{position:absolute;left:0;top:0;font-size:46px;transform:translate(-50%,-50%) scale(.2);animation:cvboom .9s ease-out forwards}
+@keyframes cvspark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+@keyframes cvwave{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.6);opacity:0}}
+@keyframes cvboom{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}40%{transform:translate(-50%,-50%) scale(1.25);opacity:1}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+/* Tungi stol (Ludo joylashuvi, neon) */
+.cvboard.ludo.neon,.pkscreen .cvboard.ludo.neon{background:#0C1028;box-shadow:0 0 0 3px #2B3470,0 0 22px rgba(108,92,255,.45),0 12px 26px rgba(0,0,0,.5)}
+.cvboard.neon .ludosvg .lc,.cvmini.neon .ludosvg .lc{fill:#151B3D;stroke:#3A4590}
+.cvboard.neon .ludosvg .lin,.cvmini.neon .ludosvg .lin{fill:#0C1028}
+.cvboard.neon .ludosvg .lst,.cvmini.neon .ludosvg .lst{fill:#FFD66B;stroke:#FFD66B}
+.cvboard.neon .ludosvg .lhi{fill:#0C1028}
+.cvboard.neon .ludosvg{filter:saturate(1.25) drop-shadow(0 0 2px rgba(140,120,255,.5))}
+.cvmini.ludo.neon{background:#0C1028}
+/* Bog' stoli (chetma-chet joylashuv, yashil) */
+.cvboard.garden,.pkscreen .cvboard.garden{background:radial-gradient(circle at 50% 50%,#A8E6A1,#3E9B57 78%);box-shadow:inset 0 0 30px rgba(10,70,30,.45),0 0 0 4px #24643A,0 0 0 6px #BDEBB0,0 12px 26px rgba(0,0,0,.45)}
+.cvboard.garden .cvc{background:#F1FBEA;box-shadow:inset 0 -2px 0 rgba(30,100,50,.22)}
+.cvboard.garden .cvc.oasis{background:#FFE6A8}
+.cvboard.garden .cvc.start{background:var(--sc)}
+.cvboard.garden .cvc.lane{background:color-mix(in srgb,var(--sc) 55%,#fff)}
+.cvmini.garden{background:radial-gradient(circle,#A8E6A1,#3E9B57)}.cvmini.garden i{border-color:#F1FBEA}

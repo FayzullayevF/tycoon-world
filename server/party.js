@@ -32,6 +32,7 @@ export const CV_DICE = [
 // Stol ko'rinishi (qoidalar bir xil, har kim o'zi uchun tanlaydi)
 export const CV_BOARDS = [
   { id: 'classic', price: 0, tier: 'std' }, { id: 'ludo', price: 0, tier: 'std' },
+  { id: 'neon', price: 0, tier: 'std' }, { id: 'garden', price: 0, tier: 'std' },
 ];
 export const CV_BOOSTS = [
   { id: 'rr3', key: 'reroll', n: 3, price: 80 }, { id: 'rr10', key: 'reroll', n: 10, price: 220 },

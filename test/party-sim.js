@@ -97,4 +97,26 @@ for (let g = 0; g < 400; g++) {
   g3.roll(0, 4); g3.move(0, 0);
   assert(g3.players[1].camels[0] === 25, 'vohada urish yo\'q');
 }
+// 6 tushsa — boshlanish katagida o'z tuyasi tursa ham yana chiqariladi; 4 ta tuya ham yo'lda bo'la oladi
+{
+  const g = new CaravanGame({ players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rnd });
+  assert(g.players[0].camels.length === 4, '4 ta tuya');
+  g.cur = 0; g.players[0].camels = [0, 5, -1, -1];
+  g.roll(0, 6);
+  assert(g.movable(0).includes(2) && g.movable(0).includes(3), 'startda tuya tursa ham chiqadi');
+  g.move(0, 2); assert(g.players[0].camels[2] === 0 && g.players[0].camels[0] === 0, 'ikki tuya bir katakda');
+  // yagona variant: bazada 3 ta, yo'lda 1 ta, 4 tushdi — avto yuradi
+  let T = 1000;
+  const h = new CaravanGame({ players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rnd, now: () => T });
+  h.cur = 0; h.players[0].camels = [3, -1, -1, -1];
+  h.roll(0, 4); assert(h.autoPick === 0 && h.view(0).autoMove, 'avto tanlov');
+  T += 950; h.tick(); assert(h.players[0].camels[0] === 7 && h.players[0].timeouts === 0, 'avto yurdi, jazo yo\'q');
+  // finish oldidagi tuya sig'maydi — ikkinchisi avto yuradi
+  const k = new CaravanGame({ players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rnd, now: () => T });
+  k.cur = 0; k.players[0].camels = [40, 10, -1, -1];
+  k.roll(0, 4); assert(k.autoPick === 1, 'sigmaydigan tuya chetda qoladi');
+  // bir nechta variant — o'yinchi tanlaydi
+  k.move(0, 1); k.cur = 0; k.phase = 'roll'; k.players[0].camels = [5, 10, 20, -1];
+  k.roll(0, 2); assert(k.autoPick == null, 'tanlov bor — avto yo\'q');
+}
 console.log('caravan-sim OK', cwins, 'o\'rtacha qadam', Math.round(csteps / 400));
