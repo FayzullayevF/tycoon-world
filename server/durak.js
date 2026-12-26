@@ -5,6 +5,7 @@ export const SUITS = ['S', 'H', 'D', 'C'];
 export const TURN_MS = 30_000;    // birinchi karta / himoya uchun
 export const PASS_MS = 12_000;    // hammasi urilgandan keyin "Bito"/qo'shish uchun
 export const TAKE_MS = 8_000;     // "Olaman" dan keyin qo'shimcha tashlash uchun
+export const AUTO_PASS_MS = Number(process.env.DK_AUTO_PASS_MS || 1200); // qo'shadigan karta yo'q — o'zi Bas/Bito
 // Koloda: 24 (9–A), 36 (6–A), 52 (2–A). Kolodada kamida 1 karta qolishi uchun o'yinchilar soni cheklanadi.
 export const DECKS = { 24: 9, 36: 6, 52: 2 };
 export const MAX_PLAYERS = { 24: 3, 36: 5, 52: 6 };
@@ -73,6 +74,16 @@ export class DurakGame {
   beats(d, a) { return (d.s === a.s && d.r > a.r) || (d.s === this.trump && a.s !== this.trump); }
 
   // Bu karta bilan hujum/qo'shish mumkinmi?
+  // Qo'shadigan kartasi yo'q hujumchilar o'zi "Bas/Bito" qiladi (o'yin qotib qolmasin) — 1.2 s dan keyin
+  stuckAttackers() {
+    if (this.phase !== 'attack' || !this.table.length || (!this.taking && this.unbeaten())) return [];
+    const live = this.attackers().filter((i) => !this.players[i].passed && this.players[i].hand.length);
+    return live.length && live.every((i) => !this.players[i].hand.some((c) => this.canThrow(i, c))) ? live : [];
+  }
+  checkStuck() {
+    this.autoPassAt = null;
+    if (this.stuckAttackers().length) { this.autoPassAt = this.now() + AUTO_PASS_MS; this.deadline = Math.min(this.deadline, this.autoPassAt); }
+  }
   canThrow(pi, c) {
     if (this.phase !== 'attack' || pi === this.defender || this.players[pi].out) return false;
     if (this.table.length >= this.limit) return false;
@@ -99,6 +110,7 @@ export class DurakGame {
     for (const p of this.players) p.passed = false;
     this.emit({ k: 'throw', p: pi, c });
     this.deadline = this.now() + (this.taking ? TAKE_MS : TURN_MS);
+    this.checkStuck();
     return { ok: true };
   }
 
@@ -114,6 +126,7 @@ export class DurakGame {
     this.deadline = this.now() + (this.unbeaten() ? TURN_MS : PASS_MS);
     // himoyachi qo'li bo'shasa (koloda ham bo'sh) — chiqadi
     if (!this.players[pi].hand.length) return this.endBout(false);
+    this.checkStuck();
     return { ok: true };
   }
 
@@ -123,6 +136,7 @@ export class DurakGame {
     for (const p of this.players) p.passed = false;
     this.emit({ k: 'take', p: pi });
     this.deadline = this.now() + TAKE_MS;
+    this.checkStuck();
     return { ok: true };
   }
 
@@ -230,6 +244,13 @@ export class DurakGame {
   // ---------- vaqt ----------
   tick() {
     if (this.phase === 'over' || this.now() < this.deadline) return false;
+    if (this.autoPassAt && this.now() >= this.autoPassAt) {
+      this.autoPassAt = null;
+      const st = this.stuckAttackers();
+      for (const i of st) if (this.phase === 'attack' && !this.players[i].passed) this.pass(i);
+      if (st.length) return true;
+      this.deadline = this.now() + PASS_MS; return false;
+    }
     // kim kutilyapti?
     const waiting = this.waitingFor();
     for (const pi of waiting) {

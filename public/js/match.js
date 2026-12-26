@@ -1,5 +1,5 @@
-// Animal Match — klient: bir xil rasmlarni to'g'ri yoki bitta burilishli chiziq bilan ulash. 7 bosqich, vaqt, maslahat.
-import { findPath, applyGravity } from './matchcore.js';
+// Animal Match — klient: bir xil rasmlarni to'g'ri yoki bitta burilishli chiziq bilan ulash. 13 bosqich, vaqt, maslahat.
+import { findPath, applyGravity, LEVELS } from './matchcore.js';
 
 let C = null;
 export const SETS = {
@@ -16,7 +16,7 @@ const L = {
     best: 'Rekord', games: "O'yinlar", maxLevel: 'Eng yuqori bosqich', level: 'Bosqich {n}/{m}', hint: 'Maslahat', shuffle: 'Aralashtirish', pause: 'Pauza', paused: 'Pauza', resume: '▶ Davom etish', quit: "O'yinni tugatish",
     levelUp: '{n}-bosqich!', bonus: 'Vaqt bonusi +{n}', noPath: "Bu ikkisini ulab bo'lmaydi", autoShuffle: "🔀 Yo'l qolmadi — rasmlar almashtirildi!", overT: 'Vaqt tugadi', wonT: "Barcha bosqichlar o'tildi!", record: '🏆 Yangi rekord!',
     again: '🔁 Yana o\'ynash', toMenu: 'Menyuga', reward: 'Mukofot', score: 'Ochko', reached: 'Bosqich', combo: 'Combo ×{n}',
-    grav: { down: '⬇️ Rasmlar pastga tushadi', up: '⬆️ Rasmlar yuqoriga ko\'tariladi', left: '⬅️ Rasmlar chapga suriladi', right: '➡️ Rasmlar o\'ngga suriladi', center: '↔️ Rasmlar markazga suriladi' },
+    grav: { outH: '↔️ Rasmlar o\'rtadan ikki yonga suriladi', inH: '➡️⬅️ Rasmlar ikki yondan o\'rtaga suriladi', outV: '↕️ Rasmlar o\'rtadan tepa va pastga suriladi', inV: '⬇️⬆️ Rasmlar tepa va pastdan o\'rtaga suriladi', dl: '↙️ Rasmlar chap pastki burchakka suriladi', dr: '↘️ Rasmlar o\'ng pastki burchakka suriladi', ul: '↖️ Rasmlar chap yuqori burchakka suriladi', ur: '↗️ Rasmlar o\'ng yuqori burchakka suriladi', down: '⬇️ Rasmlar pastga tushadi', up: '⬆️ Rasmlar yuqoriga ko\'tariladi', left: '⬅️ Rasmlar chapga suriladi', right: '➡️ Rasmlar o\'ngga suriladi', center: '↔️ Rasmlar markazga suriladi' },
     shop: "Do'kon", look: "Ko'rinish", rules: 'Qoidalar', skins: 'Plitkalar', sets: "To'plamlar", boosts: 'Kuchaytirgichlar', stars: "⭐ To'plamlar", using: 'Tanlangan', use: 'Tanlash', owned: 'Sizda bor',
     tierStd: 'Standart', tierMed: "O'rta", invN: 'Zaxirada: maslahat {h}, aralashtirish {s}', boostAbout: "O'yindagi maslahat yoki aralashtirish tugasa, zaxiradan avtomatik olinadi.", boostHint: '5 ta maslahat', boostShuf: '3 ta aralashtirish',
     vipPerk: 'VIP imtiyozi', vipPerkD: '+2 maslahat, +1 aralashtirish, har bosqichga +20 soniya', packT: '👑 Qirollik plitkalari', packD: '+10 maslahat, +5 aralashtirish, +200 olmos',
@@ -25,7 +25,7 @@ const L = {
     rulesList: [
       ['👆', 'Juftlik', "Ikkita bir xil rasmni ketma-ket bosing. Ular orasida bo'sh kataklardan ko'pi bilan 2 ta burilishli chiziq (3 bo'lak) o'tsa — ikkalasi o'chadi."],
       ['🔲', 'Chet', "Chiziq maydon tashqarisidan ham o'tishi mumkin — chetdagi rasmlar tashqaridan aylanib ulanadi."],
-      ['⏱', 'Vaqt', "Har bosqichga vaqt beriladi. Hamma rasmlarni o'chirsangiz — keyingi bosqich va qolgan vaqt uchun bonus. 7 bosqich."],
+      ['⏱', 'Vaqt', "Har bosqichga vaqt beriladi. Hamma rasmlarni o'chirsangiz — keyingi bosqich va qolgan vaqt uchun bonus. 13 bosqich."],
       ['⬇️', 'Surilish', "2-bosqichdan boshlab rasmlar o'chganda qolganlari pastga, yuqoriga, chapga yoki o'ngga suriladi."],
       ['💡', 'Yordam', "💡 Maslahat — mos juftlikni ko'rsatadi. 🔀 Aralashtirish — rasmlarni aralashtiradi. Yurish qolmasa — avtomatik aralashadi."],
       ['🏆', 'Reyting', "Eng yaxshi natija reytingga yoziladi. Har o'tilgan bosqich — 2 💎, hammasini o'tsangiz +5."],
@@ -36,7 +36,7 @@ const L = {
     best: 'Рекорд', games: 'Игры', maxLevel: 'Лучший уровень', level: 'Уровень {n}/{m}', hint: 'Подсказка', shuffle: 'Перемешать', pause: 'Пауза', paused: 'Пауза', resume: '▶ Продолжить', quit: 'Закончить игру',
     levelUp: 'Уровень {n}!', bonus: 'Бонус за время +{n}', noPath: 'Эти две не соединить', autoShuffle: '🔀 Ходов нет — картинки перемешаны!', overT: 'Время вышло', wonT: 'Все уровни пройдены!', record: '🏆 Новый рекорд!',
     again: '🔁 Ещё раз', toMenu: 'В меню', reward: 'Награда', score: 'Очки', reached: 'Уровень', combo: 'Комбо ×{n}',
-    grav: { down: '⬇️ Картинки падают вниз', up: '⬆️ Картинки поднимаются вверх', left: '⬅️ Картинки сдвигаются влево', right: '➡️ Картинки сдвигаются вправо', center: '↔️ Картинки сдвигаются к центру' },
+    grav: { outH: '↔️ Картинки расходятся от центра в стороны', inH: '➡️⬅️ Картинки сдвигаются к центру', outV: '↕️ Картинки расходятся вверх и вниз', inV: '⬇️⬆️ Картинки сходятся к середине', dl: '↙️ Картинки съезжают в левый нижний угол', dr: '↘️ Картинки съезжают в правый нижний угол', ul: '↖️ Картинки съезжают в левый верхний угол', ur: '↗️ Картинки съезжают в правый верхний угол', down: '⬇️ Картинки падают вниз', up: '⬆️ Картинки поднимаются вверх', left: '⬅️ Картинки сдвигаются влево', right: '➡️ Картинки сдвигаются вправо', center: '↔️ Картинки сдвигаются к центру' },
     shop: 'Магазин', look: 'Оформление', rules: 'Правила', skins: 'Плитки', sets: 'Наборы', boosts: 'Усилители', stars: '⭐ Наборы', using: 'Выбрано', use: 'Выбрать', owned: 'Есть',
     tierStd: 'Стандарт', tierMed: 'Средний', invN: 'В запасе: подсказок {h}, перемешиваний {s}', boostAbout: 'Когда подсказки или перемешивания в игре закончатся, они возьмутся из запаса.', boostHint: '5 подсказок', boostShuf: '3 перемешивания',
     vipPerk: 'Бонус VIP', vipPerkD: '+2 подсказки, +1 перемешивание, +20 секунд на уровень', packT: '👑 Королевские плитки', packD: '+10 подсказок, +5 перемешиваний, +200 алмазов',
@@ -45,7 +45,7 @@ const L = {
     rulesList: [
       ['👆', 'Пара', 'Нажмите две одинаковые картинки. Если между ними по пустым клеткам проходит линия максимум с 2 поворотами (3 отрезка) — обе исчезают.'],
       ['🔲', 'Край', 'Линия может проходить и снаружи поля — картинки у края соединяются в обход.'],
-      ['⏱', 'Время', 'На каждый уровень дано время. Очистите поле — следующий уровень и бонус за оставшееся время. Всего 7 уровней.'],
+      ['⏱', 'Время', 'На каждый уровень дано время. Очистите поле — следующий уровень и бонус за оставшееся время. Всего 13 уровней.'],
       ['⬇️', 'Сдвиг', 'Со 2-го уровня оставшиеся картинки сдвигаются вниз, вверх, влево или вправо.'],
       ['💡', 'Помощь', '💡 Подсказка покажет пару. 🔀 Перемешать — перетасует картинки. Если ходов нет — перемешается само.'],
       ['🏆', 'Рейтинг', 'В рейтинг идёт лучший результат. За каждый уровень — 2 💎, за прохождение всех +5.'],
@@ -56,7 +56,7 @@ const L = {
     best: 'Best', games: 'Games', maxLevel: 'Best level', level: 'Level {n}/{m}', hint: 'Hint', shuffle: 'Shuffle', pause: 'Pause', paused: 'Paused', resume: '▶ Resume', quit: 'End game',
     levelUp: 'Level {n}!', bonus: 'Time bonus +{n}', noPath: "These two can't be connected", autoShuffle: '🔀 No moves left — tiles reshuffled!', overT: "Time's up", wonT: 'All levels cleared!', record: '🏆 New record!',
     again: '🔁 Play again', toMenu: 'Menu', reward: 'Reward', score: 'Score', reached: 'Level', combo: 'Combo ×{n}',
-    grav: { down: '⬇️ Tiles fall down', up: '⬆️ Tiles rise up', left: '⬅️ Tiles slide left', right: '➡️ Tiles slide right', center: '↔️ Tiles slide to the centre' },
+    grav: { outH: '↔️ Tiles spread from the centre to the sides', inH: '➡️⬅️ Tiles slide to the centre', outV: '↕️ Tiles spread up and down', inV: '⬇️⬆️ Tiles slide to the middle', dl: '↙️ Tiles slide to the bottom-left corner', dr: '↘️ Tiles slide to the bottom-right corner', ul: '↖️ Tiles slide to the top-left corner', ur: '↗️ Tiles slide to the top-right corner', down: '⬇️ Tiles fall down', up: '⬆️ Tiles rise up', left: '⬅️ Tiles slide left', right: '➡️ Tiles slide right', center: '↔️ Tiles slide to the centre' },
     shop: 'Shop', look: 'Look', rules: 'Rules', skins: 'Tiles', sets: 'Sets', boosts: 'Boosters', stars: '⭐ Packs', using: 'Selected', use: 'Select', owned: 'Owned',
     tierStd: 'Standard', tierMed: 'Medium', invN: 'In stock: {h} hints, {s} shuffles', boostAbout: 'When your in-game hints or shuffles run out, they are taken from stock automatically.', boostHint: '5 hints', boostShuf: '3 shuffles',
     vipPerk: 'VIP perk', vipPerkD: '+2 hints, +1 shuffle, +20 seconds per level', packT: '👑 Royal tiles', packD: '+10 hints, +5 shuffles, +200 diamonds',
@@ -65,7 +65,7 @@ const L = {
     rulesList: [
       ['👆', 'Pairs', 'Tap two identical pictures. If a line with at most 2 turns (3 segments) runs between them through empty cells, both disappear.'],
       ['🔲', 'Edges', 'The line may also run outside the board — edge tiles connect around it.'],
-      ['⏱', 'Time', 'Each level has a time limit. Clear the board for the next level and a bonus for the time left. 7 levels.'],
+      ['⏱', 'Time', 'Each level has a time limit. Clear the board for the next level and a bonus for the time left. 13 levels.'],
       ['⬇️', 'Sliding', 'From level 2 the remaining tiles slide down, up, left or right.'],
       ['💡', 'Help', '💡 Hint shows a pair. 🔀 Shuffle mixes the tiles. With no moves left they shuffle automatically.'],
       ['🏆', 'Rating', 'Your best score goes to the leaderboard. Each level cleared — 2 💎, all of them +5.'],
@@ -159,7 +159,7 @@ function homeView() {
   return `<div class="screen">
     <div class="top-bar"><button class="icon-btn" data-mt="toGames" aria-label="back">${C.ICON.back}</button><h1 class="h1 grow">${T('name')}</h1>${C.langBtn()}</div>
     <div class="pad"><div class="pkhero hero-match"><div class="mthero mts-${p.skin}">${demo}</div><div class="sht">${T('name')}</div><div class="shs">${T('tag')}</div></div></div>
-    <div class="pad"><div class="sstats"><div><b>👑 ${C.fmt(p.best)}</b><span>${T('best')}</span></div><div><b>${p.maxLevel}/7</b><span>${T('maxLevel')}</span></div><div><b>${p.games}</b><span>${T('games')}</span></div></div></div>
+    <div class="pad"><div class="sstats"><div><b>👑 ${C.fmt(p.best)}</b><span>${T('best')}</span></div><div><b>${p.maxLevel}/${LEVELS.length}</b><span>${T('maxLevel')}</span></div><div><b>${p.games}</b><span>${T('games')}</span></div></div></div>
     <div class="pad chips" style="margin-top:12px">${Object.keys(SETS).filter((k) => (C.S.partyCat?.match?.sets || []).length === 0 || ownsSet(k)).map((k) => `<button class="chip ${p.set === k ? 'on' : ''}" data-mt="use" data-kind="set" data-id="${k}">${SETS[k][0]} ${T('setN.' + k)}</button>`).join('')}</div>
     <div class="pad col" style="gap:10px;margin-top:12px">
       ${going ? `<button class="btn gold" style="height:56px;font-size:17px" data-mt="resume">${T('cont')} · ${C.fmt(s.state.score)}</button><button class="btn" data-mt="start">${T('newGame')}</button>` : `<button class="btn gold" style="height:56px;font-size:17px" data-mt="start">${T('play')}</button>`}

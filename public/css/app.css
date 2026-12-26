@@ -1567,3 +1567,22 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 @keyframes cvtumble{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-5px) rotate(90deg)}50%{transform:translateY(0) rotate(180deg)}75%{transform:translateY(-3px) rotate(270deg)}100%{transform:translateY(0) rotate(360deg)}}
 @keyframes cvland{0%{transform:rotate(-12deg)}60%{transform:rotate(5deg)}100%{transform:rotate(0)}}
 .cvdie.tumble{box-shadow:0 4px 10px rgba(0,0,0,.4)}
+/* yopish ✕ — har bir oynaning tepasida, aylantirganda ham joyida turadi */
+.sheet>.sheetx{position:sticky;top:0;align-self:flex-end;flex:none;width:34px;height:34px;margin:-4px -10px -48px auto;border-radius:50%;border:0;z-index:20;
+  display:flex;align-items:center;justify-content:center;color:var(--text);background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.sheet>.sheetx:active{transform:scale(.92)}
+/* Durak v27: kattaroq stol, qo'ldagi kartalar ustma-ust (burchagi ko'rinadi), tiniq kartalar */
+.dkscreen .dktable{min-height:300px}
+.dkscreen .pair{width:76px;height:106px}
+.dkscreen .pair .ta,.dkscreen .pair .td{--cw:64px}
+.dkscreen .hand{min-height:112px;perspective:none;justify-content:center}
+.dkscreen .hand .dc.hc{--cw:64px;margin-left:min(-36px,calc((100vw - 24px - 64px) / max(var(--n) - 1, 1) - 64px));
+  transform:rotate(calc(var(--k)*2.2deg)) translateY(calc(var(--k)*var(--k)*.9px));transform-origin:50% 180%;backface-visibility:hidden;-webkit-font-smoothing:antialiased;
+  box-shadow:-3px 3px 8px rgba(0,0,0,.45)}
+.dkscreen .hand .dc.hc:first-child{margin-left:0}
+.dkscreen .hand .dc.hc:active{transform:rotate(calc(var(--k)*2.2deg)) translateY(-8px)}
+.dkscreen .hand .dc.hc.sel{transform:rotate(calc(var(--k)*2.2deg)) translateY(-26px)}
+.dc.svgc svg{shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
+/* Blok Master: shaklni ushlash maydoni kattaroq, brauzer surishi aralashmaydi */
+.bltray [data-pi]{min-height:100px;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.bltray{touch-action:none}

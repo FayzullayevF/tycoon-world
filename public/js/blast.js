@@ -1,5 +1,5 @@
 // Blok Master — klient: 8×8 maydon, shakllarni barmoq bilan sudrab qo'yish, combo, qutqaruv, do'kon.
-import { N, shapeById, fits, fullLines, previewClear, lineScore } from './blastcore.js';
+import { N, shapeById, fits, fullLines, previewClear, lineScore, makeRng, dealPieces, anyFit } from './blastcore.js';
 
 let C = null;
 const L = {
@@ -257,7 +257,7 @@ let drag = null;
 function boardRect() { const b = document.getElementById('blBoard'); return b ? { b, rect: b.getBoundingClientRect() } : null; }
 function startDrag(ev, i) {
   const g = st().state;
-  if (!g || g.phase !== 'play' || !g.pieces[i] || st().pending > 2) return;
+  if (!g || g.phase !== 'play' || !g.pieces[i]) return;
   const br = boardRect();
   if (!br) return;
   const pad = 6;
@@ -349,7 +349,17 @@ function applyLocal(i, r0, c0) {
     setTimeout(() => C.render(), 1320);
   } else { C.sfx('card'); C.haptic('light'); }
   s.state = { ...g, board, score: g.score + pts, moves: g.moves + 1, pieces: g.pieces.map((x, k) => (k === i ? null : x)) };
-  if (s.state.pieces.every((x) => !x)) s.state.pieces = g.pieces.map(() => null);
+  if (s.state.pieces.every((x) => !x)) {
+    // 3 ta shakl tugadi — keyingilarini server bilan bir xil urug'dan o'zimiz hisoblaymiz (kutish yo'q)
+    if (g.rs != null) {
+      const r = makeRng(g.rs);
+      const np = dealPieces(board, r.next);
+      s.state.pieces = np.map((x) => ({ id: x.id, color: x.color }));
+      s.state.rs = r.s;
+    } else s.state.pieces = g.pieces.map(() => null);
+  }
+  const left = s.state.pieces.filter(Boolean);
+  if (left.length) s.state.phase = left.some((x) => anyFit(board, shapeById(x.id).cells)) ? 'play' : 'stuck';
   s.pending++;
   C.send({ t: 'blPlace', i, r: r0, c: c0 });
   C.render();

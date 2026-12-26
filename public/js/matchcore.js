@@ -1,17 +1,23 @@
 // Animal Match — o'yin mantiqi (server va klient umumiy).
 // Bir xil ikkita rasmni tanlaysiz; ular orasida bo'sh kataklardan ko'pi bilan 2 burilishli chiziq
-// (maydon chetidan tashqarida ham) o'tsa — ikkalasi o'chadi. 7 bosqich; yuqori bosqichlarda rasmlar suriladi (gravitatsiya).
+// (maydon chetidan tashqarida ham) o'tsa — ikkalasi o'chadi. 13 bosqich; yuqori bosqichlarda rasmlar suriladi (gravitatsiya).
 
 export const MAX_TURNS = 2; // klassik Onet: chiziq ko'pi bilan 3 bo'lak (2 burilish), maydon ichida ham, tashqarisida ham
 // bosqichlar: o'lcham, rasm turlari soni, vaqt (soniya), gravitatsiya
 export const LEVELS = [
-  { rows: 8, cols: 6, kinds: 12, time: 150, grav: null },
-  { rows: 10, cols: 6, kinds: 15, time: 170, grav: 'down' },
-  { rows: 10, cols: 7, kinds: 17, time: 190, grav: 'up' },
-  { rows: 12, cols: 7, kinds: 20, time: 210, grav: 'left' },
-  { rows: 12, cols: 7, kinds: 21, time: 210, grav: 'right' },
-  { rows: 12, cols: 8, kinds: 24, time: 230, grav: 'down' },
-  { rows: 12, cols: 8, kinds: 24, time: 220, grav: 'center' },
+  { rows: 8, cols: 6, kinds: 12, time: 150, grav: null },     // 1 — oddiy
+  { rows: 10, cols: 6, kinds: 15, time: 170, grav: 'down' },  // 2 — tepadan pastga
+  { rows: 10, cols: 7, kinds: 17, time: 190, grav: 'up' },    // 3 — pastdan tepaga
+  { rows: 12, cols: 7, kinds: 20, time: 210, grav: 'outH' },  // 4 — o'rtadan ikki yonga
+  { rows: 12, cols: 7, kinds: 21, time: 210, grav: 'inH' },   // 5 — ikki yondan o'rtaga
+  { rows: 12, cols: 8, kinds: 22, time: 225, grav: 'outV' },  // 6 — o'rtadan tepa va pastga
+  { rows: 12, cols: 8, kinds: 24, time: 230, grav: 'inV' },   // 7 — tepa va pastdan o'rtaga
+  { rows: 12, cols: 8, kinds: 24, time: 235, grav: 'dl' },    // 8 — o'ng tepa burchakdan chap pastga
+  { rows: 12, cols: 8, kinds: 24, time: 235, grav: 'dr' },    // 9 — chap tepa burchakdan o'ng pastga
+  { rows: 12, cols: 8, kinds: 24, time: 240, grav: 'ul' },    // 10 — o'ng past burchakdan chap tepaga
+  { rows: 12, cols: 8, kinds: 24, time: 240, grav: 'ur' },    // 11 — chap past burchakdan o'ng tepaga
+  { rows: 14, cols: 8, kinds: 24, time: 270, grav: 'down' },  // 12 — kattaroq, tepadan pastga
+  { rows: 14, cols: 8, kinds: 24, time: 280, grav: 'up' },    // 13 — kattaroq, pastdan tepaga
 ];
 export const KINDS_MAX = 24;
 
@@ -66,16 +72,27 @@ export const remaining = (board) => board.reduce((s, row) => s + row.filter(Bool
 export function applyGravity(board, grav) {
   if (!grav) return board;
   const R = board.length, Cn = board[0].length;
-  const b = board.map((row) => row.slice());
+  let b = board.map((row) => row.slice());
   const packLine = (vals, towardStart) => { const v = vals.filter(Boolean); const pad = Array(vals.length - v.length).fill(0); return towardStart ? [...v, ...pad] : [...pad, ...v]; };
-  if (grav === 'down' || grav === 'up') {
-    for (let c = 0; c < Cn; c++) { const col = packLine(b.map((row) => row[c]), grav === 'up'); for (let r = 0; r < R; r++) b[r][c] = col[r]; }
-  } else if (grav === 'left' || grav === 'right') {
-    for (let r = 0; r < R; r++) b[r] = packLine(b[r], grav === 'left');
-  } else if (grav === 'center') {
-    // chap yarmi o'ngga, o'ng yarmi chapga (markazga)
-    const h = Math.floor(Cn / 2);
-    for (let r = 0; r < R; r++) { const L = packLine(b[r].slice(0, h), false), Rr = packLine(b[r].slice(h), true); b[r] = [...L, ...Rr]; }
+  const vert = (fn) => { for (let c = 0; c < Cn; c++) { const col = fn(b.map((row) => row[c])); for (let r = 0; r < R; r++) b[r][c] = col[r]; } };
+  const horiz = (fn) => { for (let r = 0; r < R; r++) b[r] = fn(b[r]); };
+  // yarmilarga bo'lib: inward — markazga, outward — chetlarga
+  const halves = (line, inward) => { const h = Math.floor(line.length / 2); return [...packLine(line.slice(0, h), !inward), ...packLine(line.slice(h), inward)]; };
+  switch (grav) {
+    case 'down': vert((l) => packLine(l, false)); break;
+    case 'up': vert((l) => packLine(l, true)); break;
+    case 'left': horiz((l) => packLine(l, true)); break;
+    case 'right': horiz((l) => packLine(l, false)); break;
+    case 'center': case 'inH': horiz((l) => halves(l, true)); break;
+    case 'outH': horiz((l) => halves(l, false)); break;
+    case 'inV': vert((l) => halves(l, true)); break;
+    case 'outV': vert((l) => halves(l, false)); break;
+    // burchakka: avval tik, keyin yotiq suriladi
+    case 'dl': vert((l) => packLine(l, false)); horiz((l) => packLine(l, true)); break;
+    case 'dr': vert((l) => packLine(l, false)); horiz((l) => packLine(l, false)); break;
+    case 'ul': vert((l) => packLine(l, true)); horiz((l) => packLine(l, true)); break;
+    case 'ur': vert((l) => packLine(l, true)); horiz((l) => packLine(l, false)); break;
+    default: break;
   }
   return b;
 }

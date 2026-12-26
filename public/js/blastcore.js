@@ -60,9 +60,37 @@ export function lineScore(lines, combo) {
   return Math.round(((10 * N * lines * (lines + 1)) / 2) * (1 + combo * 0.5));
 }
 
+// Urug'li tasodif (server va klient bir xil shakllarni hisoblaydi — klient 3 ta shakl tugagach javob kutmaydi)
+export function makeRng(state) {
+  const r = { s: state >>> 0 };
+  r.next = () => {
+    r.s = (r.s + 0x6D2B79F5) >>> 0;
+    let t = r.s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return r;
+}
+function pickShape(rnd) {
+  let x = rnd() * TOTAL_W;
+  for (const s of SHAPES) { x -= s.w; if (x < 0) return s; }
+  return SHAPES[0];
+}
+// yangi 3 ta shakl; kamida bittasiga joy bo'lishiga harakat qilinadi
+export function dealPieces(board, rnd) {
+  let set = null;
+  for (let k = 0; k < 12; k++) {
+    set = [pickShape(rnd), pickShape(rnd), pickShape(rnd)];
+    if (set.some((s) => anyFit(board, s.cells))) break;
+  }
+  return set.map((s) => ({ id: s.id, cells: s.cells, color: Math.floor(rnd() * COLORS) + 1 }));
+}
+
 export class BlastGame {
-  constructor({ rnd = Math.random, rescues = RESCUES } = {}) {
-    this.rnd = rnd;
+  constructor({ rnd = null, seed = null, rescues = RESCUES } = {}) {
+    if (rnd) this.rnd = rnd;
+    else { this.rs = makeRng(seed ?? Math.floor(Math.random() * 2 ** 32)); this.rnd = this.rs.next; }
     this.board = emptyBoard();
     this.score = 0;
     this.combo = 0;       // ketma-ket o'chirishlar
@@ -75,19 +103,8 @@ export class BlastGame {
     this.pieces = [];
     this.deal();
   }
-  pick() {
-    let x = this.rnd() * TOTAL_W;
-    for (const s of SHAPES) { x -= s.w; if (x < 0) return s; }
-    return SHAPES[0];
-  }
-  // yangi 3 ta shakl; kamida bittasiga joy bo'lishiga harakat qilinadi
   deal() {
-    let set = null;
-    for (let k = 0; k < 12; k++) {
-      set = [this.pick(), this.pick(), this.pick()];
-      if (set.some((s) => anyFit(this.board, s.cells))) break;
-    }
-    this.pieces = set.map((s) => ({ id: s.id, cells: s.cells, color: Math.floor(this.rnd() * COLORS) + 1 }));
+    this.pieces = dealPieces(this.board, this.rnd);
     this.check();
   }
   check() {
@@ -137,7 +154,7 @@ export class BlastGame {
   }
   end() { this.phase = 'over'; return { ok: true }; }
   view() {
-    return { board: this.board, score: this.score, combo: this.combo, moves: this.moves, lines: this.lines, rescues: this.rescues, phase: this.phase,
+    return { board: this.board, score: this.score, combo: this.combo, moves: this.moves, lines: this.lines, rescues: this.rescues, phase: this.phase, rs: this.rs ? this.rs.s : null,
       pieces: this.pieces.map((p) => (p ? { id: p.id, color: p.color } : null)) };
   }
 }

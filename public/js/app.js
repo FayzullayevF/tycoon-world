@@ -1970,6 +1970,9 @@ function render() {
   if (S.chat.open && !S.chat.code) chatClose();
   const scrollY = window.scrollY;
   // Ekranni qayta chizmaymiz — faqat o'zgargan joylar yangilanadi (morph.js)
+  // Har bir yopiladigan oynaga tepada doim ko'rinadigan ✕ (pastdagi "Yopish"ni qidirib o'tirmaslik uchun)
+  html = html.replace(/(<div[^>]*class="overlay[^"]*"[^>]*(?:data-overlay="(?:close|modal|look|auHide|tradeHide)"|data-[a-z]+="menuClose")[^>]*>\s*<div class="sheet[^"]*"[^>]*>)/g,
+    '$1<button class="sheetx" data-act="sheetX" aria-label="close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>');
   morph($app, html);
   window.scrollY !== scrollY && window.scrollTo(0, scrollY);
   if (S.game && document.querySelector('.tokens')) {
@@ -2057,6 +2060,7 @@ $app.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-mt],[data-tf],[data-sd],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
   const d = el.dataset;
+  if (d.act === 'sheetX') { const ov = el.closest('.overlay'); if (ov) ov.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
   if (d.sea) return Sea.click(d);
   if (d.dk) return Dk.click(d);
   if (d.bm) return Bm.click(d);
