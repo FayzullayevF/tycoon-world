@@ -5,6 +5,7 @@ import assert from 'node:assert';
 const { createStore } = await import('../server/db.js');
 const { Hub } = await import('../server/hub.js');
 const { TelegramBot } = await import('../server/telegram.js');
+const { GROUP_GAMES } = await import('../server/group.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, what, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await sleep(20); } assert.fail('kutildi: ' + what); };
 
@@ -45,7 +46,7 @@ async function connect(id) {
 await game(11);
 let menu = calls.at(-1).b;
 assert.equal(menu.ephemeral_message_parameters.receiver_user_id, 11);
-assert.equal(btns(menu).length, 9);
+assert.equal(btns(menu).length, GROUP_GAMES.length);
 assert(btns(menu).find((b) => b.url?.endsWith('startapp=g_match')) && btns(menu).find((b) => b.url?.endsWith('startapp=g_g2048')));
 assert.match(await press(12, 'gp:caravan:11'), /boshqa odam/);
 ephemeralOk = false; await game(11); assert(!calls.at(-1).b.ephemeral_message_parameters, 'ephemeral ishlamasa — oddiy xabar'); ephemeralOk = true;
