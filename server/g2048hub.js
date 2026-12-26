@@ -11,6 +11,9 @@ export const TF_SKINS = [
 export const TF_BOOSTS = [{ id: 'undo5', key: 'undo', n: 5, price: 60 }, { id: 'ham3', key: 'hammer', n: 3, price: 80 }];
 const IDLE_MS = 3 * 24 * 3600_000;
 
+// O'yinchi ilovani yopib ketsa (onlayn emas), o'yin shuncha vaqtdan keyin avtomatik yakunlanadi va xotiradan o'chadi
+const OFF_MS = Number(process.env.SOLO_OFFLINE_MS || 10 * 60_000);
+
 export function tfProfile(u, vip) {
   const d = (u.meta || {}).g2048 || {};
   let skin = d.skin || (vip ? 'gold' : 'classic');
@@ -171,12 +174,12 @@ export class G2048Hub {
     this.hub.sendMe(id);
   }
 
-  onConnect(id) { const s = this.games.get(id); if (s) this.sendState(id); }
-  onDisconnect() { /* */ }
+  onConnect(id) { const s = this.games.get(id); if (s) { s.offAt = null; this.sendState(id); } }
+  onDisconnect(id) { const s = this.games.get(id); if (s) s.offAt = Date.now(); }
   loop() {
     const now = Date.now();
     for (const [id, s] of this.games) {
-      if (now - s.at > IDLE_MS) { if (!s.rewarded && s.game.moves) { s.game.end(); this.finish(id, true).catch(() => {}); } this.games.delete(id); }
+      if (now - s.at > IDLE_MS || (s.offAt && now - s.offAt > OFF_MS)) { if (!s.rewarded && s.game.moves) { s.game.end(); this.finish(id, true).catch(() => {}); } this.games.delete(id); }
     }
   }
   liveCount() { return [...this.games.values()].filter((s) => !s.rewarded && s.game.phase === 'play').length; }

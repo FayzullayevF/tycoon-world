@@ -16,6 +16,9 @@ export const MT_SETS = [
 export const MT_BOOSTS = [{ id: 'hint5', key: 'hint', n: 5, price: 60 }, { id: 'shuf3', key: 'shuffle', n: 3, price: 80 }];
 const IDLE_MS = 24 * 3600_000;
 
+// O'yinchi ilovani yopib ketsa (onlayn emas), o'yin shuncha vaqtdan keyin avtomatik yakunlanadi va xotiradan o'chadi
+const OFF_MS = Number(process.env.SOLO_OFFLINE_MS || 10 * 60_000);
+
 export function matchProfile(u, vip) {
   const d = (u.meta || {}).match || {};
   let skin = d.skin || (vip ? 'gold' : 'pink');
@@ -182,13 +185,13 @@ export class MatchHub {
     this.hub.sendMe(id);
   }
 
-  onConnect(id) { const s = this.games.get(id); if (s) this.sendState(id); }
-  onDisconnect(id) { this.games.get(id)?.game.pause(); }
+  onConnect(id) { const s = this.games.get(id); if (s) { s.offAt = null; this.sendState(id); } }
+  onDisconnect(id) { const s = this.games.get(id); if (s) { s.offAt = Date.now(); s.game.pause(); } }
   loop() {
     const now = Date.now();
     for (const [id, s] of this.games) {
       if (!s.rewarded && s.game.tick()) { this.sendState(id); this.finish(id).catch(() => {}); }
-      if (now - s.at > IDLE_MS) { if (!s.rewarded && s.game.pairs) { s.game.end(); this.finish(id, true).catch(() => {}); } this.games.delete(id); }
+      if (now - s.at > IDLE_MS || (s.offAt && now - s.offAt > OFF_MS)) { if (!s.rewarded && s.game.pairs) { s.game.end(); this.finish(id, true).catch(() => {}); } this.games.delete(id); }
     }
   }
   liveCount() { return [...this.games.values()].filter((s) => s.game.phase === 'play').length; }

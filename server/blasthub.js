@@ -11,6 +11,9 @@ export const BL_SKINS = [
 export const BL_BOOSTS = [{ id: 'res3', key: 'rescue', n: 3, price: 90 }, { id: 'res10', key: 'rescue', n: 10, price: 250 }];
 const IDLE_MS = 24 * 3600_000;
 
+// O'yinchi ilovani yopib ketsa (onlayn emas), o'yin shuncha vaqtdan keyin avtomatik yakunlanadi va xotiradan o'chadi
+const OFF_MS = Number(process.env.SOLO_OFFLINE_MS || 10 * 60_000);
+
 export function blastProfile(u, vip) {
   const d = (u.meta || {}).blast || {};
   let skin = d.skin || (vip ? 'gold' : 'classic');
@@ -157,12 +160,12 @@ export class BlastHub {
     this.hub.sendMe(id);
   }
 
-  onConnect(id) { if (this.games.has(id)) this.sendState(id); }
-  onDisconnect() {}
+  onConnect(id) { const s = this.games.get(id); if (s) { s.offAt = null; this.sendState(id); } }
+  onDisconnect(id) { const s = this.games.get(id); if (s) s.offAt = Date.now(); }
   loop() {
     const now = Date.now();
     for (const [id, s] of this.games) {
-      if (now - s.at > IDLE_MS) { if (s.game.phase !== 'over' && s.game.moves) { s.game.end(); this.finish(id, true).catch(() => {}); } this.games.delete(id); }
+      if (now - s.at > IDLE_MS || (s.offAt && now - s.offAt > OFF_MS)) { if (s.game.phase !== 'over' && s.game.moves) { s.game.end(); this.finish(id, true).catch(() => {}); } this.games.delete(id); }
     }
   }
   liveCount() { return [...this.games.values()].filter((s) => s.game.phase !== 'over').length; }

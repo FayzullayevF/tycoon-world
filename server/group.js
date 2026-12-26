@@ -15,7 +15,7 @@ const n3 = (uz, ru, en) => ({ uz, ru, en });
 export const GROUP_GAMES = [
   { key: 'tycoon', e: '🏙', name: n3('Tycoon World', 'Tycoon World', 'Tycoon World'), max: 4, vipMax: 6, bots: 2, link: '' },
   { key: 'durak', e: '🃏', name: n3('Durak', 'Дурак', 'Durak'), max: 4, bots: 1, link: 'dk_' },
-  { key: 'caravan', e: '🐪', name: n3('Karvon', 'Караван', 'Caravan'), max: 4, bots: 1, link: 'cv_' },
+  { key: 'caravan', e: '🐪', name: n3('Ludo 2', 'Ludo 2', 'Ludo 2'), max: 4, bots: 1, link: 'cv_' },
   { key: 'boom', e: '💣', name: n3('Portla!', 'Взрыв!', 'Boom!'), max: 5, bots: 1, link: 'bm_' },
   { key: 'sea', e: '⚓', name: n3('Dengiz Jangi+', 'Морской бой+', 'Sea Battle+'), max: 2, bots: 1, link: 'sea_' },
   { key: 'match', e: '🐼', name: n3('Animal Match', 'Animal Match', 'Animal Match'), solo: true },

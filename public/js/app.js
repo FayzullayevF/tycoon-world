@@ -1772,8 +1772,8 @@ function adminView() {
       <div class="arow" style="margin-top:10px;justify-content:center">${A.offset > 0 ? '<button class="btn sm" data-act="admPage" data-d="-30">← Oldingi</button>' : ''}${A.offset + 30 < r.total ? '<button class="btn sm" data-act="admPage" data-d="30">Keyingi →</button>' : ''}</div>`}`;
   } else if (A.tab === 'games') {
     const G = A.games;
-    const GL = { tycoon: ['🏙', 'Tycoon'], durak: ['🃏', 'Durak'], sea: ['⚓', 'Dengiz Jangi'], boom: ['💣', 'Portla!'], caravan: ['🐪', 'Karvon'], blast: ['🧱', 'Blok Master'], match: ['🐼', 'Animal Match'], g2048: ['🔢', '2048'], sudoku: ['🧩', 'Sudoku'] };
-    const WL = { games: "O'yinlar ro'yxati", home: 'Tycoon menyusi', tycoonRoom: 'Tycoon xonasi (kutmoqda)', tycoonGame: "Tycoon o'yinida", sea: 'Dengiz Jangi', durak: 'Durak', boom: 'Portla!', caravan: 'Karvon', blast: 'Blok Master', match: 'Animal Match', g2048: '2048', sudoku: 'Sudoku', tasks: 'Bonuslar', shop: "Do'kon", top: 'Reyting', profile: 'Profil', settings: 'Sozlamalar', admin: 'Admin panel', guide: "Qo'llanma", archive: 'Arxiv' };
+    const GL = { tycoon: ['🏙', 'Tycoon'], durak: ['🃏', 'Durak'], sea: ['⚓', 'Dengiz Jangi'], boom: ['💣', 'Portla!'], caravan: ['🐪', 'Ludo 2'], blast: ['🧱', 'Blok Master'], match: ['🐼', 'Animal Match'], g2048: ['🔢', '2048'], sudoku: ['🧩', 'Sudoku'] };
+    const WL = { games: "O'yinlar ro'yxati", home: 'Tycoon menyusi', tycoonRoom: 'Tycoon xonasi (kutmoqda)', tycoonGame: "Tycoon o'yinida", sea: 'Dengiz Jangi', durak: 'Durak', boom: 'Portla!', caravan: 'Ludo 2', blast: 'Blok Master', match: 'Animal Match', g2048: '2048', sudoku: 'Sudoku', tasks: 'Bonuslar', shop: "Do'kon", top: 'Reyting', profile: 'Profil', settings: 'Sozlamalar', admin: 'Admin panel', guide: "Qo'llanma", archive: 'Arxiv' };
     const dur = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? "<1 daq" : m < 60 ? `${m} daq` : `${Math.floor(m / 60)} soat ${m % 60} daq`; };
     const who = (p, extra = '') => p.bot ? `<span class="gpl bot">🤖 ${esc(p.name)}${extra}</span>` : `<button class="gpl" data-act="admUser" data-id="${esc(p.id)}">${p.online === false ? '○' : '<i style="color:var(--green);font-style:normal">●</i>'} ${esc(p.name)}${extra}</button>`;
     const modeTxt = (g, mode) => g === 'tycoon' ? esc(mapById(mode)?.name?.uz || mode || '') : g === 'durak' ? (mode === 'perevodnoy' ? '↻ Perevodnoy' : '⇄ Podkidnoy') : '';
@@ -2412,6 +2412,9 @@ $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id =
   // guruhdagi /game ro'yxatidan bir kishilik o'yin: startapp=g_match
   const solo = (/^g_([a-z0-9]+)$/i.exec(tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('g') || '') || [])[1]?.toLowerCase();
   if (['match', 'blast', 'g2048', 'sudoku'].includes(solo)) { S.screen = solo; S.direct = true; }
+  // kanal postlaridan: startapp=g_tycoon / g_durak / g_sea / g_boom / g_caravan — o'sha o'yin menyusi ochiladi
+  else if (solo === 'tycoon') S.screen = 'home';
+  else if (['durak', 'sea', 'boom', 'caravan'].includes(solo)) { S.screen = solo; if (S[solo]) S[solo].view = 'home'; }
   if (/^SEA_/i.test(tg?.initDataUnsafe?.start_param || '') || new URLSearchParams(location.search).get('sea')) { if (/^[A-Z0-9]{4}$/.test(sp)) { S.pendingSea = sp; S.screen = 'sea'; } }
   render();
   connect();

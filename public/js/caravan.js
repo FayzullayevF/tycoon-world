@@ -11,7 +11,7 @@ const SMOKE_MS = 1300; // VIP izi qancha turadi
 
 const L = {
   uz: {
-    name: 'Karvon', tag: "Tuyalaringizni karvonsaroyga birinchi bo'lib olib keling", skins: 'Tuyalar', dice: 'Zar',
+    name: 'Ludo 2', tag: "Tuyalaringizni karvonsaroyga birinchi bo'lib olib keling", skins: 'Tuyalar', dice: 'Zar',
     roll: '🎲 Zar tashlash', reroll: '🎲 Qayta tashlash ({n})', pickCamel: 'Yuradigan tuyani bosing', needSix: 'Tuyani chiqarish uchun 6 kerak', home: 'Karvonsaroy', homeN: '🏁 {n}/3',
     evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} tuyasini bazaga qaytardi!', evHome: '🏁 {p} tuyasi karvonsaroyga yetdi!', evNoMove: '{p}: yurish yo\'q', evThree6: '{p}: uch marta 6 — navbat o\'tdi', evAgain: '🎲 Yana tashlaysiz!', capturedYou: '😱 {p} tuyangizni bazaga qaytardi',
     boards: 'Stollar', boardT: "Stol ko'rinishi", boardN: { classic: 'Sahro', ludo: 'Ludo' },
@@ -29,7 +29,7 @@ const L = {
     ],
   },
   ru: {
-    name: 'Караван', tag: 'Первым приведите своих верблюдов в караван-сарай', skins: 'Верблюды', dice: 'Кубик',
+    name: 'Ludo 2', tag: 'Первым приведите своих верблюдов в караван-сарай', skins: 'Верблюды', dice: 'Кубик',
     roll: '🎲 Бросить кубик', reroll: '🎲 Перебросить ({n})', pickCamel: 'Нажмите на верблюда, который пойдёт', needSix: 'Чтобы вывести верблюда, нужна 6', home: 'Караван-сарай', homeN: '🏁 {n}/3',
     evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} отправил верблюда {v} на базу!', evHome: '🏁 Верблюд {p} дошёл до караван-сарая!', evNoMove: '{p}: нет хода', evThree6: '{p}: три шестёрки — ход переходит', evAgain: '🎲 Бросаете ещё раз!', capturedYou: '😱 {p} отправил вашего верблюда на базу',
     boards: 'Столы', boardT: "Вид стола", boardN: { classic: 'Пустыня', ludo: 'Лудо' },
@@ -47,7 +47,7 @@ const L = {
     ],
   },
   en: {
-    name: 'Caravan', tag: 'Be the first to bring your camels to the caravanserai', skins: 'Camels', dice: 'Die',
+    name: 'Ludo 2', tag: 'Be the first to bring your camels to the caravanserai', skins: 'Camels', dice: 'Die',
     roll: '🎲 Roll the die', reroll: '🎲 Re-roll ({n})', pickCamel: 'Tap the camel to move', needSix: 'You need a 6 to leave the base', home: 'Caravanserai', homeN: '🏁 {n}/3',
     evRoll: '{p}: 🎲 {d}', evCapture: "⚔️ {p} sent {v}'s camel back to base!", evHome: "🏁 {p}'s camel reached the caravanserai!", evNoMove: '{p}: no move', evThree6: '{p}: three 6s — turn passes', evAgain: '🎲 Roll again!', capturedYou: '😱 {p} sent your camel back to base',
     boards: 'Tables', boardT: "Table style", boardN: { classic: 'Desert', ludo: 'Ludo' },
@@ -65,7 +65,7 @@ const L = {
     ],
   },
   kk: {
-    name: 'Керуен', tag: 'Түйелеріңізді керуен-сарайға бірінші жеткізіңіз', skins: 'Түйелер', dice: 'Сүйек',
+    name: 'Ludo 2', tag: 'Түйелеріңізді керуен-сарайға бірінші жеткізіңіз', skins: 'Түйелер', dice: 'Сүйек',
     roll: '🎲 Сүйек тастау', reroll: '🎲 Қайта тастау ({n})', pickCamel: 'Жүретін түйені басыңыз', needSix: 'Түйені шығару үшін 6 керек', home: 'Керуен-сарай', homeN: '🏁 {n}/3',
     evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} түйесін базаға қайтарды!', evHome: '🏁 {p} түйесі керуен-сарайға жетті!', evNoMove: '{p}: жүріс жоқ', evThree6: '{p}: үш рет 6 — кезек өтті', evAgain: '🎲 Тағы тастайсыз!', capturedYou: '😱 {p} түйеңізді базаға қайтарды',
     boards: 'Үстелдер', boardT: "Үстел түрі", boardN: { classic: 'Шөл', ludo: 'Лудо' },
@@ -83,7 +83,7 @@ const L = {
     ],
   },
   ky: {
-    name: 'Кербен', tag: 'Төөлөрүңүздү кербен-сарайга биринчи жеткириңиз', skins: 'Төөлөр', dice: 'Сөөк',
+    name: 'Ludo 2', tag: 'Төөлөрүңүздү кербен-сарайга биринчи жеткириңиз', skins: 'Төөлөр', dice: 'Сөөк',
     roll: '🎲 Сөөк ыргытуу', reroll: '🎲 Кайра ыргытуу ({n})', pickCamel: 'Жүрө турган төөнү басыңыз', needSix: 'Төөнү чыгаруу үчүн 6 керек', home: 'Кербен-сарай', homeN: '🏁 {n}/3',
     evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} төөсүн базага кайтарды!', evHome: '🏁 {p} төөсү кербен-сарайга жетти!', evNoMove: '{p}: жүрүш жок', evThree6: '{p}: үч жолу 6 — кезек өттү', evAgain: '🎲 Дагы ыргытасыз!', capturedYou: '😱 {p} төөңүздү базага кайтарды',
     boards: 'Столдор', boardT: "Стол көрүнүшү", boardN: { classic: 'Чөл', ludo: 'Лудо' },
@@ -101,7 +101,7 @@ const L = {
     ],
   },
   tg: {
-    name: 'Корвон', tag: 'Шутуронатонро аввалин шуда ба корвонсарой расонед', skins: 'Шутурон', dice: 'Мӯҳра',
+    name: 'Ludo 2', tag: 'Шутуронатонро аввалин шуда ба корвонсарой расонед', skins: 'Шутурон', dice: 'Мӯҳра',
     roll: '🎲 Партофтани мӯҳра', reroll: '🎲 Аз нав партофтан ({n})', pickCamel: 'Шутуреро, ки мегузарад, пахш кунед', needSix: 'Барои баровардани шутур 6 лозим аст', home: 'Корвонсарой', homeN: '🏁 {n}/3',
     evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} шутури {v}-ро ба база баргардонд!', evHome: '🏁 Шутури {p} ба корвонсарой расид!', evNoMove: '{p}: роҳ нест', evThree6: '{p}: се бор 6 — навбат гузашт', evAgain: '🎲 Боз мепартоед!', capturedYou: '😱 {p} шутури шуморо ба база баргардонд',
     boards: 'Мизҳо', boardT: "Намуди миз", boardN: { classic: 'Биёбон', ludo: 'Лудо' },

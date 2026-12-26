@@ -596,7 +596,7 @@ const EXTRA12 = {
    "durak": "🃏 Durak",
    "sea": "⚓ Dengiz Jangi+",
    "boom": "💣 Portla!",
-   "caravan": "🐪 Karvon"
+   "caravan": "🐪 Ludo 2"
   },
   "badgeGoal": "Hammasini yig'ing — {d} kunlik VIP 👑 sovg'a",
   "badgeGoalDone": "✅ Hamma nishon yig'ilgan — VIP sovg'asi berildi",
@@ -630,7 +630,7 @@ const EXTRA12 = {
    "durak": "🃏 Дурак",
    "sea": "⚓ Морской бой+",
    "boom": "💣 Взрыв!",
-   "caravan": "🐪 Караван"
+   "caravan": "🐪 Ludo 2"
   },
   "badgeGoal": "Собери все — VIP на {d} день 👑 в подарок",
   "badgeGoalDone": "✅ Все значки собраны — VIP-подарок получен",
@@ -664,7 +664,7 @@ const EXTRA12 = {
    "durak": "🃏 Durak",
    "sea": "⚓ Sea Battle+",
    "boom": "💣 Boom!",
-   "caravan": "🐪 Caravan"
+   "caravan": "🐪 Ludo 2"
   },
   "badgeGoal": "Collect them all — {d}-day VIP 👑 as a gift",
   "badgeGoalDone": "✅ All badges collected — VIP gift received",

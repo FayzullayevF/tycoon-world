@@ -5,7 +5,7 @@ import { Game2048 } from '../public/js/g2048core.js';
 import { makePuzzle, countSolutions } from '../public/js/sudokucore.js';
 
 const PORT = 3993;
-const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT: String(PORT), DEV_MODE: '1', ADMIN_USERNAMES: 'bradm', BOT_TOKEN: '', DATABASE_URL: process.env.TEST_DB || '' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT: String(PORT), DEV_MODE: '1', ADMIN_USERNAMES: 'bradm', SOLO_OFFLINE_MS: '1500', BOT_TOKEN: '', DATABASE_URL: process.env.TEST_DB || '' }, stdio: ['ignore', 'pipe', 'pipe'] });
 srv.stderr.on('data', (d) => process.stderr.write('[srv] ' + d));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const assert = (c, m) => { if (!c) { srv.kill(); console.error('FAIL: ' + m); process.exit(1); } };
@@ -109,6 +109,15 @@ async function req(c, m, t) { const n = c.msgs.length; c.send(m); await waitFor(
   // admin tarixida ikkala o'yin bor
   const g = await req(adm, { t: 'admin', op: 'games' }, 'admin');
   assert(g.history.some((x) => x.game === 'g2048') && g.history.some((x) => x.game === 'sudoku'), 'admin tarixi');
-  console.log(`brain-smoke OK: 2048 ${moved} yurish, ochko ${ov.rewards.score}; sudoku xato/imkon/maslahat ishladi`);
+  // ilovani yopib ketgan o'yinchining yakka o'yini avtomatik yakunlanadi (admin "hozir o'ynayapti"da qolib ketmaydi)
+  const c = await client('BrainC'); await waitFor(() => c.last.me);
+  await req(c, { t: 'sdStart', level: 'easy' }, 'sdState');
+  let live = (await req(adm, { t: 'admin', op: 'games' }, 'admin')).live;
+  assert(live.some((x) => x.game === 'sudoku' && x.players[0].id === 'dev_brainc'), "o'yin ko'rinadi");
+  c.ws.close();
+  await sleep(2600);
+  live = (await req(adm, { t: 'admin', op: 'games' }, 'admin')).live;
+  assert(!live.some((x) => x.players[0].id === 'dev_brainc'), "oflayn o'yin yakunlandi");
+  console.log(`brain-smoke OK: 2048 ${moved} yurish, ochko ${ov.rewards.score}; sudoku xato/imkon/maslahat ishladi; oflayn o'yin avto-yakun`); 
   srv.kill(); process.exit(0);
 })().catch((e) => { console.error(e); srv.kill(); process.exit(1); });

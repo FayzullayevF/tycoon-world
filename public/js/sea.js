@@ -11,12 +11,12 @@ const L = {
   uz: {
     games: "Boshqa o'yinlar", gamesSub: "Olmos va VIP barcha o'yinlarda umumiy 💎👑", soon: 'Tez kunda', play: "O'ynash", isNew: 'YANGI', current: 'Hozirgi',
     tycoonSub: "Joylarni sotib oling, ijara yig'ing, raqiblarni bankrot qiling", seaSub: '1 ga 1 dengiz jangi: bomba, radar va torpeda bilan',
-    allGames: "Barcha o'yinlar",
+    allGames: "Barcha o'yinlar", onlineGames: "Onlayn o'yinlar", onlineSub: "Do'stlar bilan, guruhda yoki tasodifiy raqiblar bilan", soloGames: "Yakka o'yinlar", soloSub: "O'zing uchun — istalgan payt, internet sekin bo'lsa ham",
     matchName: "Animal Match", matchSub: "Bir xil rasmlarni ulang — 7 bosqich",
     tfSub: "Sonlarni birlashtiring va 2048 ga yeting", sdName: "Sudoku", sdSub: "Miya uchun klassik jumboq — 4 daraja",
     blastName: "Blok Master", blastSub: "Kubiklarni joylang — qator va ustunlarni o'chiring",
-    boomName: 'Portla!', caravanName: 'Karvon', durakName: 'Durak',
-    boomSub: "Portlovchi kartalar — 2–5 kishilik kulgili o'yin", caravanSub: "Karvonni uyga birinchi bo'lib olib keling", durakSub: "Hammaga tanish karta o'yini — Durak",
+    boomName: 'Portla!', caravanName: 'Ludo 2', durakName: 'Durak',
+    boomSub: "Portlovchi kartalar — 2–5 kishilik kulgili o'yin", caravanSub: "Ludo yangi ko'rinishda: tuyalarni uyga birinchi olib kel", durakSub: "Hammaga tanish karta o'yini — Durak",
     sea: 'Dengiz Jangi+', seaTag: "Flotingizni joylang, raqib kemalarini toping va cho'ktiring!",
     vsBot: '🤖 Bot bilan', vsBotSub: 'Mashq va test uchun — darhol boshlanadi', easy: 'Oson', normal: "O'rta", hard: 'Qiyin',
     quick: '⚡ Tezkor o\'yin', quickSub: "Onlayn raqib (10 soniyada topilmasa — bot)", friend: "👥 Do'st bilan", friendSub: 'Xona oching, havolani yuboring', byCode: '🔑 Kod bilan',
@@ -52,11 +52,11 @@ const L = {
   ru: {
     games: 'Другие игры', gamesSub: 'Алмазы и VIP общие для всех игр 💎👑', soon: 'Скоро', play: 'Играть', isNew: 'НОВОЕ', current: 'Текущая',
     tycoonSub: 'Скупайте места, собирайте аренду, разоряйте соперников', seaSub: 'Морской бой 1 на 1: бомбы, радар и торпеды',
-    allGames: "Все игры",
+    allGames: "Все игры", onlineGames: "Онлайн-игры", onlineSub: "С друзьями, в группе или со случайными соперниками", soloGames: "Одиночные игры", soloSub: "Для себя — в любое время",
     matchName: "Animal Match", matchSub: "Соединяйте одинаковые картинки — 7 уровней",
     tfSub: "Соединяйте числа и доберитесь до 2048", sdName: "Судоку", sdSub: "Классическая головоломка — 4 уровня",
     blastName: "Блок Мастер", blastSub: "Ставьте кубики — очищайте ряды и столбцы",
-    boomName: 'Взрыв!', caravanName: 'Караван', durakName: 'Дурак',
+    boomName: 'Взрыв!', caravanName: 'Ludo 2', durakName: 'Дурак',
     boomSub: 'Взрывные карты — весёлая игра на 2–5 человек', caravanSub: 'Доведите караван домой первым', durakSub: 'Всем знакомая карточная игра — Дурак',
     sea: 'Морской бой+', seaTag: 'Расставьте флот, найдите и потопите корабли соперника!',
     vsBot: '🤖 С ботом', vsBotSub: 'Для тренировки и теста — сразу', easy: 'Легко', normal: 'Средне', hard: 'Сложно',
@@ -93,11 +93,11 @@ const L = {
   en: {
     games: 'More games', gamesSub: 'Diamonds and VIP are shared across all games 💎👑', soon: 'Coming soon', play: 'Play', isNew: 'NEW', current: 'Current',
     tycoonSub: 'Buy places, collect rent, bankrupt your rivals', seaSub: '1v1 naval battle with bombs, radar and torpedoes',
-    allGames: "All games",
+    allGames: "All games", onlineGames: "Online games", onlineSub: "With friends, in groups or with random opponents", soloGames: "Solo games", soloSub: "Just for you — play any time",
     matchName: "Animal Match", matchSub: "Connect identical pictures — 7 levels",
     tfSub: "Merge numbers and reach 2048", sdName: "Sudoku", sdSub: "The classic brain puzzle — 4 levels",
     blastName: "Block Master", blastSub: "Place cubes — clear rows and columns",
-    boomName: 'Boom!', caravanName: 'Caravan', durakName: 'Durak',
+    boomName: 'Boom!', caravanName: 'Ludo 2', durakName: 'Durak',
     boomSub: 'Exploding cards — a fun game for 2–5 players', caravanSub: 'Be the first to bring your caravan home', durakSub: 'The classic card game — Durak',
     sea: 'Sea Battle+', seaTag: 'Place your fleet, find and sink the enemy ships!',
     vsBot: '🤖 Vs bot', vsBotSub: 'For practice and testing — starts instantly', easy: 'Easy', normal: 'Medium', hard: 'Hard',
@@ -333,16 +333,20 @@ export function gamesView() {
     ${C.launcherBanners()}
     <div class="pad"><h1 class="h1 lch">🎮 ${T('allGames')}</h1></div>
     ${C.liveChips()}
-    <div class="pad col" style="gap:10px;margin-top:8px">
+    <div class="pad lsec"><div class="lsec-t">👥 ${T('onlineGames')}</div><div class="lsec-s">${T('onlineSub')}</div></div>
+    <div class="pad col" style="gap:10px">
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon' })}
-      ${card('g2048', '🔢', '2048', T('tfSub'), { act: 'open2048', badge: T('isNew') })}
-      ${card('sudoku', '🧩', T('sdName'), T('sdSub'), { act: 'openSudoku', badge: T('isNew') })}
-      ${card('match', '🐼', T('matchName'), T('matchSub'), { act: 'openMatch' })}
-      ${card('blast', '🧱', T('blastName'), T('blastSub'), { act: 'openBlast' })}
+      ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { act: 'openCaravan' })}
       ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak' })}
       ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
       ${card('boom', '💣', T('boomName'), T('boomSub'), { act: 'openBoom' })}
-      ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { act: 'openCaravan' })}
+    </div>
+    <div class="pad lsec"><div class="lsec-t">🎯 ${T('soloGames')}</div><div class="lsec-s">${T('soloSub')}</div></div>
+    <div class="pad col" style="gap:10px">
+      ${card('blast', '🧱', T('blastName'), T('blastSub'), { act: 'openBlast' })}
+      ${card('match', '🐼', T('matchName'), T('matchSub'), { act: 'openMatch' })}
+      ${card('g2048', '🔢', '2048', T('tfSub'), { act: 'open2048', badge: T('isNew') })}
+      ${card('sudoku', '🧩', T('sdName'), T('sdSub'), { act: 'openSudoku', badge: T('isNew') })}
     </div>
     <div style="flex:1;min-height:20px"></div>
   </div>${C.nav('games')}`;

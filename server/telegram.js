@@ -1,4 +1,9 @@
 // Telegram bot: /start xabari, Mini App tugmasi, Stars to'lovlari (long polling — webhook sozlash shart emas)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { POSTS, postCaption, postLink } from './posts.js';
+const POST_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'img', 'post');
 
 // Stars bilan sotiladigan narsalar: barcha o'yinlar uchun umumiy olmos to'plamlari va o'yinlarning maxsus to'plamlari
 const GEM_T = {
@@ -125,27 +130,27 @@ const TEXT = {
 // Bot profilidagi matnlar ("Bu bot nima qila oladi?" va qisqa tavsif)
 const ABOUT = {
   uz: {
-    desc: "🎮 Tycoon World — 7 ta o'yin bitta ilovada!\n\n🏙 Tycoon World — shaharlarni sotib ol, ijara yig'\n🐼 Animal Match — bir xil rasmlarni ula\n🧱 Blok Master — qator va ustunlarni o'chir\n🃏 Durak — 3D stol, 2–6 kishi\n⚓ Dengiz Jangi+ — bomba va radar bilan\n💣 Portla! — bomba chiqmasin\n🐪 Karvon — tuyalar poygasi\n\n👥 Do'stlar bilan yoki botlarga qarshi\n🏆 Har o'yinda reyting · 🎁 Kunlik bonus\n👑 Bitta VIP — hamma o'yinda\n\n👇 START ni bosing!",
+    desc: "🎮 Tycoon World — 7 ta o'yin bitta ilovada!\n\n🏙 Tycoon World — shaharlarni sotib ol, ijara yig'\n🐼 Animal Match — bir xil rasmlarni ula\n🧱 Blok Master — qator va ustunlarni o'chir\n🃏 Durak — 3D stol, 2–6 kishi\n⚓ Dengiz Jangi+ — bomba va radar bilan\n💣 Portla! — bomba chiqmasin\n🐪 Ludo 2 — tuyalar poygasi\n\n👥 Do'stlar bilan yoki botlarga qarshi\n🏆 Har o'yinda reyting · 🎁 Kunlik bonus\n👑 Bitta VIP — hamma o'yinda\n\n👇 START ni bosing!",
     short: "🎮 7 ta o'yin bitta joyda: Tycoon, Durak, Animal Match, Blok Master va boshqalar!",
   },
   ru: {
-    desc: "🎮 Tycoon World — 7 игр в одном приложении!\n\n🏙 Tycoon World — покупай города, собирай аренду\n🐼 Animal Match — соединяй одинаковые картинки\n🧱 Блок Мастер — очищай ряды и столбцы\n🃏 Дурак — 3D стол, 2–6 игроков\n⚓ Морской бой+ — с бомбами и радаром\n💣 Взрыв! — не вытяни бомбу\n🐪 Караван — гонка верблюдов\n\n👥 С друзьями или против ботов\n🏆 Рейтинг в каждой игре · 🎁 Ежедневный бонус\n👑 Один VIP — во всех играх\n\n👇 Нажмите СТАРТ!",
+    desc: "🎮 Tycoon World — 7 игр в одном приложении!\n\n🏙 Tycoon World — покупай города, собирай аренду\n🐼 Animal Match — соединяй одинаковые картинки\n🧱 Блок Мастер — очищай ряды и столбцы\n🃏 Дурак — 3D стол, 2–6 игроков\n⚓ Морской бой+ — с бомбами и радаром\n💣 Взрыв! — не вытяни бомбу\n🐪 Ludo 2 — гонка верблюдов\n\n👥 С друзьями или против ботов\n🏆 Рейтинг в каждой игре · 🎁 Ежедневный бонус\n👑 Один VIP — во всех играх\n\n👇 Нажмите СТАРТ!",
     short: "🎮 7 игр в одном: Tycoon, Дурак, Animal Match, Блок Мастер и другие!",
   },
   en: {
-    desc: "🎮 Tycoon World — 7 games in one app!\n\n🏙 Tycoon World — buy cities, collect rent\n🐼 Animal Match — connect identical pictures\n🧱 Block Master — clear rows and columns\n🃏 Durak — 3D table, 2–6 players\n⚓ Sea Battle+ — with bombs and radar\n💣 Boom! — don't draw the bomb\n🐪 Caravan — camel race\n\n👥 Play with friends or against bots\n🏆 A leaderboard for every game · 🎁 Daily bonus\n👑 One VIP — every game\n\n👇 Tap START!",
+    desc: "🎮 Tycoon World — 7 games in one app!\n\n🏙 Tycoon World — buy cities, collect rent\n🐼 Animal Match — connect identical pictures\n🧱 Block Master — clear rows and columns\n🃏 Durak — 3D table, 2–6 players\n⚓ Sea Battle+ — with bombs and radar\n💣 Boom! — don't draw the bomb\n🐪 Ludo 2 — camel race\n\n👥 Play with friends or against bots\n🏆 A leaderboard for every game · 🎁 Daily bonus\n👑 One VIP — every game\n\n👇 Tap START!",
     short: "🎮 7 games in one: Tycoon, Durak, Animal Match, Block Master and more!",
   },
   kk: {
-    desc: "🎮 Tycoon World — бір қосымшада 7 ойын!\n\n🏙 Tycoon World — қалаларды сатып ал, жалдау ақысын жина\n🐼 Animal Match — бірдей суреттерді қос\n🧱 Блок Мастер — қатар мен бағанды тазала\n🃏 Дурак — 3D үстел, 2–6 ойыншы\n⚓ Теңіз шайқасы+ — бомба және радармен\n💣 Жарылыс! — бомбаны тартпа\n🐪 Керуен — түйелер жарысы\n\n👥 Достармен немесе боттарға қарсы\n🏆 Әр ойында рейтинг · 🎁 Күнделікті бонус\n👑 Бір VIP — барлық ойында\n\n👇 START басыңыз!",
+    desc: "🎮 Tycoon World — бір қосымшада 7 ойын!\n\n🏙 Tycoon World — қалаларды сатып ал, жалдау ақысын жина\n🐼 Animal Match — бірдей суреттерді қос\n🧱 Блок Мастер — қатар мен бағанды тазала\n🃏 Дурак — 3D үстел, 2–6 ойыншы\n⚓ Теңіз шайқасы+ — бомба және радармен\n💣 Жарылыс! — бомбаны тартпа\n🐪 Ludo 2 — түйелер жарысы\n\n👥 Достармен немесе боттарға қарсы\n🏆 Әр ойында рейтинг · 🎁 Күнделікті бонус\n👑 Бір VIP — барлық ойында\n\n👇 START басыңыз!",
     short: "🎮 Бір жерде 7 ойын: Tycoon, Дурак, Animal Match, Блок Мастер және т.б.!",
   },
   ky: {
-    desc: "🎮 Tycoon World — бир тиркемеде 7 оюн!\n\n🏙 Tycoon World — шаарларды сатып ал, ижара чогулт\n🐼 Animal Match — бирдей сүрөттөрдү туташтыр\n🧱 Блок Мастер — катар менен мамычаны тазала\n🃏 Дурак — 3D стол, 2–6 оюнчу\n⚓ Деңиз салгылашы+ — бомба жана радар менен\n💣 Жарылуу! — бомбаны тартпа\n🐪 Кербен — төөлөр жарышы\n\n👥 Достор менен же ботторго каршы\n🏆 Ар оюнда рейтинг · 🎁 Күнүмдүк бонус\n👑 Бир VIP — бардык оюнда\n\n👇 START басыңыз!",
+    desc: "🎮 Tycoon World — бир тиркемеде 7 оюн!\n\n🏙 Tycoon World — шаарларды сатып ал, ижара чогулт\n🐼 Animal Match — бирдей сүрөттөрдү туташтыр\n🧱 Блок Мастер — катар менен мамычаны тазала\n🃏 Дурак — 3D стол, 2–6 оюнчу\n⚓ Деңиз салгылашы+ — бомба жана радар менен\n💣 Жарылуу! — бомбаны тартпа\n🐪 Ludo 2 — төөлөр жарышы\n\n👥 Достор менен же ботторго каршы\n🏆 Ар оюнда рейтинг · 🎁 Күнүмдүк бонус\n👑 Бир VIP — бардык оюнда\n\n👇 START басыңыз!",
     short: "🎮 Бир жерде 7 оюн: Tycoon, Дурак, Animal Match, Блок Мастер жана башкалар!",
   },
   tg: {
-    desc: "🎮 Tycoon World — 7 бозӣ дар як барнома!\n\n🏙 Tycoon World — шаҳрҳоро харед, иҷора ҷамъ кунед\n🐼 Animal Match — расмҳои якхеларо пайваст кунед\n🧱 Блок Мастер — қатор ва сутунҳоро тоза кунед\n🃏 Дурак — мизи 3D, 2–6 бозингар\n⚓ Ҷанги баҳрӣ+ — бо бомба ва радар\n💣 Таркиш! — бомбаро накашед\n🐪 Корвон — пойгаи шутурон\n\n👥 Бо дӯстон ё зидди ботҳо\n🏆 Рейтинг дар ҳар бозӣ · 🎁 Бонуси ҳаррӯза\n👑 Як VIP — дар ҳамаи бозиҳо\n\n👇 START-ро пахш кунед!",
+    desc: "🎮 Tycoon World — 7 бозӣ дар як барнома!\n\n🏙 Tycoon World — шаҳрҳоро харед, иҷора ҷамъ кунед\n🐼 Animal Match — расмҳои якхеларо пайваст кунед\n🧱 Блок Мастер — қатор ва сутунҳоро тоза кунед\n🃏 Дурак — мизи 3D, 2–6 бозингар\n⚓ Ҷанги баҳрӣ+ — бо бомба ва радар\n💣 Таркиш! — бомбаро накашед\n🐪 Ludo 2 — пойгаи шутурон\n\n👥 Бо дӯстон ё зидди ботҳо\n🏆 Рейтинг дар ҳар бозӣ · 🎁 Бонуси ҳаррӯза\n👑 Як VIP — дар ҳамаи бозиҳо\n\n👇 START-ро пахш кунед!",
     short: "🎮 7 бозӣ дар як ҷо: Tycoon, Дурак, Animal Match, Блок Мастер ва ғайра!",
   },
 };
@@ -156,9 +161,9 @@ const CHANNEL = (process.env.CHANNEL || 'tycoon_world_2026').replace(/^@/, '');
 
 // /start xabari — 3 tilda (rasm ostidagi matn 1024 belgidan oshmasligi kerak)
 const WELCOME_PARTS = {
-  uz: "🇺🇿 <b>Xush kelibsiz!</b> Bitta ilovada 7 ta o'yin: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Blok Master</b>, 🃏 <b>Durak</b>, ⚓ <b>Dengiz Jangi+</b>, 💣 <b>Portla!</b> va 🐪 <b>Karvon</b>. Do'stlar bilan yoki botlarga qarshi o'ynang!",
-  ru: "🇷🇺 <b>Добро пожаловать!</b> 7 игр в одном приложении: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Блок Мастер</b>, 🃏 <b>Дурак</b>, ⚓ <b>Морской бой+</b>, 💣 <b>Взрыв!</b> и 🐪 <b>Караван</b>. Играйте с друзьями или против ботов!",
-  en: "🇬🇧 <b>Welcome!</b> 7 games in one app: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Block Master</b>, 🃏 <b>Durak</b>, ⚓ <b>Sea Battle+</b>, 💣 <b>Boom!</b> and 🐪 <b>Caravan</b>. Play with friends or against bots!",
+  uz: "🇺🇿 <b>Xush kelibsiz!</b> Bitta ilovada 7 ta o'yin: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Blok Master</b>, 🃏 <b>Durak</b>, ⚓ <b>Dengiz Jangi+</b>, 💣 <b>Portla!</b> va 🐪 <b>Ludo 2</b>. Do'stlar bilan yoki botlarga qarshi o'ynang!",
+  ru: "🇷🇺 <b>Добро пожаловать!</b> 7 игр в одном приложении: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Блок Мастер</b>, 🃏 <b>Дурак</b>, ⚓ <b>Морской бой+</b>, 💣 <b>Взрыв!</b> и 🐪 <b>Ludo 2</b>. Играйте с друзьями или против ботов!",
+  en: "🇬🇧 <b>Welcome!</b> 7 games in one app: 🏙 <b>Tycoon World</b>, 🐼 <b>Animal Match</b>, 🧱 <b>Block Master</b>, 🃏 <b>Durak</b>, ⚓ <b>Sea Battle+</b>, 💣 <b>Boom!</b> and 🐪 <b>Ludo 2</b>. Play with friends or against bots!",
 };
 // Foydalanuvchi tili birinchi; boshqa tillar uchun ingliz tili birinchi
 function welcomeText(langCode) {
@@ -279,6 +284,7 @@ export class TelegramBot {
       const ok = typeof q.invoice_payload === 'string' && q.invoice_payload.startsWith('vip:');
       return this.api('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, error_message: ok ? undefined : 'Invalid' });
     }
+    if (u.callback_query && /^post:/.test(u.callback_query.data || '')) return this.onPostCb(u.callback_query);
     if (u.callback_query) return this.hub?.group.onCallback(u.callback_query);
     const m = u.message;
     if (!m) return;
@@ -288,7 +294,7 @@ export class TelegramBot {
     if (admin && !this.adminCmdSet.has(m.chat.id)) {
       this.adminCmdSet.add(m.chat.id);
       this.api('setMyCommands', {
-        commands: [{ command: 'start', description: "🎲 O'ynash" }, { command: 'admin', description: '🛡 Admin panel' }],
+        commands: [{ command: 'start', description: "🎲 O'ynash" }, { command: 'admin', description: '🛡 Admin panel' }, { command: 'posts', description: '📢 Kanal postlari' }],
         scope: { type: 'chat', chat_id: m.chat.id },
       }).catch((e) => console.error('[bot] admin cmds', e.message));
     }
@@ -298,6 +304,10 @@ export class TelegramBot {
         chat_id: m.chat.id, text: '🛡 <b>Admin panel</b>\nStatistika, userlar, o\'yinlar, rasmlar va xabar yuborish.', parse_mode: 'HTML',
         reply_markup: { inline_keyboard: [[{ text: '🛡 Admin panelni ochish', web_app: { url: `${this.webAppUrl}/?screen=admin` } }]] },
       });
+    }
+    if (typeof m.text === 'string' && /^\/posts?(@\w+)?$/.test(m.text.trim()) && m.chat.type === 'private') {
+      if (!admin) return;
+      return this.sendPosts(m.chat.id);
     }
     const isGroup = m.chat.type === 'group' || m.chat.type === 'supergroup';
     const text = typeof m.text === 'string' ? m.text.trim() : '';
@@ -322,6 +332,34 @@ export class TelegramBot {
     }
   }
 
+  // ---- kanal postlari (/posts) ----
+  async postPhoto(chatId, p, extraRows = []) {
+    const bot = this.username || 'TycoonWorldBot';
+    const reply_markup = { inline_keyboard: [[{ text: "🎮 O'ynash", url: postLink(bot, p.key) }], ...extraRows] };
+    return this.apiForm('sendPhoto', { chat_id: chatId, caption: postCaption(p), parse_mode: 'HTML', reply_markup },
+      { field: 'photo', data: fs.readFileSync(path.join(POST_DIR, `${p.key}.jpg`)), name: `${p.key}.jpg`, type: 'image/jpeg' });
+  }
+  async sendPosts(chatId) {
+    await this.api('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: `📢 <b>Kanal postlari</b> (${POSTS.length} ta)\n\nHar birining tagida «📢 Kanalga» tugmasi bor — bosilsa post @${CHANNEL} kanaliga shu ko'rinishda yuboriladi. Matnni nusxalab, o'zingiz ham joylashingiz mumkin.\n\n⚠️ Bot kanalda admin bo'lishi kerak («Post messages» ruxsati bilan).` });
+    for (const p of POSTS) {
+      try { await this.postPhoto(chatId, p, [[{ text: '📢 Kanalga', callback_data: `post:${p.key}` }]]); } catch (e) { console.error('[bot] posts', e.message); }
+    }
+    return this.api('sendMessage', { chat_id: chatId, text: '👆 Hammasini birdan yuborish:', reply_markup: { inline_keyboard: [[{ text: `📢 Hammasini kanalga (${POSTS.length})`, callback_data: 'post:all' }]] } });
+  }
+  async onPostCb(q) {
+    const admin = this.isAdmin({ id: String(q.from.id), username: q.from.username });
+    if (!admin) return this.api('answerCallbackQuery', { callback_query_id: q.id }).catch(() => {});
+    const key = q.data.slice(5);
+    const list = key === 'all' ? POSTS : POSTS.filter((p) => p.key === key);
+    this.api('answerCallbackQuery', { callback_query_id: q.id, text: `📢 Yuborilmoqda: ${list.length} ta…` }).catch(() => {});
+    let ok = 0, err = '';
+    for (const p of list) {
+      try { await this.postPhoto('@' + CHANNEL, p); ok++; } catch (e) { err = e.message; }
+      if (list.length > 1) await new Promise((r) => setTimeout(r, 1500));
+    }
+    return this.api('sendMessage', { chat_id: q.message.chat.id, text: ok === list.length ? `✅ Kanalga yuborildi: ${ok} ta` : `⚠️ Yuborildi: ${ok}/${list.length}. Xato: ${err}\nBot @${CHANNEL} kanalida admin ekanini tekshiring.` }).catch(() => {});
+  }
+
   links(code) {
     const bot = this.username || 'TycoonWorldBot';
     return {
@@ -337,12 +375,12 @@ export class TelegramBot {
     const L = pickLang(user?.lang);
     const nm = String(user?.name || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const T = {
-      uz: { boom: `💣 <b>Portla!</b> — ${nm} sizni portlovchi kartalar o'yiniga chaqiryapti!\n\n🔑 Xona: <b>${code}</b>`, caravan: `🐪 <b>Karvon</b> — ${nm} sizni karvon poygasiga chaqiryapti!\n\n🔑 Xona: <b>${code}</b>`, durak: `🃏 <b>Durak</b> — ${nm} sizni karta o'yiniga chaqiryapti!\n\n🔑 Xona: <b>${code}</b>`, sea: `⚓ <b>Dengiz Jangi+</b> — ${nm} sizni duelga chaqiryapti!\n\n💣 Bomba, 📡 radar, 🚀 torpeda\n🔑 Xona: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
-      ru: { boom: `💣 <b>Взрыв!</b> — ${nm} зовёт вас в игру со взрывными картами!\n\n🔑 Комната: <b>${code}</b>`, caravan: `🐪 <b>Караван</b> — ${nm} зовёт вас на гонку караванов!\n\n🔑 Комната: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} зовёт вас сыграть в карты!\n\n🔑 Комната: <b>${code}</b>`, sea: `⚓ <b>Морской бой+</b> — ${nm} вызывает вас на дуэль!\n\n💣 Бомбы, 📡 радар, 🚀 торпеды\n🔑 Комната: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
-      en: { boom: `💣 <b>Boom!</b> — ${nm} invites you to an exploding cards game!\n\n🔑 Room: <b>${code}</b>`, caravan: `🐪 <b>Caravan</b> — ${nm} invites you to a caravan race!\n\n🔑 Room: <b>${code}</b>`, durak: `🃏 <b>Durak</b> — ${nm} invites you to a card game!\n\n🔑 Room: <b>${code}</b>`, sea: `⚓ <b>Sea Battle+</b> — ${nm} challenges you to a duel!\n\n💣 Bombs, 📡 radar, 🚀 torpedoes\n🔑 Room: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
-      kk: { boom: `💣 <b>Жарылыс!</b> — ${nm} сізді жарылғыш карталар ойынына шақырады!\n\n🔑 Бөлме: <b>${code}</b>`, caravan: `🐪 <b>Керуен</b> — ${nm} сізді керуен жарысына шақырады!\n\n🔑 Бөлме: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} сізді карта ойнауға шақырады!\n\n🔑 Бөлме: <b>${code}</b>`, sea: `⚓ <b>Теңіз шайқасы+</b> — ${nm} сізді жекпе-жекке шақырады!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлме: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — ойынға шақыру!\n\n${nm} сізді ойнауға шақырады 🏙\n🔑 Бөлме: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достармен бизнес ойыны!\n\n🏙 Регистан, Бурдж-Халифа және Таймс-сквер — бәрін сатып ал!\n🎁 Қосылсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b>-те ${code}-орын алдым! Сен де ойнап көр 🎲`, join: '🎮 Ойынға қосылу', play: '🎮 Ойнау' },
-      ky: { boom: `💣 <b>Жарылуу!</b> — ${nm} сизди жарылуучу карталар оюнуна чакырат!\n\n🔑 Бөлмө: <b>${code}</b>`, caravan: `🐪 <b>Кербен</b> — ${nm} сизди кербен жарышына чакырат!\n\n🔑 Бөлмө: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} сизди карта ойноого чакырат!\n\n🔑 Бөлмө: <b>${code}</b>`, sea: `⚓ <b>Деңиз согушу+</b> — ${nm} сизди беттешүүгө чакырат!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлмө: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — оюнга чакыруу!\n\n${nm} сизди ойноого чакырат 🏙\n🔑 Бөлмө: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достор менен бизнес оюну!\n\n🏙 Регистан, Бурж-Халифа жана Таймс-сквер — баарын сатып ал!\n🎁 Кошулсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b> оюнунда ${code}-орун алдым! Сен да ойноп көр 🎲`, join: '🎮 Оюнга кошулуу', play: '🎮 Ойноо' },
-      tg: { boom: `💣 <b>Таркиш!</b> — ${nm} шуморо ба бозии кортҳои тарканда даъват мекунад!\n\n🔑 Утоқ: <b>${code}</b>`, caravan: `🐪 <b>Корвон</b> — ${nm} шуморо ба пойгаи корвон даъват мекунад!\n\n🔑 Утоқ: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} шуморо ба бозии корт даъват мекунад!\n\n🔑 Утоқ: <b>${code}</b>`, sea: `⚓ <b>Ҷанги баҳрӣ+</b> — ${nm} шуморо ба дуэл даъват мекунад!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Утоқ: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — даъват ба бозӣ!\n\n${nm} шуморо ба бозӣ даъват мекунад 🏙\n🔑 Утоқ: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бозии тиҷоратӣ бо дӯстон!\n\n🏙 Регистон, Бурҷ-Халифа ва Таймс-сквер — ҳамаро харед!\n🎁 Ҳамроҳ шавед +100 алмос`, win: `🏆 Ман дар <b>Tycoon World</b> ҷои ${code}-ро гирифтам! Ту ҳам бозӣ кун 🎲`, join: '🎮 Ба бозӣ ҳамроҳ шудан', play: '🎮 Бозӣ' },
+      uz: { boom: `💣 <b>Portla!</b> — ${nm} sizni portlovchi kartalar o'yiniga chaqiryapti!\n\n🔑 Xona: <b>${code}</b>`, caravan: `🐪 <b>Ludo 2</b> — ${nm} sizni karvon poygasiga chaqiryapti!\n\n🔑 Xona: <b>${code}</b>`, durak: `🃏 <b>Durak</b> — ${nm} sizni karta o'yiniga chaqiryapti!\n\n🔑 Xona: <b>${code}</b>`, sea: `⚓ <b>Dengiz Jangi+</b> — ${nm} sizni duelga chaqiryapti!\n\n💣 Bomba, 📡 radar, 🚀 torpeda\n🔑 Xona: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — o'yinga taklif!\n\n${nm} sizni o'yinga chaqiryapti 🏙\n🔑 Xona: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — do'stlar bilan biznes o'yini!\n\n🏙 Registon, Chorsu, Tashkent City — hammasini sotib ol!\n🎁 Qo'shilsang +100 olmos sovg'a`, win: `🏆 Men <b>Tycoon World</b>da ${code}-o'rinni oldim! Sen ham o'ynab ko'r 🎲`, join: "🎮 O'yinga qo'shilish", play: "🎮 O'ynash" },
+      ru: { boom: `💣 <b>Взрыв!</b> — ${nm} зовёт вас в игру со взрывными картами!\n\n🔑 Комната: <b>${code}</b>`, caravan: `🐪 <b>Ludo 2</b> — ${nm} зовёт вас на гонку караванов!\n\n🔑 Комната: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} зовёт вас сыграть в карты!\n\n🔑 Комната: <b>${code}</b>`, sea: `⚓ <b>Морской бой+</b> — ${nm} вызывает вас на дуэль!\n\n💣 Бомбы, 📡 радар, 🚀 торпеды\n🔑 Комната: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — приглашение в игру!\n\n${nm} зовёт вас сыграть 🏙\n🔑 Комната: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бизнес-игра с друзьями!\n\n🏙 Скупай Регистан, Москва-Сити и Бурдж-Халифу!\n🎁 За вход +100 алмазов`, win: `🏆 Я занял ${code} место в <b>Tycoon World</b>! Попробуй и ты 🎲`, join: '🎮 Присоединиться', play: '🎮 Играть' },
+      en: { boom: `💣 <b>Boom!</b> — ${nm} invites you to an exploding cards game!\n\n🔑 Room: <b>${code}</b>`, caravan: `🐪 <b>Ludo 2</b> — ${nm} invites you to a caravan race!\n\n🔑 Room: <b>${code}</b>`, durak: `🃏 <b>Durak</b> — ${nm} invites you to a card game!\n\n🔑 Room: <b>${code}</b>`, sea: `⚓ <b>Sea Battle+</b> — ${nm} challenges you to a duel!\n\n💣 Bombs, 📡 radar, 🚀 torpedoes\n🔑 Room: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — game invite!\n\n${nm} invites you to play 🏙\n🔑 Room: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — a business game with friends!\n\n🏙 Buy Registan, Burj Khalifa and Times Square!\n🎁 Join and get 100 diamonds`, win: `🏆 I finished #${code} in <b>Tycoon World</b>! Give it a try 🎲`, join: '🎮 Join the game', play: '🎮 Play' },
+      kk: { boom: `💣 <b>Жарылыс!</b> — ${nm} сізді жарылғыш карталар ойынына шақырады!\n\n🔑 Бөлме: <b>${code}</b>`, caravan: `🐪 <b>Ludo 2</b> — ${nm} сізді керуен жарысына шақырады!\n\n🔑 Бөлме: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} сізді карта ойнауға шақырады!\n\n🔑 Бөлме: <b>${code}</b>`, sea: `⚓ <b>Теңіз шайқасы+</b> — ${nm} сізді жекпе-жекке шақырады!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлме: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — ойынға шақыру!\n\n${nm} сізді ойнауға шақырады 🏙\n🔑 Бөлме: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достармен бизнес ойыны!\n\n🏙 Регистан, Бурдж-Халифа және Таймс-сквер — бәрін сатып ал!\n🎁 Қосылсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b>-те ${code}-орын алдым! Сен де ойнап көр 🎲`, join: '🎮 Ойынға қосылу', play: '🎮 Ойнау' },
+      ky: { boom: `💣 <b>Жарылуу!</b> — ${nm} сизди жарылуучу карталар оюнуна чакырат!\n\n🔑 Бөлмө: <b>${code}</b>`, caravan: `🐪 <b>Ludo 2</b> — ${nm} сизди кербен жарышына чакырат!\n\n🔑 Бөлмө: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} сизди карта ойноого чакырат!\n\n🔑 Бөлмө: <b>${code}</b>`, sea: `⚓ <b>Деңиз согушу+</b> — ${nm} сизди беттешүүгө чакырат!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Бөлмө: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — оюнга чакыруу!\n\n${nm} сизди ойноого чакырат 🏙\n🔑 Бөлмө: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — достор менен бизнес оюну!\n\n🏙 Регистан, Бурж-Халифа жана Таймс-сквер — баарын сатып ал!\n🎁 Кошулсаң +100 алмаз`, win: `🏆 Мен <b>Tycoon World</b> оюнунда ${code}-орун алдым! Сен да ойноп көр 🎲`, join: '🎮 Оюнга кошулуу', play: '🎮 Ойноо' },
+      tg: { boom: `💣 <b>Таркиш!</b> — ${nm} шуморо ба бозии кортҳои тарканда даъват мекунад!\n\n🔑 Утоқ: <b>${code}</b>`, caravan: `🐪 <b>Ludo 2</b> — ${nm} шуморо ба пойгаи корвон даъват мекунад!\n\n🔑 Утоқ: <b>${code}</b>`, durak: `🃏 <b>Дурак</b> — ${nm} шуморо ба бозии корт даъват мекунад!\n\n🔑 Утоқ: <b>${code}</b>`, sea: `⚓ <b>Ҷанги баҳрӣ+</b> — ${nm} шуморо ба дуэл даъват мекунад!\n\n💣 Бомба, 📡 радар, 🚀 торпеда\n🔑 Утоқ: <b>${code}</b>`, room: `🎲 <b>Tycoon World</b> — даъват ба бозӣ!\n\n${nm} шуморо ба бозӣ даъват мекунад 🏙\n🔑 Утоқ: <b>${code}</b>`, invite: `🎲 <b>Tycoon World</b> — бозии тиҷоратӣ бо дӯстон!\n\n🏙 Регистон, Бурҷ-Халифа ва Таймс-сквер — ҳамаро харед!\n🎁 Ҳамроҳ шавед +100 алмос`, win: `🏆 Ман дар <b>Tycoon World</b> ҷои ${code}-ро гирифтам! Ту ҳам бозӣ кун 🎲`, join: '🎮 Ба бозӣ ҳамроҳ шудан', play: '🎮 Бозӣ' },
     }[L];
     const bot = this.username || 'TycoonWorldBot';
     const url = kind === 'durak' ? `https://t.me/${bot}?startapp=dk_${code}` : kind === 'boom' ? `https://t.me/${bot}?startapp=bm_${code}` : kind === 'caravan' ? `https://t.me/${bot}?startapp=cv_${code}` : kind === 'sea' ? `https://t.me/${bot}?startapp=sea_${code}` : kind === 'room' ? `https://t.me/${bot}?startapp=${code}` : kind === 'invite' ? `https://t.me/${bot}?startapp=ref_${userId}` : `https://t.me/${bot}?startapp`;

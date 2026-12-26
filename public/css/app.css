@@ -1491,3 +1491,8 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .spectbar button{background:rgba(255,255,255,.14);border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:#fff}
 .spectblock{position:fixed;inset:0;z-index:110;background:transparent}
 .watchpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + var(--safe-t));z-index:100;padding:3px 10px;border-radius:99px;background:rgba(10,14,30,.75);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:800;pointer-events:none}
+/* launcher: onlayn / yakka bo'limlari */
+.launcher .lsec{margin-top:18px;margin-bottom:8px}
+.launcher .lsec-t{font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.launcher .lsec-t::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.18),transparent)}
+.launcher .lsec-s{font-size:12px;opacity:.6;margin-top:3px}

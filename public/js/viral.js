@@ -65,7 +65,7 @@ const GAMES = {
   durak: { e: '🃏', img: 'durak', n: { uz: 'Durak', ru: 'Дурак', en: 'Durak', kk: 'Дурак', ky: 'Дурак', tg: 'Дурак' } },
   sea: { e: '⚓', img: 'sea', n: { uz: 'Dengiz Jangi+', ru: 'Морской бой+', en: 'Sea Battle+', kk: 'Теңіз шайқасы+', ky: 'Деңиз согушу+', tg: 'Ҷанги баҳрӣ+' } },
   boom: { e: '💣', img: 'boom', n: { uz: 'Portla!', ru: 'Взрыв!', en: 'Boom!', kk: 'Жарылыс!', ky: 'Жарылуу!', tg: 'Таркиш!' } },
-  caravan: { e: '🐪', img: 'caravan', n: { uz: 'Karvon', ru: 'Караван', en: 'Caravan', kk: 'Керуен', ky: 'Кербен', tg: 'Корвон' } },
+  caravan: { e: '🐪', img: 'caravan', n: { uz: 'Ludo 2', ru: 'Ludo 2', en: 'Ludo 2', kk: 'Ludo 2', ky: 'Ludo 2', tg: 'Ludo 2' } },
 };
 
 const lang = () => (D[C?.getLang?.()] ? C.getLang() : 'uz');
