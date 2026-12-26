@@ -5,6 +5,7 @@ import { NardiGame } from './nardi.js';
 import { CheckersGame } from './checkers.js';
 import { ChessGame } from './chess.js';
 import { UnoGame } from './uno.js';
+import { QuizGame } from './quiz.js';
 
 const std = (id) => ({ id, price: 0, tier: 'std' });
 const med = (id, price) => ({ id, price, tier: 'med' });
@@ -64,12 +65,23 @@ export const UNO_CFG = {
   },
 };
 
+// ---- Viktorina ----
+export const QZ_THEMES = [std('classic'), std('ocean'), med('sunset', 150), vip('gold')];
+export const QUIZ_CFG = {
+  key: 'quiz', prefix: 'qz', minN: 2, maxN: 6, botEnv: 'QZ_BOT_MS', botMs: 700, Game: QuizGame,
+  kinds: [{ kind: 'theme', plural: 'themes', list: QZ_THEMES, vipDefault: 'gold' }],
+  boostItems: [],
+  async boosts() { return {}; },
+  act(g, pi, msg) { return msg.a === 'ans' ? g.answer(pi, msg.k) : { err: 'bad' }; },
+};
+
 // key, prefix (xabar boshi), guruhdagi /game uchun: emoji, nom, max o'yinchi, havola
 export const GAMES2 = [
   { key: 'nardi', prefix: 'nd', cfg: NARDI_CFG, e: '🎲', name: { uz: 'Nardi', ru: 'Нарды', en: 'Nardi' }, max: 2, catalog: { boards: ND_BOARDS, skins: ND_SKINS, dice: ND_DICE, boosts: [] } },
   { key: 'checkers', prefix: 'ck', cfg: CHECKERS_CFG, e: '⚪', name: { uz: 'Shashka', ru: 'Шашки', en: 'Checkers' }, max: 2, catalog: { boards: CK_BOARDS, skins: CK_SKINS, boosts: [] } },
   { key: 'chess', prefix: 'ch', cfg: CHESS_CFG, e: '♟', name: { uz: 'Shaxmat', ru: 'Шахматы', en: 'Chess' }, max: 2, catalog: { boards: CH_BOARDS, skins: CH_SKINS, boosts: [] } },
   { key: 'uno', prefix: 'un', cfg: UNO_CFG, e: '🌈', name: { uz: 'Rangli', ru: 'Цвета', en: 'Colors' }, max: 4, catalog: { backs: UN_BACKS, boosts: [] } },
+  { key: 'quiz', prefix: 'qz', cfg: QUIZ_CFG, e: '❓', name: { uz: 'Viktorina', ru: 'Викторина', en: 'Quiz' }, max: 6, catalog: { themes: QZ_THEMES, boosts: [] } },
 ];
 export const GAMES2_KEYS = GAMES2.map((g) => g.key);
 export const makeGames2 = (hub) => Object.fromEntries(GAMES2.map((g) => [g.key, new TableHub(hub, g.cfg)]));
