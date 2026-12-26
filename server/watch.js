@@ -11,6 +11,8 @@ export function spectatorView(key, g) {
   if (key === 'durak' || key === 'boom') { v.hand = []; v.peek = null; v.known = null; }
   if (key === 'caravan') { v.movable = []; v.canReroll = false; v.rerolls = 0; }
   if (key === 'sea') { v.myShips = []; }
+  // yangi o'yinlar: tomoshabin hech narsa bosa olmaydi va yashirin ma'lumot ko'rmaydi
+  for (const k of ['moves', 'movable', 'hand', 'playable', 'role', 'mates', 'checks', 'canRoll', 'canBear']) if (k in v) v[k] = Array.isArray(v[k]) ? [] : null;
   return v;
 }
 

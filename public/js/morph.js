@@ -47,8 +47,19 @@ function children(a, b) {
   for (let i = an.length - 1; i >= bn.length; i--) a.removeChild(an[i]);
 }
 
+//  data-fill — katta o'zgarmas ichki HTML (masalan, o'yin taxtasi SVG): har safar qayta tahlil qilinmaydi,
+//               faqat kalit o'zgarganda FILL dan olib qo'yiladi (element data-keep bo'lishi kerak)
+export const FILL = new Map();
 export function morph(root, html) {
   tpl.innerHTML = html;
   children(root, tpl.content);
   tpl.innerHTML = '';
+  for (const el of root.querySelectorAll('[data-fill]')) {
+    const k = el.getAttribute('data-fill');
+    if (el.getAttribute('data-filled') === k) continue;
+    const h = FILL.get(k);
+    if (h == null) continue;
+    el.innerHTML = h;
+    el.setAttribute('data-filled', k);
+  }
 }

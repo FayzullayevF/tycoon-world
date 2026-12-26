@@ -1,75 +1,128 @@
-// Karvon stollari. Ikkala stolda ham yo'l bir xil: 40 katak, 4 katakli yo'lak, markaz (43-qadam) — faqat kataklarning joylashuvi boshqa.
-//  classic — sahro: 11×11 maydonning cheti bo'ylab
-//  ludo    — xochsimon Ludo taxtasi (11×11)
-export const TRACK = 40, HOME = 43;
-export const OASES = [2, 12, 22, 32];
-export const START = [7, 17, 27, 37];
-// stol ko'rinishi → joylashuv: ludo/neon — xochsimon, classic/garden — chetma-chet
+// Ludo 2 taxtasi — klassik 15×15 Ludo (Ludo King kabi). Yo'l 52 katak, har o'yinchiga 5 katakli yo'lak, markazda uy.
+// Koordinatalar: [qator, ustun], 0..14 (katakning yuqori-chap burchagi). Taxta aylanish bo'yicha simmetrik,
+// shuning uchun ekranda o'yinchi har doim chap pastda ko'rinishi uchun faqat "ko'rinadigan o'rin" (vseat) almashtiriladi.
+// O'rinlar: 0 — o'ng yuqori, 1 — o'ng past, 2 — chap past, 3 — chap yuqori (soat mili bo'yicha).
+export const TRACK = 52, LANE = 5, HOME = 56;
 export const BOARDS = ['classic', 'ludo', 'neon', 'garden'];
-export const layoutOf = (b) => (b === 'ludo' || b === 'neon' ? 'ludo' : 'classic');
 
-const rot = ([r, c]) => [c, 10 - r]; // soat mili bo'yicha 90°
-const spin = (p, n) => { for (let i = 0; i < n; i++) p = rot(p); return p; };
+const rot = ([r, c]) => [c, 14 - r]; // soat mili bo'yicha 90°
+export const spin = (p, n) => { for (let i = 0; i < ((n % 4) + 4) % 4; i++) p = rot(p); return p; };
+const qOf = (seat) => (seat + 1) % 4; // chap yuqori burchakdan necha marta burilgan
+export const startOf = (seat) => qOf(seat) * 13;
+export const STARTS = [0, 13, 26, 39];
+export const STARS = [8, 21, 34, 47];
 
-const LUDO = [];
-{
-  // 5-katakdan boshlab chorak aylana, qolgani — shuning burilgani
-  const q = [[0, 5], [0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [4, 7], [4, 8], [4, 9], [4, 10]];
-  for (let s = 0; s < 4; s++) q.forEach((p, i) => { LUDO[(5 + s * 10 + i) % TRACK] = spin(p, s); });
-}
+// chap yuqori o'yinchi chorak yo'li (13 katak), qolganlari — shuning burilgani
+const Q = [[6, 1], [6, 2], [6, 3], [6, 4], [6, 5], [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 7], [0, 8]];
+export const CELLS = [];
+for (let k = 0; k < 4; k++) Q.forEach((p, i) => { CELLS[k * 13 + i] = spin(p, k); });
 
-export function cellRC(i, board = 'classic') {
-  if (layoutOf(board) === 'ludo') return LUDO[i];
-  if (i < 10) return [0, i];
-  if (i < 20) return [i - 10, 10];
-  if (i < 30) return [10, 10 - (i - 20)];
-  return [10 - (i - 30), 0];
-}
-// o'yinchi yo'lagi (markazga), k = 0..3
-export const laneRC = (seat, k) => spin([1 + k, 5], seat);
-// baza: burchakdagi 4 ta joy
-export function baseRC(seat, ci, board = 'classic') {
-  if (layoutOf(board) === 'ludo') { const [r, c] = spin([1.5, 8.5], seat); return [r + (ci >> 1 ? 0.62 : -0.62), c + (ci & 1 ? 0.62 : -0.62)]; }
-  const b = [[1, 7], [7, 7], [7, 1], [1, 1]][seat];
-  return [b[0] + (ci >> 1), b[1] + (ci & 1)];
-}
-export function posRC(seat, pos, ci, board = 'classic') {
-  if (pos < 0) return baseRC(seat, ci, board);
-  if (pos >= HOME) {
-    if (layoutOf(board) !== 'ludo') return [5, 5];
-    const [r, c] = spin([4.72, 5], seat); // markazdagi o'z uchburchagi
-    return [r, c];
-  }
-  if (pos <= TRACK - 2) return cellRC((START[seat] + pos) % TRACK, board);
+export const laneRC = (seat, k) => spin([7, 1 + k], qOf(seat));
+const BASE = [[1.75, 1.75], [1.75, 3.25], [3.25, 1.75], [3.25, 3.25]];
+export const baseRC = (seat, ci) => spin(BASE[ci % 4], qOf(seat));
+const HOMES = [[6.55, 6.2], [7.45, 6.2], [6.55, 6.75], [7.45, 6.75]];
+export const homeRC = (seat, ci) => spin(HOMES[ci % 4], qOf(seat));
+export function posRC(seat, pos, ci) {
+  if (pos < 0) return baseRC(seat, ci);
+  if (pos >= HOME) return homeRC(seat, ci);
+  if (pos <= TRACK - 2) return CELLS[(startOf(seat) + pos) % TRACK];
   return laneRC(seat, pos - (TRACK - 1));
 }
+// ekranda: o'zim chap pastda (2-o'rin) bo'lishim uchun burish
+export const rotFor = (mySeat) => (mySeat == null ? 0 : (2 - mySeat + 4) % 4);
 
-// Ludo taxtasi (SVG, 1 katak = 10 birlik)
-const star = (r, c) => {
-  const pts = Array.from({ length: 10 }, (_, i) => { const a = (Math.PI / 5) * i - Math.PI / 2, R = i % 2 ? 1.5 : 3.4; return `${(c * 10 + 5 + Math.cos(a) * R).toFixed(2)},${(r * 10 + 5 + Math.sin(a) * R).toFixed(2)}`; });
-  return `<polygon class="lst" points="${pts.join(' ')}"/>`;
+// ---------- donalar (pawn) — bir marta sahifaga qo'shiladigan SVG belgilari ----------
+const PAWN_BODY = 'M4.2 26.2c0-3.6 2.4-6 5.6-7.1l.9-3.6h2.6l.9 3.6c3.2 1.1 5.6 3.5 5.6 7.1z';
+const sym = (id, inner) => `<symbol id="lp-${id}" viewBox="0 0 24 30">${inner}</symbol>`;
+const shadow = '<ellipse cx="12" cy="27" rx="8.6" ry="2.4" fill="#000" opacity=".28"/>';
+const shine = '<ellipse cx="9.6" cy="7.6" rx="2.3" ry="1.6" fill="#fff" opacity=".7"/><path d="M6.4 24.6c.4-2.4 1.9-3.9 3.9-4.6" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".55"/>';
+const basePawn = (body = 'currentColor', head = 'currentColor', extra = '', ring = '#fff') => `${shadow}<path d="${PAWN_BODY}" fill="${body}" stroke="${ring}" stroke-width="1.3" stroke-linejoin="round"/>`
+  + `<path d="M4.2 26.2c0-1 .2-1.9.6-2.7 2.2 1.5 5.5 2.2 7.2 2.2s5-.7 7.2-2.2c.4.8.6 1.7.6 2.7z" fill="#000" opacity=".18"/>${extra}`
+  + `<circle cx="12" cy="10" r="6.4" fill="${head}" stroke="${ring}" stroke-width="1.3"/><circle cx="12" cy="10" r="6.4" fill="url(#lpShade)"/>${shine}`;
+export const PAWN_SPRITE = `<svg class="lpsprite" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="lpShade" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+<linearGradient id="lpGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B0"/><stop offset=".45" stop-color="#F5C542"/><stop offset="1" stop-color="#B9831C"/></linearGradient>
+<pattern id="lpSilk" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="2" height="4" fill="#fff" opacity=".35"/></pattern>
+<pattern id="lpIkat" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M2.5 0l2.5 2.5-2.5 2.5L0 2.5z" fill="#fff" opacity=".38"/></pattern>
+</defs>
+${sym('classic', basePawn())}
+${sym('desert', basePawn('currentColor', 'currentColor', '<rect x="8.6" y="16.6" width="6.8" height="2.2" rx="1" fill="#F1D08F" stroke="#fff" stroke-width=".6"/>'))}
+${sym('silk', basePawn('currentColor', 'currentColor', `<path d="${PAWN_BODY}" fill="url(#lpSilk)"/>`))}
+${sym('ikat', basePawn('currentColor', 'currentColor', `<path d="${PAWN_BODY}" fill="url(#lpIkat)"/>`))}
+${sym('shadow', basePawn('#1E1F2B', '#1E1F2B', '<circle cx="12" cy="22.6" r="1.6" fill="currentColor"/>', 'currentColor'))}
+${sym('gold', basePawn('url(#lpGold)', 'currentColor', '', '#FFE9A3'))}
+${sym('snow', `${shadow}<circle cx="12" cy="21" r="6.6" fill="#FBFDFF" stroke="#C9D8EA" stroke-width=".8"/><circle cx="12" cy="11.6" r="4.9" fill="#FFFFFF" stroke="#C9D8EA" stroke-width=".8"/>`
+  + '<rect x="7.4" y="5.1" width="9.2" height="1.9" rx=".9" fill="currentColor"/><path d="M8.9 5.4l.6-4.2h5l.6 4.2z" fill="currentColor"/><path d="M8.2 15.1q3.8 2.2 7.6 0v1.7q-3.8 2.2-7.6 0z" fill="currentColor"/><path d="M14.6 16.3l1.2 3.4-1.8.2z" fill="currentColor"/>'
+  + '<circle cx="10.4" cy="10.8" r=".8" fill="#222"/><circle cx="13.6" cy="10.8" r=".8" fill="#222"/><path d="M12 12.2l2.6 .9-2.6.5z" fill="#F07A12"/><circle cx="12" cy="20" r=".8" fill="#222"/><circle cx="12" cy="22.8" r=".8" fill="#222"/>')}
+${sym('sultan', basePawn('currentColor', 'currentColor', '', '#FFE9A3') + '<path d="M7.4 5.2l1.4-3.4 1.8 2.4 1.4-3 1.4 3 1.8-2.4 1.4 3.4z" fill="url(#lpGold)" stroke="#9A6A12" stroke-width=".4"/>')}
+</svg>`;
+export function ensureSprite() {
+  if (typeof document === 'undefined' || document.querySelector('.lpsprite')) return;
+  document.body.insertAdjacentHTML('beforeend', PAWN_SPRITE);
+}
+
+// ---------- taxta rasmi (SVG, 1 katak = 10 birlik). Faqat yaratilganda chiziladi (morph data-fill) ----------
+const THEMES = {
+  classic: { bg: '#FFFFFF', cell: '#FFFFFF', line: '#C7D0DC', inner: '#FFFFFF', frame: '#2A3348', star: '#9AA6B8' },
+  ludo: { bg: '#F2F8FF', cell: '#FAFDFF', line: '#BCD0E8', inner: '#FFFFFF', frame: '#1F3A5F', star: '#8FB3D9' },
+  neon: { bg: '#0C1030', cell: '#141A45', line: '#3A4590', inner: '#0C1030', frame: '#5A66FF', star: '#7C88FF' },
+  garden: { bg: '#E9F6DF', cell: '#FBFFF6', line: '#B5D6A2', inner: '#F4FBEC', frame: '#2F6B2A', star: '#8DBB76' },
 };
-export function ludoSvg(colors, seats, winter) {
-  const cell = ([r, c], fill = '') => `<rect class="lc" x="${c * 10}" y="${r * 10}" width="10" height="10"${fill ? ` style="fill:${fill}"` : ''}/>`;
-  let s = '';
-  for (let i = 0; i < TRACK; i++) { const k = START.indexOf(i); s += cell(LUDO[i], k >= 0 ? colors[k] : ''); }
-  for (let seat = 0; seat < 4; seat++) {
-    const col = colors[seat], off = seats.includes(seat) ? '' : ' class="loff"';
-    for (let k = 0; k < 4; k++) s += cell(laneRC(seat, k), col);
-    const [r, c] = spin([1.5, 8.5], seat);
-    s += `<g${off}><rect x="${c * 10 - 15}" y="${r * 10 - 15}" width="40" height="40" style="fill:${col}"/><rect class="lin" x="${c * 10 - 8.5}" y="${r * 10 - 8.5}" width="27" height="27" rx="4"/>`
-      + [0, 1, 2, 3].map((ci) => { const [br, bc] = baseRC(seat, ci, 'ludo'); return `<circle cx="${bc * 10 + 5}" cy="${br * 10 + 5}" r="3.9" style="fill:${col};fill-opacity:.18;stroke:${col};stroke-width:.9"/>`; }).join('') + '</g>';
-    // yo'lakka kirish strelkasi va markazdagi uchburchak
-    s += `<g transform="rotate(${seat * 90} 55 55)"><path d="M55 2.6v4.6M53 5.4l2 2 2-2" style="stroke:${col}" class="lar"/></g>`;
+const starPts = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = (Math.PI / 5) * i - Math.PI / 2, d = i % 2 ? r : R; return `${(cx + Math.cos(a) * d).toFixed(2)},${(cy + Math.sin(a) * d).toFixed(2)}`; }).join(' ');
+const tree = (cx, cy, s = 1) => `<g transform="translate(${cx} ${cy}) scale(${s})"><rect x="-1.4" y="7" width="2.8" height="3.4" rx=".6" fill="#7A4A22"/>`
+  + '<path d="M0-11L-6.2-2.4h3L-8 4.2h4.2L-9.6 8.6h19.2L4 4.2h4.2L3.2-2.4h3z" fill="#1F9A4A"/><path d="M0-11L-6.2-2.4h3L-8 4.2h4.2L-9.6 8.6H0z" fill="#16803C"/>'
+  + '<path d="M-6 3.4q6 2.6 12-.8M-7.6 7.4q7.6 2.4 15.2-.6" stroke="#FFD54A" stroke-width=".7" fill="none"/>'
+  + '<circle cx="-3" cy="1" r="1" fill="#FF4D5E"/><circle cx="3.6" cy="5.6" r="1" fill="#4FD1FF"/><circle cx="-4.6" cy="6.6" r="1" fill="#FFD54A"/><circle cx="2" cy="-3.6" r="1" fill="#FF4D5E"/>'
+  + `<polygon points="${starPts(0, -11.6, 2.6, 1.1)}" fill="#FFD54A"/></g>`;
+const flower = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<ellipse rx="1.3" ry="2.3" cy="-2" transform="rotate(${a})" fill="${c}"/>`).join('')}<circle r="1.2" fill="#FFD54A"/></g>`;
+const flake = (x, y, s, o = 0.5) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#9CC3EA" stroke-width=".9" stroke-linecap="round" opacity="${o}">${[0, 60, 120].map((a) => `<path transform="rotate(${a})" d="M0-4V4M-1.3-3L0-1.8 1.3-3M-1.3 3L0 1.8 1.3 3"/>`).join('')}</g>`;
+
+/** cols: ko'rinadigan o'rin (vseat) bo'yicha ranglar, on: band o'rinlar, theme: stol, winter: qishki bezak */
+export function ludoSvg(cols, on, theme = 'classic', winter = false) {
+  const T = THEMES[theme] || THEMES.classic;
+  const neon = theme === 'neon';
+  let s = `<rect x="0" y="0" width="150" height="150" rx="5" fill="${T.bg}"/>`;
+  // yo'l kataklari
+  const cell = ([r, c], fill, extra = '') => `<rect x="${c * 10 + 0.25}" y="${r * 10 + 0.25}" width="9.5" height="9.5" rx="${neon ? 1.6 : 0.8}" fill="${fill}" stroke="${neon && fill !== T.cell ? fill : T.line}" stroke-width="${neon ? 0.7 : 0.5}"${extra}/>`;
+  for (let i = 0; i < TRACK; i++) {
+    const vs = STARTS.indexOf(i) >= 0 ? (STARTS.indexOf(i) + 3) % 4 : -1; // abs 0 — chap yuqori (3-o'rin)
+    s += cell(CELLS[i], vs >= 0 ? cols[vs] : T.cell, vs >= 0 && !on.includes(vs) ? ' opacity=".55"' : '');
   }
-  // markaz — katta bezakli finish: to'rt rangli doira, oltin halqa
-  s += '<g class="lhome"><circle cx="55" cy="55" r="9.4" class="lhg"/>'
-    + [0, 1, 2, 3].map((seat) => `<path transform="rotate(${seat * 90} 55 55)" d="M55 55L49.2 49.2A8.2 8.2 0 0 1 60.8 49.2Z" style="fill:${colors[seat]}${seats.includes(seat) ? '' : ';opacity:.35'}"/>`).join('')
-    + '<circle cx="55" cy="55" r="8.2" class="lhr"/><circle cx="55" cy="55" r="4.3" class="lhi"/></g>';
-  for (const o of OASES) s += star(...LUDO[o]);
+  for (let v = 0; v < 4; v++) for (let k = 0; k < LANE; k++) s += cell(laneRC(v, k), cols[v], on.includes(v) ? '' : ' opacity=".55"');
+  // yulduzlar (xavfsiz) va boshlanish strelkalari
+  for (const i of STARS) { const [r, c] = CELLS[i]; s += `<polygon points="${starPts(c * 10 + 5, r * 10 + 5, 3.7, 1.6)}" fill="none" stroke="${T.star}" stroke-width=".8" stroke-linejoin="round"/>`; }
+  for (let v = 0; v < 4; v++) {
+    const [r, c] = CELLS[startOf(v)];
+    s += `<polygon points="${starPts(c * 10 + 5, r * 10 + 5, 3.4, 1.5)}" fill="#fff" opacity=".9"/>`;
+    // yo'lakka kirish strelkasi (yo'lak oldidagi katakda)
+    const q = qOf(v);
+    s += `<g transform="rotate(${q * 90} 75 75)"><path d="M2.4 75h5.4M5.6 72.6l2.4 2.4-2.4 2.4" stroke="${cols[v]}" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+  // bazalar
+  for (let v = 0; v < 4; v++) {
+    const q = qOf(v), col = cols[v], off = on.includes(v) ? '' : ' opacity=".45"';
+    s += `<g transform="rotate(${q * 90} 75 75)"${off}><rect x="0.4" y="0.4" width="59.2" height="59.2" rx="5" fill="${col}"/>`
+      + `<rect x="0.4" y="0.4" width="59.2" height="59.2" rx="5" fill="url(#ldGloss)"/>`
+      + `<rect x="9" y="9" width="42" height="42" rx="6" fill="${T.inner}" stroke="${neon ? col : 'rgba(0,0,0,.08)'}" stroke-width="${neon ? 1.2 : 0.6}"/>`
+      + BASE.map(([r, c]) => `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="6.2" fill="${col}" fill-opacity="${neon ? 0.22 : 0.16}" stroke="${col}" stroke-width="1.6"/>`).join('') + '</g>';
+    const [cr, cc] = spin([2.5, 2.5], q);
+    if (winter) s += tree(cc * 10 + 5, cr * 10 + 6, 0.5);
+    else if (theme === 'garden') s += flower(cc * 10 + 5, cr * 10 + 5, '#fff');
+    else s += `<polygon points="${starPts(cc * 10 + 5, cr * 10 + 5, 3.2, 1.4)}" fill="${col}" opacity=".35"/>`;
+  }
+  // markaz: to'rt rangli uchburchak va bezak
+  for (let v = 0; v < 4; v++) s += `<path transform="rotate(${qOf(v) * 90} 75 75)" d="M60 60L60 90L75 75Z" fill="${cols[v]}"${on.includes(v) ? '' : ' opacity=".45"'} stroke="${T.bg}" stroke-width=".6"/>`;
+  s += `<rect x="60" y="60" width="30" height="30" fill="url(#ldGloss)"/>`;
+  s += `<circle cx="75" cy="75" r="5.6" fill="${neon ? '#0C1030' : '#fff'}" stroke="${neon ? '#FFD66B' : 'rgba(0,0,0,.12)'}" stroke-width=".8"/>`;
+  s += winter ? flake(75, 75, 0.95, 1).replace('#9CC3EA', '#4F8FD8') : `<polygon points="${starPts(75, 75, 3.8, 1.6)}" fill="#FFC93C" stroke="#E0A21A" stroke-width=".5"/>`;
+  // qishki bezak: bazalar ustida qor, kataklarda qor parchalari
   if (winter) {
-    const cap = (x, y, w) => `<path class="lsn" d="M${x} ${y}h${w}v2.6q-2.5 3-5 .6t-5 .8-5-1.2-5 1.4-5-.8-5 1.2-5-1.4-5 .6z"/>`;
-    s += [[0, 0], [70, 0], [0, 70], [70, 70]].map(([x, y]) => cap(x, y, 40)).join('');
+    const cap = (x, y) => `<path d="M${x + 1} ${y + 2.6}q2-3 5-1t5-.6 5 .8 5-1 5 .9 5-.8 5 1 5-.7 5 .6 5-.4 3 .9V${y + 1.2}q0-1.2-1.4-1.2H${x + 2.4}Q${x + 1} ${y} ${x + 1} ${y + 1.2}z" fill="#fff"/>`;
+    s += cap(0, 0) + cap(90, 0) + cap(0, 90) + cap(90, 90);
+    for (const [r, c] of [[6, 3], [3, 8], [8, 11], [11, 6], [7, 12], [12, 8], [2, 6], [8, 2]]) s += flake(c * 10 + 5, r * 10 + 5, 0.55, 0.35);
   }
-  return `<svg class="ludosvg" viewBox="0 0 110 110" aria-hidden="true">${s}</svg>`;
+  if (theme === 'garden') for (const [x, y, c] of [[64, 4, '#FF7A9A'], [86, 146, '#FFB84D'], [4, 86, '#B57BFF'], [146, 64, '#FF7A9A']]) s += flower(x, y, c);
+  s += `<rect x=".5" y=".5" width="149" height="149" rx="5" fill="none" stroke="${T.frame}" stroke-width="1"/>`;
+  const defs = '<defs><linearGradient id="ldGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient></defs>';
+  return `<svg class="ludosvg" viewBox="0 0 150 150" aria-hidden="true">${defs}${s}</svg>`;
 }

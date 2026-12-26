@@ -1,7 +1,7 @@
 // Portla! va Karvon — botlar o'zaro minglab o'yin o'ynaydi: o'yin tugashi, qoidalar buzilmasligi tekshiriladi.
 import assert from 'node:assert';
 import { BoomGame, ACTIONS } from '../server/boom.js';
-import { CaravanGame, HOME, CAMELS } from '../server/caravan.js';
+import { CaravanGame, HOME, CAMELS, startOf, TRACK } from '../server/caravan.js';
 
 let seed = 7;
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -75,27 +75,27 @@ for (let g = 0; g < 400; g++) {
 }
 // urish qoidasi
 {
+  const posAt = (seat, abs) => (abs - startOf(seat) + TRACK) % TRACK;
   const g = new CaravanGame({ players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rnd });
   g.cur = 0; const A = g.players[0], B = g.players[1];
-  A.camels = [3, -1, -1]; // seat0: abs = 7+3 = 10
-  B.camels = [ (10 - 27 + 40) % 40 + 0, -1, -1 ]; // seat2 start 27 → abs 10 bo'lishi uchun pos 23
-  B.camels[0] = 23 - 2; // abs 27+21=48%40=8
-  g.phase = 'roll'; g.roll(0, 5); // A: 3+5=8 → abs 15? (7+8) — urish yo'q
+  A.camels = [3, -1, -1, -1]; B.camels = [posAt(2, startOf(0) + 6), -1, -1, -1];
+  g.phase = 'roll'; g.roll(0, 5);
   assert(g.phase === 'move');
   g.move(0, 0);
-  assert(A.camels[0] === 8);
-  // aniq urish
+  assert(A.camels[0] === 8 && B.camels[0] !== -1);
+  // aniq urish: A 1+3=4 → abs 17
   const g2 = new CaravanGame({ players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rnd });
-  g2.cur = 0; g2.players[0].camels = [1, -1, -1]; // abs 8
-  g2.players[1].camels = [24, -1, -1]; // abs (27+24)%40 = 11
+  g2.cur = 0; g2.players[0].camels = [1, -1, -1, -1];
+  g2.players[1].camels = [posAt(2, startOf(0) + 4), -1, -1, -1];
   g2.roll(0, 3); g2.move(0, 0);
-  assert(g2.players[1].camels[0] === -1, 'urilgan tuya bazaga qaytadi');
+  assert(g2.players[1].camels[0] === -1, 'urilgan dona bazaga qaytadi');
   assert(g2.phase === 'roll' && g2.cur === 0, 'urgandan keyin yana tashlash');
-  // xavfsiz vohada urilmaydi: abs 12 — voha
+  // yulduzchali katakda urilmaydi: A 4+4=8 → abs 21
   const g3 = new CaravanGame({ players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rnd });
-  g3.cur = 0; g3.players[0].camels = [1, -1, -1]; g3.players[1].camels = [25, -1, -1]; // abs 12
+  const bp = posAt(2, startOf(0) + 8);
+  g3.cur = 0; g3.players[0].camels = [4, -1, -1, -1]; g3.players[1].camels = [bp, -1, -1, -1];
   g3.roll(0, 4); g3.move(0, 0);
-  assert(g3.players[1].camels[0] === 25, 'vohada urish yo\'q');
+  assert(g3.players[1].camels[0] === bp, 'yulduzda urish yo\'q');
 }
 // 6 tushsa — boshlanish katagida o'z tuyasi tursa ham yana chiqariladi; 4 ta tuya ham yo'lda bo'la oladi
 {
@@ -113,7 +113,7 @@ for (let g = 0; g < 400; g++) {
   T += 950; h.tick(); assert(h.players[0].camels[0] === 7 && h.players[0].timeouts === 0, 'avto yurdi, jazo yo\'q');
   // finish oldidagi tuya sig'maydi — ikkinchisi avto yuradi
   const k = new CaravanGame({ players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rnd, now: () => T });
-  k.cur = 0; k.players[0].camels = [40, 10, -1, -1];
+  k.cur = 0; k.players[0].camels = [HOME - 3, 10, -1, -1];
   k.roll(0, 4); assert(k.autoPick === 1, 'sigmaydigan tuya chetda qoladi');
   // bir nechta variant — o'yinchi tanlaydi
   k.move(0, 1); k.cur = 0; k.phase = 'roll'; k.players[0].camels = [5, 10, 20, -1];

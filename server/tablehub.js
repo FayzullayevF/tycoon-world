@@ -148,6 +148,14 @@ export class TableHub {
       }
       case 'Rematch': return this.rematch(id);
       case 'Act': case 'Resign': return this.act(id, msg, t === 'Resign');
+      // klient holati eskirgan bo'lsa (masalan, noto'g'ri yurish rad etildi) — haqiqiy holatni qayta yuboramiz
+      case 'Sync': {
+        const r = this.roomOf(id);
+        if (!r) return this.send(id, { t: this.m('Room'), room: null });
+        this.send(id, { t: this.m('Room'), room: this.roomPublic(r) });
+        if (r.game) { const i = r.game.idxOf(id); if (i >= 0) this.send(id, { t: this.m('Game'), state: r.game.view(i), events: [] }); }
+        return;
+      }
       case 'Buy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''));
       case 'Use': return this.use(id, String(msg.kind || ''), String(msg.id || ''));
       case 'React': {
@@ -271,6 +279,11 @@ export class TableHub {
   }
 
   async begin(r) {
+    if (r.starting) return; // ikki marta bosilsa — ikkinchi o'yin ochilmaydi
+    r.starting = true;
+    try { await this.beginNow(r); } finally { r.starting = false; }
+  }
+  async beginNow(r) {
     if (r.set.stake) {
       for (const p of r.players.filter((x) => !x.isBot)) {
         const u = this.user(p.id) || (await this.hub.store.get(p.id));
@@ -330,7 +343,10 @@ export class TableHub {
       p.timeouts = 0; p.auto = false;
       res = this.cfg.act(g, pi, msg);
     }
-    if (res?.err) this.err(id, res.err);
+    if (res?.err) {
+      this.err(id, res.err);
+      if (/bad/.test(res.err)) console.log(`[${this.cfg.key}] rad etildi ${id} ${res.err} room=${r.code} cur=${g.cur} pi=${pi} msg=${JSON.stringify(msg).slice(0, 160)}`);
+    }
     this.afterChange(r);
   }
   afterChange(r) {

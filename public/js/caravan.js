@@ -1,146 +1,125 @@
-// Karvon — klient: sahro yo'li bo'ylab tuyalar poygasi (2–4 kishi). Umumiy qismlar gamekit.js da.
+// Ludo 2 — klient: klassik Ludo taxtasi (15×15), 2–4 kishi. Umumiy qismlar gamekit.js da.
+// Yengil ishlashi uchun: taxta SVG faqat bir marta chiziladi (data-fill), dona yurishi va zar aylanishi
+// butun ekranni qayta chizmasdan, faqat o'sha elementni o'zgartiradi.
 import { makeGame } from './gamekit.js';
-import { TRACK, HOME, OASES, START, BOARDS, layoutOf, cellRC, laneRC, baseRC, posRC, ludoSvg } from './caravanboard.js';
+import { FILL } from './morph.js';
+import { TRACK, HOME, BOARDS, startOf, posRC, rotFor, ludoSvg, ensureSprite } from './caravanboard.js';
 
-const SEAT_COL = ['#E5484D', '#2BC48A', '#F5B942', '#4FB3E8'];
+const SEAT_COL = ['#E8453C', '#2FB34A', '#F7B500', '#2F8FE8'];
 const SEAT_NAME_KEY = ['red', 'green', 'yellow', 'blue'];
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
-const STEP_MS = 130;  // bitta katakka yurish
+const STEP_MS = 170;  // bitta katakka yurish
+const BACK_MS = 45;   // urilgan dona orqaga — tez
 const SMOKE_MS = 1300; // VIP izi qancha turadi
 const SPIN_MS = 650;   // zar aylanishi
 const SHOW_MS = 2000;  // tushgan son tashlagan o'yinchi yonida shuncha turadi
-// zar aylanayotganda ekran yangilanib turadi (yuzlar almashadi)
-function spinTicks(api, ms = SHOW_MS + 50) {
+// Zar aylanayotganda: butun ekran emas, faqat aylanayotgan zar yuzlari almashadi; holat o'zgaradigan paytlarda bir marta chiziladi
+function spinTicks(api, ms = SHOW_MS + 60) {
+  clearInterval(spinTicks.t); clearTimeout(spinTicks.a); clearTimeout(spinTicks.b);
   const t0 = Date.now();
-  clearInterval(spinTicks.t);
-  spinTicks.t = setInterval(() => { api.C.render(); if (Date.now() - t0 > ms) clearInterval(spinTicks.t); }, 75);
+  spinTicks.t = setInterval(() => {
+    const els = document.querySelectorAll('.cvdie.tumble');
+    if (!els.length && Date.now() - t0 > SPIN_MS + 200) return clearInterval(spinTicks.t);
+    const on = PIPS[1 + Math.floor(Math.random() * 6)];
+    els.forEach((el) => el.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', on.includes(i))));
+  }, 80);
+  spinTicks.a = setTimeout(() => api.C.render(), SPIN_MS + 20);
+  spinTicks.b = setTimeout(() => { clearInterval(spinTicks.t); api.C.render(); }, ms);
 }
 
 const L = {
   uz: {
-    name: 'Ludo 2', tag: "Tuyalaringizni karvonsaroyga birinchi bo'lib olib keling", skins: 'Tuyalar', dice: 'Zar',
-    roll: '🎲 Zar tashlash', reroll: '🎲 Qayta tashlash ({n})', pickCamel: 'Yuradigan tuyani bosing', needSix: 'Tuyani chiqarish uchun 6 kerak', home: 'Karvonsaroy', homeN: '🏁 {n}/4',
-    evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} tuyasini bazaga qaytardi!', evHome: '🏁 {p} tuyasi karvonsaroyga yetdi!', evNoMove: '{p}: yurish yo\'q', evThree6: '{p}: uch marta 6 — navbat o\'tdi', evAgain: '🎲 Yana tashlaysiz!', capturedYou: '😱 {p} tuyangizni bazaga qaytardi',
-    tapDie: 'Navbatingiz — zarni bosing 🎲', autoGo: "⚡ Yagona yurish — o'zi yuryapti", boards: 'Stollar', boardT: "Stol ko'rinishi", boardN: { classic: 'Sahro', ludo: 'Ludo', neon: 'Tungi', garden: "Bog'" },
-    skinN: { shadow: 'Qora', classic: 'Klassik', desert: 'Sahro', silk: 'Ipak yo\'li', ikat: 'Atlas', gold: 'Oltin', snow: 'Qorli', sultan: 'Sulton' },
+    name: 'Ludo 2', tag: "Klassik Ludo — 4 ta donangizni uyga birinchi bo'lib olib keling", skins: 'Donalar', dice: 'Zar',
+    roll: '🎲 Zar tashlash', reroll: '🎲 Qayta tashlash ({n})', pickCamel: 'Yuradigan donani bosing', needSix: 'Donani chiqarish uchun 6 kerak', home: 'Uy', homeN: '🏁 {n}/4',
+    evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} donasini bazaga qaytardi!', evHome: '🏁 {p} donasi uyga yetdi!', evNoMove: '{p}: yurish yo\'q', evThree6: '{p}: uch marta 6 — navbat o\'tdi', evAgain: '🎲 Yana tashlaysiz!', capturedYou: '😱 {p} donangizni bazaga qaytardi',
+    tapDie: 'Navbatingiz — zarni bosing 🎲', autoGo: "⚡ Yagona yurish — o'zi yuryapti", boards: 'Stollar', boardT: "Stol ko'rinishi", boardN: { classic: 'Klassik', ludo: 'Qishki', neon: 'Tungi', garden: "Bog'" },
+    skinN: { shadow: 'Qora', classic: 'Klassik', desert: 'Belbog\'li', silk: 'Chiziqli', ikat: 'Atlas', gold: 'Oltin', snow: 'Qorbobo', sultan: 'Sulton' },
     dieN: { shadow: 'Qora', classic: 'Oq zar', wood: 'Yog\'och', ruby: 'Yoqut', gold: 'Oltin', crystal: 'Billur' },
     boostAbout: "Zaxiradagi har bir «qayta tashlash» keyingi o'yinda bir marta yoqmagan zarni qayta tashlash imkonini beradi.", boostN: '{n} ta qayta tashlash', vipPerkD: "Har o'yinda 1 ta bepul qayta tashlash",
-    packT: '👑 Sulton karvoni', packD: 'Sulton tuyalari + 5 qayta tashlash + 200 olmos',
+    packT: '👑 Sulton to\'plami', packD: 'Toj kiygan Sulton donalari + 5 qayta tashlash + 200 olmos',
     rulesList: [
-      ['🎯', 'Maqsad', "4 ta tuyangizni sahro yo'li bo'ylab aylantirib, markazdagi 🕌 karvonsaroyga birinchi bo'lib olib kiring."],
-      ['🎲', 'Zar', "Navbatingizda zar tashlang va qaysi tuya yurishini tanlang. Bazadan chiqish uchun 6 kerak — 6 tushsa, yo'lda nechta tuya bo'lishidan qat'i nazar, yangisini chiqarish mumkin. 6 tushsa — yana tashlaysiz (uch marta 6 — navbat o'tadi)."],
-      ['⚔️', 'Urish', "Raqib tuyasi turgan katakka aniq tushsangiz, u bazaga qaytadi va siz yana tashlaysiz."],
-      ['🌴', 'Xavfsiz joylar', "🌴 Vohalar va har bir o'yinchining boshlanish katagi xavfsiz — u yerda urib bo'lmaydi. O'z yo'lagingizga kirgan tuya ham xavfsiz."],
-      ['🏁', 'Karvonsaroy', "Karvonsaroyga faqat aniq son bilan kiriladi. Kirgan har bir tuya uchun yana bir tashlash beriladi."],
+      ['🎯', 'Maqsad', "4 ta donangizni taxta bo'ylab to'liq aylantirib, markazdagi uyga birinchi bo'lib olib kiring."],
+      ['🎲', 'Zar', "Navbatingizda zarni bosing va qaysi dona yurishini tanlang. Bazadan chiqish uchun 6 kerak. 6 tushsa — yana tashlaysiz (uch marta 6 — navbat o'tadi)."],
+      ['⚔️', 'Urish', 'Raqib donasi turgan katakka aniq tushsangiz, u bazaga qaytib ketadi va siz yana tashlaysiz.'],
+      ['⭐', 'Xavfsiz joylar', "Yulduzchali kataklar va har bir o'yinchining rangli boshlanish katagi xavfsiz — u yerda urib bo'lmaydi. O'z rangli yo'lagingizga kirgan dona ham xavfsiz."],
+      ['🏠', 'Uy', 'Uyga faqat aniq son bilan kiriladi. Uyga kirgan har bir dona uchun yana bir tashlash beriladi.'],
       ['⏱', 'Vaqt', "Zar tashlashga 15, yurishga 20 soniya. Vaqt tugasa — avtomatik. Ikki marta qatorasiga o'tkazib yuborsangiz, avto rejim yoqiladi."],
     ],
   },
   ru: {
-    name: 'Ludo 2', tag: 'Первым приведите своих верблюдов в караван-сарай', skins: 'Верблюды', dice: 'Кубик',
-    roll: '🎲 Бросить кубик', reroll: '🎲 Перебросить ({n})', pickCamel: 'Нажмите на верблюда, который пойдёт', needSix: 'Чтобы вывести верблюда, нужна 6', home: 'Караван-сарай', homeN: '🏁 {n}/4',
-    evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} отправил верблюда {v} на базу!', evHome: '🏁 Верблюд {p} дошёл до караван-сарая!', evNoMove: '{p}: нет хода', evThree6: '{p}: три шестёрки — ход переходит', evAgain: '🎲 Бросаете ещё раз!', capturedYou: '😱 {p} отправил вашего верблюда на базу',
-    tapDie: 'Ваш ход — нажмите на кубик 🎲', autoGo: '⚡ Единственный ход — выполняется сам', boards: 'Столы', boardT: "Вид стола", boardN: { classic: 'Пустыня', ludo: 'Лудо', neon: 'Ночь', garden: 'Сад' },
-    skinN: { shadow: 'Чёрный', classic: 'Классика', desert: 'Пустыня', silk: 'Шёлковый путь', ikat: 'Икат', gold: 'Золото', snow: 'Снежный', sultan: 'Султан' },
+    name: 'Ludo 2', tag: 'Классическое Лудо — первым приведите 4 фишки домой', skins: 'Фишки', dice: 'Кубик',
+    roll: '🎲 Бросить кубик', reroll: '🎲 Перебросить ({n})', pickCamel: 'Нажмите на фишку, которая пойдёт', needSix: 'Чтобы вывести фишку, нужна 6', home: 'Дом', homeN: '🏁 {n}/4',
+    evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} отправил фишку {v} на базу!', evHome: '🏁 Фишка {p} дошла до дома!', evNoMove: '{p}: нет хода', evThree6: '{p}: три шестёрки — ход переходит', evAgain: '🎲 Бросаете ещё раз!', capturedYou: '😱 {p} отправил вашу фишку на базу',
+    tapDie: 'Ваш ход — нажмите на кубик 🎲', autoGo: '⚡ Единственный ход — выполняется сам', boards: 'Столы', boardT: "Вид стола", boardN: { classic: 'Классика', ludo: 'Зимний', neon: 'Ночь', garden: 'Сад' },
+    skinN: { shadow: 'Чёрный', classic: 'Классика', desert: 'С поясом', silk: 'Полоски', ikat: 'Икат', gold: 'Золото', snow: 'Снеговик', sultan: 'Султан' },
     dieN: { shadow: 'Чёрный', classic: 'Белый кубик', wood: 'Дерево', ruby: 'Рубин', gold: 'Золото', crystal: 'Хрусталь' },
     boostAbout: 'Каждый переброс из запаса в следующей игре позволит один раз перебросить неудачный кубик.', boostN: '{n} перебросов', vipPerkD: 'Один бесплатный переброс в каждой игре',
-    packT: '👑 Караван султана', packD: 'Верблюды султана + 5 перебросов + 200 алмазов',
+    packT: '👑 Набор султана', packD: 'Фишки султана с короной + 5 перебросов + 200 алмазов',
     rulesList: [
-      ['🎯', 'Цель', 'Провести 4 верблюдов по пустынной тропе и первым завести их в 🕌 караван-сарай в центре.'],
-      ['🎲', 'Кубик', 'В свой ход бросьте кубик и выберите верблюда. Чтобы выйти с базы, нужна 6. Выпала 6 — бросаете ещё (три шестёрки подряд — ход переходит).'],
-      ['⚔️', 'Сбить', 'Встали точно на клетку соперника — его верблюд возвращается на базу, а вы бросаете ещё раз.'],
-      ['🌴', 'Безопасно', '🌴 Оазисы и стартовые клетки безопасны — там сбить нельзя. Верблюд на своей дорожке тоже в безопасности.'],
-      ['🏁', 'Караван-сарай', 'Войти можно только точным числом. За каждого вошедшего верблюда — ещё один бросок.'],
+      ['🎯', 'Цель', 'Проведите 4 фишки по всему кругу и первым заведите их в дом в центре.'],
+      ['🎲', 'Кубик', 'В свой ход нажмите на кубик и выберите фишку. Чтобы выйти с базы, нужна 6. Выпала 6 — бросаете ещё (три шестёрки подряд — ход переходит).'],
+      ['⚔️', 'Сбить', 'Встали точно на клетку соперника — его фишка возвращается на базу, а вы бросаете ещё раз.'],
+      ['⭐', 'Безопасно', 'Клетки со звёздочкой и цветные стартовые клетки безопасны — там сбить нельзя. Фишка на своей цветной дорожке тоже в безопасности.'],
+      ['🏠', 'Дом', 'Войти можно только точным числом. За каждую фишку, вошедшую домой, — ещё один бросок.'],
       ['⏱', 'Время', '15 секунд на бросок и 20 на ход. Время вышло — автоматически. Два пропуска подряд включают авто-режим.'],
     ],
   },
   en: {
-    name: 'Ludo 2', tag: 'Be the first to bring your camels to the caravanserai', skins: 'Camels', dice: 'Die',
-    roll: '🎲 Roll the die', reroll: '🎲 Re-roll ({n})', pickCamel: 'Tap the camel to move', needSix: 'You need a 6 to leave the base', home: 'Caravanserai', homeN: '🏁 {n}/4',
-    evRoll: '{p}: 🎲 {d}', evCapture: "⚔️ {p} sent {v}'s camel back to base!", evHome: "🏁 {p}'s camel reached the caravanserai!", evNoMove: '{p}: no move', evThree6: '{p}: three 6s — turn passes', evAgain: '🎲 Roll again!', capturedYou: '😱 {p} sent your camel back to base',
-    tapDie: 'Your turn — tap the die 🎲', autoGo: '⚡ Only one move — playing it for you', boards: 'Tables', boardT: "Table style", boardN: { classic: 'Desert', ludo: 'Ludo', neon: 'Night', garden: 'Garden' },
-    skinN: { shadow: 'Black', classic: 'Classic', desert: 'Desert', silk: 'Silk Road', ikat: 'Ikat', gold: 'Gold', snow: 'Snowy', sultan: 'Sultan' },
+    name: 'Ludo 2', tag: 'Classic Ludo — be the first to bring your 4 pawns home', skins: 'Pawns', dice: 'Die',
+    roll: '🎲 Roll the die', reroll: '🎲 Re-roll ({n})', pickCamel: 'Tap the pawn to move', needSix: 'You need a 6 to leave the base', home: 'Home', homeN: '🏁 {n}/4',
+    evRoll: '{p}: 🎲 {d}', evCapture: "⚔️ {p} sent {v}'s pawn back to base!", evHome: "🏁 {p}'s pawn made it home!", evNoMove: '{p}: no move', evThree6: '{p}: three 6s — turn passes', evAgain: '🎲 Roll again!', capturedYou: '😱 {p} sent your pawn back to base',
+    tapDie: 'Your turn — tap the die 🎲', autoGo: '⚡ Only one move — playing it for you', boards: 'Tables', boardT: "Table style", boardN: { classic: 'Classic', ludo: 'Winter', neon: 'Night', garden: 'Garden' },
+    skinN: { shadow: 'Black', classic: 'Classic', desert: 'Belted', silk: 'Striped', ikat: 'Ikat', gold: 'Gold', snow: 'Snowman', sultan: 'Sultan' },
     dieN: { shadow: 'Black', classic: 'White die', wood: 'Wood', ruby: 'Ruby', gold: 'Gold', crystal: 'Crystal' },
     boostAbout: 'Each re-roll in stock lets you re-roll a bad die once in your next game.', boostN: '{n} re-rolls', vipPerkD: 'One free re-roll every game',
-    packT: "👑 Sultan's caravan", packD: 'Sultan camels + 5 re-rolls + 200 diamonds',
+    packT: "👑 Sultan's set", packD: 'Crowned Sultan pawns + 5 re-rolls + 200 diamonds',
     rulesList: [
-      ['🎯', 'Goal', 'Lead your 4 camels around the desert trail and be the first to bring them into the 🕌 caravanserai in the centre.'],
-      ['🎲', 'The die', 'Roll on your turn and pick a camel to move. You need a 6 to leave the base. Roll a 6 and you go again (three 6s in a row pass the turn).'],
-      ['⚔️', 'Capture', "Land exactly on an opponent's camel and it goes back to base — and you roll again."],
-      ['🌴', 'Safe spots', '🌴 Oases and every start square are safe — no captures there. A camel in its own lane is safe too.'],
-      ['🏁', 'Caravanserai', 'You can only enter with an exact roll. Each camel that gets home earns another roll.'],
+      ['🎯', 'Goal', 'Take your 4 pawns all the way round the board and be the first to bring them home to the centre.'],
+      ['🎲', 'The die', 'Tap the die on your turn and pick a pawn. You need a 6 to leave the base. Roll a 6 and you go again (three 6s in a row pass the turn).'],
+      ['⚔️', 'Capture', "Land exactly on an opponent's pawn and it goes back to base — and you roll again."],
+      ['⭐', 'Safe spots', 'Star squares and every coloured start square are safe — no captures there. A pawn in its own coloured lane is safe too.'],
+      ['🏠', 'Home', 'You can only get home with an exact roll. Each pawn that gets home earns another roll.'],
       ['⏱', 'Time', '15 seconds to roll and 20 to move. When time runs out it happens automatically. Two timeouts in a row switch on auto mode.'],
-    ],
-  },
-  kk: {
-    name: 'Ludo 2', tag: 'Түйелеріңізді керуен-сарайға бірінші жеткізіңіз', skins: 'Түйелер', dice: 'Сүйек',
-    roll: '🎲 Сүйек тастау', reroll: '🎲 Қайта тастау ({n})', pickCamel: 'Жүретін түйені басыңыз', needSix: 'Түйені шығару үшін 6 керек', home: 'Керуен-сарай', homeN: '🏁 {n}/4',
-    evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} түйесін базаға қайтарды!', evHome: '🏁 {p} түйесі керуен-сарайға жетті!', evNoMove: '{p}: жүріс жоқ', evThree6: '{p}: үш рет 6 — кезек өтті', evAgain: '🎲 Тағы тастайсыз!', capturedYou: '😱 {p} түйеңізді базаға қайтарды',
-    tapDie: 'Кезегіңіз — сүйекті басыңыз 🎲', autoGo: '⚡ Жалғыз жүріс — өзі жүреді', boards: 'Үстелдер', boardT: "Үстел түрі", boardN: { classic: 'Шөл', ludo: 'Лудо', neon: 'Түнгі', garden: 'Бақ' },
-    skinN: { shadow: 'Қара', classic: 'Классика', desert: 'Шөл', silk: 'Жібек жолы', ikat: 'Атлас', gold: 'Алтын', snow: 'Қарлы', sultan: 'Сұлтан' },
-    dieN: { shadow: 'Қара', classic: 'Ақ сүйек', wood: 'Ағаш', ruby: 'Лағыл', gold: 'Алтын', crystal: 'Хрусталь' },
-    boostAbout: 'Қордағы әр қайта тастау келесі ойында сәтсіз сүйекті бір рет қайта тастауға мүмкіндік береді.', boostN: '{n} қайта тастау', vipPerkD: 'Әр ойында 1 тегін қайта тастау',
-    packT: '👑 Сұлтан керуені', packD: 'Сұлтан түйелері + 5 қайта тастау + 200 алмаз',
-    rulesList: [
-      ['🎯', 'Мақсат', '4 түйеңізді шөл жолымен айналдырып, ортадағы 🕌 керуен-сарайға бірінші кіргізіңіз.'],
-      ['🎲', 'Сүйек', 'Кезегіңізде сүйек тастап, жүретін түйені таңдаңыз. Базадан шығу үшін 6 керек. 6 түссе — тағы тастайсыз.'],
-      ['⚔️', 'Соғу', 'Қарсылас түйесінің торына дәл түссеңіз, ол базаға қайтады және сіз тағы тастайсыз.'],
-      ['🌴', 'Қауіпсіз', '🌴 Оазистер мен бастау торлары қауіпсіз. Өз жолағындағы түйе де қауіпсіз.'],
-      ['🏁', 'Керуен-сарай', 'Тек дәл санмен кіресіз. Кірген әр түйе үшін тағы бір тастау.'],
-      ['⏱', 'Уақыт', 'Тастауға 15, жүруге 20 секунд. Уақыт бітсе — автоматты. Қатарынан екі рет өткізсеңіз, авто режим қосылады.'],
-    ],
-  },
-  ky: {
-    name: 'Ludo 2', tag: 'Төөлөрүңүздү кербен-сарайга биринчи жеткириңиз', skins: 'Төөлөр', dice: 'Сөөк',
-    roll: '🎲 Сөөк ыргытуу', reroll: '🎲 Кайра ыргытуу ({n})', pickCamel: 'Жүрө турган төөнү басыңыз', needSix: 'Төөнү чыгаруу үчүн 6 керек', home: 'Кербен-сарай', homeN: '🏁 {n}/4',
-    evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} төөсүн базага кайтарды!', evHome: '🏁 {p} төөсү кербен-сарайга жетти!', evNoMove: '{p}: жүрүш жок', evThree6: '{p}: үч жолу 6 — кезек өттү', evAgain: '🎲 Дагы ыргытасыз!', capturedYou: '😱 {p} төөңүздү базага кайтарды',
-    tapDie: 'Кезегиңиз — сөөктү басыңыз 🎲', autoGo: '⚡ Жалгыз жүрүш — өзү жүрөт', boards: 'Столдор', boardT: "Стол көрүнүшү", boardN: { classic: 'Чөл', ludo: 'Лудо', neon: 'Түнкү', garden: 'Бак' },
-    skinN: { shadow: 'Кара', classic: 'Классика', desert: 'Чөл', silk: 'Жибек жолу', ikat: 'Атлас', gold: 'Алтын', snow: 'Карлуу', sultan: 'Султан' },
-    dieN: { shadow: 'Кара', classic: 'Ак сөөк', wood: 'Жыгач', ruby: 'Рубин', gold: 'Алтын', crystal: 'Хрусталь' },
-    boostAbout: 'Запастагы ар бир кайра ыргытуу кийинки оюнда ийгиликсиз сөөктү бир жолу кайра ыргытууга мүмкүндүк берет.', boostN: '{n} кайра ыргытуу', vipPerkD: 'Ар оюнда 1 акысыз кайра ыргытуу',
-    packT: '👑 Султан кербени', packD: 'Султан төөлөрү + 5 кайра ыргытуу + 200 алмаз',
-    rulesList: [
-      ['🎯', 'Максат', '4 төөңүздү чөл жолу менен айландырып, ортодогу 🕌 кербен-сарайга биринчи киргизиңиз.'],
-      ['🎲', 'Сөөк', 'Кезегиңизде сөөк ыргытып, жүрө турган төөнү тандаңыз. Базадан чыгуу үчүн 6 керек. 6 түшсө — дагы ыргытасыз.'],
-      ['⚔️', 'Уруу', 'Атаандаштын төөсү турган клеткага так түшсөңүз, ал базага кайтат жана сиз дагы ыргытасыз.'],
-      ['🌴', 'Коопсуз', '🌴 Оазистер жана баштоо клеткалары коопсуз. Өз жолундагы төө да коопсуз.'],
-      ['🏁', 'Кербен-сарай', 'Так сан менен гана кирүүгө болот. Кирген ар бир төө үчүн дагы бир ыргытуу.'],
-      ['⏱', 'Убакыт', 'Ыргытууга 15, жүрүүгө 20 секунд. Убакыт бүтсө — автоматтык. Катары менен эки жолу өткөрсөңүз, авто режим күйөт.'],
-    ],
-  },
-  tg: {
-    name: 'Ludo 2', tag: 'Шутуронатонро аввалин шуда ба корвонсарой расонед', skins: 'Шутурон', dice: 'Мӯҳра',
-    roll: '🎲 Партофтани мӯҳра', reroll: '🎲 Аз нав партофтан ({n})', pickCamel: 'Шутуреро, ки мегузарад, пахш кунед', needSix: 'Барои баровардани шутур 6 лозим аст', home: 'Корвонсарой', homeN: '🏁 {n}/4',
-    evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} шутури {v}-ро ба база баргардонд!', evHome: '🏁 Шутури {p} ба корвонсарой расид!', evNoMove: '{p}: роҳ нест', evThree6: '{p}: се бор 6 — навбат гузашт', evAgain: '🎲 Боз мепартоед!', capturedYou: '😱 {p} шутури шуморо ба база баргардонд',
-    tapDie: 'Навбати шумо — мӯҳраро пахш кунед 🎲', autoGo: '⚡ Ягона гашт — худаш мегузарад', boards: 'Мизҳо', boardT: "Намуди миз", boardN: { classic: 'Биёбон', ludo: 'Лудо', neon: 'Шабона', garden: 'Боғ' },
-    skinN: { shadow: 'Сиёҳ', classic: 'Классикӣ', desert: 'Биёбон', silk: 'Роҳи абрешим', ikat: 'Атлас', gold: 'Тилло', snow: 'Барфӣ', sultan: 'Султон' },
-    dieN: { shadow: 'Сиёҳ', classic: 'Мӯҳраи сафед', wood: 'Чӯбин', ruby: 'Лаъл', gold: 'Тилло', crystal: 'Булӯр' },
-    boostAbout: 'Ҳар аз нав партофтани захиравӣ дар бозии навбатӣ имкон медиҳад мӯҳраи бадро як бор аз нав партоед.', boostN: '{n} аз нав партофтан', vipPerkD: 'Дар ҳар бозӣ 1 аз нав партофтани ройгон',
-    packT: '👑 Корвони султон', packD: 'Шутурони султон + 5 аз нав партофтан + 200 алмос',
-    rulesList: [
-      ['🎯', 'Мақсад', '4 шутуратонро аз роҳи биёбон гузаронда, аввалин шуда ба 🕌 корвонсарой дар марказ дароред.'],
-      ['🎲', 'Мӯҳра', 'Дар навбататон мӯҳра партоед ва шутурро интихоб кунед. Барои баромадан аз база 6 лозим. 6 афтад — боз мепартоед.'],
-      ['⚔️', 'Задан', 'Агар дақиқ ба хонаи шутури рақиб афтед, он ба база бармегардад ва шумо боз мепартоед.'],
-      ['🌴', 'Ҷойҳои бехатар', '🌴 Воҳаҳо ва хонаҳои оғоз бехатаранд. Шутур дар роҳчаи худ низ бехатар аст.'],
-      ['🏁', 'Корвонсарой', 'Танҳо бо адади дақиқ дохил мешавед. Барои ҳар шутури дохилшуда боз як партофтан.'],
-      ['⏱', 'Вақт', 'Барои партофтан 15, барои гузаштан 20 сония. Вақт тамом шавад — худкор. Ду бор паси ҳам гузаронед, реҷаи авто фаъол мешавад.'],
     ],
   },
 };
 
 const dieHtml = (n, skin = 'classic', cls = '') => `<div class="cvdie dd-${skin} ${cls}">${Array.from({ length: 9 }, (_, i) => `<i class="${n && PIPS[n].includes(i) ? 'on' : ''}"></i>`).join('')}</div>`;
-const camelHtml = (seat, skin, cls = '', attrs = '', style = '') => `<span class="camel cs-${skin} ${cls}" style="--sc:${SEAT_COL[seat]};${style}" ${attrs}><span>🐪</span>${skin === 'sultan' ? '<i class="crown">👑</i>' : ''}</span>`;
+ensureSprite();
+const pawnSvg = (skin) => `<svg viewBox="0 0 24 30" aria-hidden="true"><use href="#lp-${skin}"/></svg>`;
+// do'kon/ko'rinish uchun (joylashmagan) dona
+const pawnPv = (seat, skin, cls = '') => `<span class="lppv ${cls}" style="color:${SEAT_COL[seat]}">${pawnSvg(skin)}</span>`;
 
 // tanlangan stol: server profilida saqlanadi (cvUse), har kim o'zi uchun tanlaydi
 const boardOf = (C) => (BOARDS.includes(C.S.me?.caravan?.board) ? C.S.me.caravan.board : 'classic');
-const miniBoard = (id) => (layoutOf(id) === 'ludo' ? `<span class="cvmini ludo ${id}">${ludoSvg(SEAT_COL, [0, 1, 2, 3])}</span>` : `<span class="cvmini ${id}"><i></i><b>🕌</b></span>`);
-const boardPick = (api) => `<div class="cvboards">${BOARDS.map((id) => `<button class="${boardOf(api.C) === id ? 'on' : ''}" data-cv="board" data-id="${id}">${miniBoard(id)}<span>${api.T('boardN.' + id)}</span></button>`).join('')}</div>`;
+// qishki bezak: «Qishki» stolda doim; Klassik stolda — Yangi yil mavsumida yoki qorli fonda
+function winterOf(C, board) {
+  if (board === 'ludo') return true;
+  if (board !== 'classic') return false;
+  if (['snow', 'newyear'].includes(C.S.me?.scenes?.caravan)) return true;
+  const d = new Date(), m = d.getMonth(), day = d.getDate();
+  return (m === 11 && day >= 10) || (m === 0 && day <= 20);
+}
+// taxta SVG bir marta yasaladi va keshda turadi
+function boardKey(theme, cols, on, winter) {
+  const k = `ld:${theme}:${cols.join('')}:${on.join('')}:${winter ? 1 : 0}`;
+  if (!FILL.has(k)) FILL.set(k, ludoSvg(cols, on, theme, winter));
+  return k;
+}
+const miniBoard = (id, C) => `<span class="cvmini" data-keep data-fill="${boardKey(id, SEAT_COL, [0, 1, 2, 3], winterOf(C, id))}"></span>`;
+const boardPick = (api) => `<div class="cvboards">${BOARDS.map((id) => `<button class="${boardOf(api.C) === id ? 'on' : ''}" data-cv="board" data-id="${id}">${miniBoard(id, api.C)}<span>${api.T('boardN.' + id)}</span></button>`).join('')}</div>`;
 
-// Tuya karvonsaroyga yetganda: oddiy o'yinchiga — kichik uchqunlar, VIP — portlash/salut (≈0.9 s)
+// ekrandagi burilish: o'zim doim chap pastda
+const VIEW = { R: 0 };
+const vsOf = (seat) => (seat + VIEW.R) % 4;
+const rcOf = (p, pos, ci) => posRC(vsOf(p.seat), pos, ci);
+
+// Dona uyga yetganda: oddiy o'yinchiga — kichik uchqunlar, VIP — portlash/salut (≈0.9 s)
 function burst(api, p, ci) {
   const layer = document.querySelector('.cvfx');
   if (!layer) return;
-  const [r, c] = posRC(p.seat, HOME, ci, layoutOf(boardOf(api.C)));
+  const [r, c] = rcOf(p, HOME, ci);
   const box = document.createElement('i');
   box.className = `cvburst ${p.vip ? 'vip' : ''}`;
   box.style.cssText = `--r:${r};--c:${c};--sc:${SEAT_COL[p.seat]}`;
@@ -157,59 +136,90 @@ function burst(api, p, ci) {
   setTimeout(() => box.remove(), p.vip ? 1000 : 750);
 }
 
-// Tuya katakma-katak yuradi; VIP o'yinchining orqasida iz (tutun) qoladi
-const walks = new Map(); // "o'yinchi-tuya" -> { at: hozir ko'rsatiladigan qadam, hold?: urilgan tuya kutyapti }
+// Dona katakma-katak yuradi (faqat o'sha element siljiydi — ekran qayta chizilmaydi); VIP orqasida iz qoladi.
+// Urilgan dona yurayotgan dona yetib kelguncha turadi, keyin o'z yo'li bo'ylab tez orqaga — bazaga qaytadi.
+const walks = new Map(); // "o'yinchi-dona" -> { at: hozir ko'rsatiladigan qadam }
 function puff(api, p, pos, ci) {
   const layer = document.querySelector('.cvfx');
   if (!layer) return;
-  const [r, c] = posRC(p.seat, pos, ci, layoutOf(boardOf(api.C)));
+  const [r, c] = rcOf(p, pos, ci);
   const el = document.createElement('i');
   el.className = `cvpuff tr-${p.skin}`;
   el.style.cssText = `--r:${r};--c:${c};--sc:${SEAT_COL[p.seat]}`;
   layer.appendChild(el);
   setTimeout(() => el.remove(), SMOKE_MS);
 }
+function place(key, p, pos, ci, fast) {
+  const el = document.querySelector(`.lp[data-pk="${key}"]`);
+  if (!el) return;
+  const [r, c] = rcOf(p, pos, ci);
+  el.style.setProperty('--r', r); el.style.setProperty('--c', c);
+  el.style.setProperty('--s', pos < 0 || pos >= HOME ? (pos >= HOME ? 0.72 : 1) : 1);
+  el.style.setProperty('--ox', 0); el.style.setProperty('--oy', 0);
+  el.style.zIndex = String(40 + Math.round(r * 2));
+  el.classList.add(fast ? 'back' : 'walk');
+  el.classList.remove('mv');
+}
+const range = (a, b) => { const out = []; if (a <= b) for (let i = a; i <= b; i++) out.push(i); else for (let i = a; i >= b; i--) out.push(i); return out; };
 function walk(api, g, e) {
   const p = g.players[e.p], key = `${e.p}-${e.c}`;
-  const path = e.from < 0 ? [0] : Array.from({ length: e.to - e.from }, (_, i) => e.from + 1 + i);
-  const w = { at: e.from };
+  const path = e.from < 0 ? [0] : range(e.from + 1, e.to);
   walks.get(key)?.stop?.();
+  const w = { at: e.from };
   walks.set(key, w);
-  // urilgan tuya yurayotgan tuya yetib kelguncha joyida turadi
-  let vk = null;
+  let vk = null, v = null, vpath = [];
   if (e.cap) {
-    const v = g.players[e.cap.p];
-    const abs = (START[p.seat] + e.to) % TRACK;
+    v = g.players[e.cap.p];
+    const abs = (startOf(p.seat) + e.to) % TRACK;
+    const vpos = (abs - startOf(v.seat) + TRACK) % TRACK;
     vk = `${e.cap.p}-${e.cap.c}`;
     walks.get(vk)?.stop?.();
-    walks.set(vk, { at: (abs - START[v.seat] + TRACK) % TRACK });
+    walks.set(vk, { at: vpos });
+    vpath = vpos > 0 ? [...range(vpos - 1, 0), -1] : [-1];
   }
-  const end = () => { if (walks.get(key) === w) walks.delete(key); if (vk) walks.delete(vk); if (e.to >= HOME && !w.stopped) burst(api, p, e.c); };
+  let done = false;
+  const end = () => {
+    if (done) return; done = true;
+    clearTimeout(w.timer);
+    if (walks.get(key) === w) walks.delete(key);
+    if (vk) walks.delete(vk);
+    if (e.to >= HOME && !w.stopped) burst(api, p, e.c);
+    api.C.render();
+  };
+  const back = () => {
+    if (!vpath.length) return end();
+    const vw = walks.get(vk);
+    if (vw) { vw.at = vpath.shift(); place(vk, v, vw.at, e.cap.c, true); }
+    w.timer = setTimeout(back, BACK_MS);
+  };
   const step = () => {
-    if (!path.length) { end(); return api.C.render(); }
+    if (!path.length) { if (vk) { api.C.sfx('boom'); api.C.haptic?.('medium'); return back(); } return end(); }
     if (p.vip && w.at >= 0) puff(api, p, w.at, e.c);
     w.at = path.shift();
+    place(key, p, w.at, e.c);
     api.C.sfx('step');
-    api.C.render();
     w.timer = setTimeout(step, STEP_MS);
   };
-  w.stop = () => { clearTimeout(w.timer); w.stopped = true; end(); };
+  w.stop = () => { w.stopped = true; end(); };
+  api.C.render(); // boshlang'ich joylar (urilgan dona hali joyida)
   step();
 }
+// bir katakdagi bir nechta dona: kichrayib, yonma-yon turadi
+const OFF = { 2: [[-0.2, -0.06], [0.2, 0.06]], 3: [[-0.22, 0.1], [0.22, 0.1], [0, -0.16]], 4: [[-0.2, -0.14], [0.2, -0.14], [-0.2, 0.14], [0.2, 0.14]] };
 
 const game = makeGame({
   key: 'caravan', prefix: 'cv', attr: 'cv', emoji: '🐪', maxN: 4, L, loseIcon: '🏜️', boostKey: 'reroll', boostIcon: '🎲', packId: 'caravan_sultan',
   reactions: ['👍', '😂', '😮', '😡', '🔥', '🐪'],
   kinds: [
-    { kind: 'board', plural: 'boards', tab: 'boards', preview: (api, id) => miniBoard(id) },
-    { kind: 'skin', plural: 'skins', tab: 'skins', preview: (api, id) => camelHtml(0, id, 'big') + camelHtml(3, id, 'big') },
+    { kind: 'board', plural: 'boards', tab: 'boards', preview: (api, id) => miniBoard(id, api.C) },
+    { kind: 'skin', plural: 'skins', tab: 'skins', preview: (api, id) => pawnPv(0, id, 'big') + pawnPv(3, id, 'big') },
     { kind: 'die', plural: 'dice', tab: 'dice', preview: (api, id) => dieHtml(5, id, 'mini') },
   ],
-  heroHtml: (api) => `<div class="cvhero">${camelHtml(0, api.C.S.me?.caravan?.skin || 'classic', 'big')}${camelHtml(1, api.C.S.me?.caravan?.skin || 'classic', 'big')}${camelHtml(3, api.C.S.me?.caravan?.skin || 'classic', 'big')}<span class="cvmosque">🕌</span>${dieHtml(6, api.C.S.me?.caravan?.die || 'classic', 'mini')}</div>`,
+  heroHtml: (api) => { const sk = api.C.S.me?.caravan?.skin || 'classic'; return `<div class="cvhero">${pawnPv(0, sk, 'big')}${pawnPv(1, sk, 'big')}${pawnPv(3, sk, 'big')}${pawnPv(2, sk, 'big')}${dieHtml(6, api.C.S.me?.caravan?.die || 'classic', 'mini')}</div>`; },
   homeExtra: (api) => `<div class="setrow"><span>${api.T('boardT')}</span></div>${boardPick(api)}`,
   menuExtra: (api) => boardPick(api),
-  rulesDemo: (api) => `<div class="dkrulesdemo">${dieHtml(6, api.C.S.me?.caravan?.die || 'classic', 'mini')}<span>→</span>${camelHtml(0, 'classic', 'big')}<span>→</span><span style="font-size:30px">🌴</span><span>→</span><span style="font-size:30px">🕌</span></div>`,
-  packPreview: () => camelHtml(2, 'sultan', 'big'),
+  rulesDemo: (api) => `<div class="dkrulesdemo">${dieHtml(6, api.C.S.me?.caravan?.die || 'classic', 'mini')}<span>→</span>${pawnPv(0, 'classic', 'big')}<span>→</span><span style="font-size:30px">⭐</span><span>→</span><span style="font-size:30px">🏠</span></div>`,
+  packPreview: () => pawnPv(2, 'sultan', 'big'),
   resultTag: (api, p) => `<span class="muted" style="font-size:12px">🏁 ${p.home}/4</span>`,
   onGame(api, g, events) {
     const { C, T, st } = api;
@@ -238,45 +248,41 @@ const game = makeGame({
     const hold = spinI != null && g.phase !== 'over';
     const shownCur = hold ? spinI : g.cur;
     const myTurn = g.cur === me && g.phase !== 'over' && !hold;
-    const board = boardOf(C), lay = layoutOf(board), ludo = lay === 'ludo';
-    const scene = C.S.me?.scenes?.caravan || 'classic';
+    const board = boardOf(C);
+    const mySeat = g.spectator ? null : g.players[me]?.seat;
+    VIEW.R = (() => { const r = (2 - (mySeat ?? 2) + 4) % 4; return r; })();
     const dieOf = (i) => (i === me ? C.S.me?.caravan?.die : g.players[i]?.die) || 'classic';
-    // maydon kataklari
-    const cells = [];
-    if (ludo) cells.push(ludoSvg(SEAT_COL, g.players.map((p) => p.seat), ['snow', 'newyear'].includes(scene)), '<i class="cvhome">🕌</i>');
-    else {
-    for (let i = 0; i < TRACK; i++) {
-      const [r, c] = cellRC(i);
-      const st0 = START.indexOf(i);
-      const seatUsed = st0 >= 0 && g.players.some((p) => p.seat === st0);
-      cells.push(`<i class="cvc ${OASES.includes(i) ? 'oasis' : ''} ${seatUsed ? 'start' : ''}" style="grid-row:${r + 1};grid-column:${c + 1};${seatUsed ? `--sc:${SEAT_COL[st0]}` : ''}">${OASES.includes(i) ? '🌴' : ''}</i>`);
-    }
-    for (const p of g.players) for (let k = 0; k < 4; k++) { const [r, c] = laneRC(p.seat, k); cells.push(`<i class="cvc lane" style="grid-row:${r + 1};grid-column:${c + 1};--sc:${SEAT_COL[p.seat]}"></i>`); }
-    for (const p of g.players) { const [r, c] = baseRC(p.seat, 0); cells.push(`<i class="cvbase" style="grid-row:${r + 1} / span 2;grid-column:${c + 1} / span 2;--sc:${SEAT_COL[p.seat]}"></i>`); }
-    cells.push(`<i class="cvhome" style="grid-row:6;grid-column:6">🕌</i>`);
-    }
-    // tuyalar (bir katakda bir nechta bo'lsa — biroz suriladi)
-    const occupancy = {};
-    const camels = [];
+    const cols = [0, 1, 2, 3].map((v) => SEAT_COL[(v - VIEW.R + 4) % 4]);
+    const on = g.players.map((p) => vsOf(p.seat)).sort();
+    const bkey = boardKey(board, cols, on, winterOf(C, board));
+    // donalar: avval joyini hisoblaymiz, bir katakda bir nechta bo'lsa — kichrayib yonma-yon
+    const items = [];
+    const groups = {};
     g.players.forEach((p, pi) => p.camels.forEach((real, ci) => {
       const w = walks.get(`${pi}-${ci}`);
       const pos = w ? w.at : real; // yurayotgan bo'lsa — oraliq katak
-      const [r, c] = posRC(p.seat, pos, ci, lay);
-      const key = `${r},${c}`;
-      const k = (occupancy[key] = (occupancy[key] || 0) + 1) - 1;
-      const movable = pi === me && myTurn && g.phase === 'move' && !g.autoMove && g.movable.includes(ci);
-      const skin = pi === me ? (C.S.me?.caravan?.skin || p.skin || 'classic') : (p.skin || 'classic');
-      camels.push(camelHtml(p.seat, skin, `tok ${movable ? 'mv' : ''} ${pos >= HOME ? 'athome' : ''} ${w ? 'walk' : ''} ${ludo ? 'pin' : ''} ${p.out ? 'gone' : ''}`,
-        movable ? `data-cv="move" data-c="${ci}"` : '', `--r:${r};--c:${c};--o:${k}`));
+      if (p.out && !w && real < 0) return;
+      const [r, c] = rcOf(p, pos, ci);
+      const it = { p, pi, ci, pos, r, c, w };
+      items.push(it);
+      if (pos >= 0 && pos < HOME) (groups[`${r},${c}`] ||= []).push(it);
     }));
-    // yura oladigan tuyalar uchun borish joyi (raqam bilan) ko'rsatiladi
+    for (const grp of Object.values(groups)) if (grp.length > 1) grp.forEach((it, k) => { const o = OFF[Math.min(4, grp.length)][k % 4]; it.ox = o[0]; it.oy = o[1]; it.s = 0.74; });
+    const pawns = items.map((it) => {
+      const { p, pi, ci, pos, r, c, w } = it;
+      const movable = pi === me && myTurn && g.phase === 'move' && !g.autoMove && g.movable.includes(ci);
+      const skin = pi === me && !g.spectator ? (C.S.me?.caravan?.skin || p.skin || 'classic') : (p.skin || 'classic');
+      const s0 = it.s ?? (pos >= HOME ? 0.72 : 1);
+      return `<span class="lp ${movable ? 'mv' : ''} ${w ? 'walk' : ''} ${pos < 0 ? 'inbase' : ''} ${pos >= HOME ? 'athome' : ''}" data-pk="${pi}-${ci}" style="color:${SEAT_COL[p.seat]};--r:${r};--c:${c};--s:${s0};--ox:${it.ox || 0};--oy:${it.oy || 0};z-index:${(movable ? 80 : 40) + Math.round(r * 2)}" ${movable ? `data-cv="move" data-c="${ci}"` : ''}>${pawnSvg(skin)}</span>`;
+    });
+    // yura oladigan donalar uchun borish joyi
     if (myTurn && g.phase === 'move' && g.die && !g.autoMove) {
       const P0 = g.players[me];
       for (const ci of g.movable) {
         const from = P0.camels[ci];
         const to = from < 0 ? 0 : from + g.die;
-        const [r, c] = posRC(P0.seat, to, ci, lay);
-        camels.push(`<i class="cvdest" style="--r:${r};--c:${c};--sc:${SEAT_COL[P0.seat]}">${from < 0 ? '↗' : '+' + g.die}</i>`);
+        const [r, c] = rcOf(P0, to, ci);
+        pawns.push(`<i class="lpdest" style="--r:${r};--c:${c};color:${SEAT_COL[P0.seat]}"></i>`);
       }
     }
     const card = (p, i) => `<div class="cvpl ${i === shownCur ? 'cur' : ''} ${p.out ? 'dead' : ''}" style="--sc:${SEAT_COL[p.seat]}"><div class="avring ${i === shownCur ? 'on' : ''}">${C.avatar(i === me && !g.spectator ? { name: C.S.me.name, photo_url: C.S.me.photo_url, vip: C.S.me.vip } : p, 30)}</div><div class="grow" style="min-width:0"><b>${C.esc(i === me && !g.spectator ? T('you') : p.name)}</b><span>${T('homeN', { n: p.home })}${p.auto ? ' · ' + T('auto') : ''}</span></div></div>`;
@@ -285,8 +291,9 @@ const game = makeGame({
     const spinFace = 1 + (Math.floor(now / 75) % 6);
     const canRoll = g.cur === me && g.phase === 'roll' && !tapSpin;
     const idleI = g.phase === 'roll' ? g.cur : g.lastRoll?.p ?? g.cur;
-    const corner = (seat) => {
-      const i = g.players.findIndex((p) => p.seat === seat);
+    const corner = (vseat) => {
+      const i = g.players.findIndex((p) => vsOf(p.seat) === vseat);
+      const seat = vseat;
       if (i < 0) return '<div class="cvcor"></div>';
       let inner = '';
       const rec = recOf(i), recSpin = rec && now - rec.at < SPIN_MS;
@@ -310,7 +317,7 @@ const game = makeGame({
         <span class="pill glass" style="font-size:13px;padding:6px 10px">⏱ <span class="pkclock">${Math.ceil(left / 1000)}</span></span>
       </div>
       <div class="cvrow">${corner(3)}${corner(0)}</div>
-      <div class="cvboardwrap"><div class="cvboard ${lay} ${board}" data-k="${board}">${cells.join('')}<div class="cvfx" data-keep></div>${camels.join('')}</div></div>
+      <div class="cvboardwrap"><div class="ldboard ld-${board}"><div class="ldsvg" data-keep data-fill="${bkey}"></div><div class="cvfx" data-keep></div>${pawns.join('')}</div></div>
       <div class="cvrow">${corner(2)}${corner(1)}</div>
       <div class="cvctrl">
         <div class="grow col" style="gap:6px;min-width:0"><div class="dkstatus ${status[0]}">${status[1]}</div>${pin}</div>
@@ -333,4 +340,4 @@ void SEAT_NAME_KEY;
 
 export const { init, onMsg, view, click, active, backTarget, shopBody } = game;
 export const cvT = (k, v) => game.T(k, v);
-export const vipCaravanPreview = () => `${camelHtml(3, 'shadow', 'big')}${camelHtml(0, 'gold', 'big')}${camelHtml(1, 'snow', 'big')}${dieHtml(6, 'shadow', 'mini')}${dieHtml(6, 'gold', 'mini')}${dieHtml(5, 'crystal', 'mini')}`;
+export const vipCaravanPreview = () => `${pawnPv(3, 'shadow', 'big')}${pawnPv(0, 'gold', 'big')}${pawnPv(1, 'snow', 'big')}${dieHtml(6, 'shadow', 'mini')}${dieHtml(6, 'gold', 'mini')}${dieHtml(5, 'crystal', 'mini')}`;

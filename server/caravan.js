@@ -1,21 +1,21 @@
-// Ludo 2 (Karvon) — 2–4 o'yinchi, har birida 4 ta tuya. Zar tashlanadi, tuyalar sahro yo'li bo'ylab yuradi va karvonsaroyga kiradi.
-// Yo'l — 11×11 maydon chetidagi 40 katak. Har bir o'yinchining tuyasi o'z boshlanish katagidan chiqadi,
-// 38 qadam yurib, o'z yo'lagiga (4 katak) burilad va markazdagi karvonsaroyga (43-qadam) aniq son bilan kiradi.
-// Qoidalar: tuyani chiqarish uchun 6 kerak; 6 tushsa yana tashlanadi; raqib tuyasi ustiga tushsangiz — u bazaga qaytadi
-// (vohalar va boshlanish kataklari xavfsiz) va yana tashlaysiz. Hamma tuyasini birinchi kiritgan — g'olib.
+// Ludo 2 — klassik Ludo: 2–4 o'yinchi, har birida 4 ta dona. 15×15 taxta: yo'l 52 katak,
+// har bir o'yinchining donasi o'z boshlanish katagidan chiqadi, 51 katak yurib o'z yo'lagiga (5 katak) buriladi
+// va markazdagi uyga (56-qadam) aniq son bilan kiradi.
+// Qoidalar: donani chiqarish uchun 6 kerak; 6 tushsa yana tashlanadi; raqib donasi ustiga tushsangiz — u bazaga qaytadi
+// (yulduzchali va boshlanish kataklari xavfsiz) va yana tashlaysiz. Hamma donasini birinchi kiritgan — g'olib.
 
-export const TRACK = 40;
-export const LANE = 4;
-export const HOME = TRACK - 2 + LANE + 1; // 43 — karvonsaroy
+export const TRACK = 52;
+export const LANE = 5;
+export const HOME = TRACK - 2 + LANE + 1; // 56 — uy (markaz)
 export const CAMELS = 4;
 export const AUTO_MS = Number(process.env.CV_AUTO_MS || 900); // yagona variant bo'lsa — shuncha vaqtdan keyin o'zi yuradi
 export const ROLL_MS = 15_000;
 export const MOVE_MS = 20_000;
-// o'tirish joylari: 2 kishi — qarama-qarshi, 3 — 0,1,2, 4 — hammasi
+// o'tirish joylari (0 — o'ng yuqori, 1 — o'ng past, 2 — chap past, 3 — chap yuqori): 2 kishi — qarama-qarshi
 export const SEATS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
-export const startOf = (seat) => seat * 10 + 7;
-export const OASES = [2, 12, 22, 32];
-export const SAFE = new Set([...OASES, 7, 17, 27, 37]);
+export const startOf = (seat) => ((seat + 1) % 4) * 13;
+export const OASES = [8, 21, 34, 47]; // yulduzchali kataklar
+export const SAFE = new Set([...OASES, 0, 13, 26, 39]);
 
 export class CaravanGame {
   /** players: [{id,name,isBot,vip,level,skin, rerolls}] */

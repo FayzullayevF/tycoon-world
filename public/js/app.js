@@ -255,7 +255,10 @@ function onMsg(m) {
     case 'toast': toast(m.key ? t('toastKeys.' + m.key, m) : esc(m.text)); return;
     case 'spin': return startWheel(m.idx, m.prize);
     case 'admin': return onAdmin(m);
-    case 'error': toast(t('errors.' + m.code), true); if (m.code === 'money') notify('error'); if (m.code === 'no_spins') S.wheelSpin = null; break;
+    case 'error': toast(t('errors.' + m.code), true); if (m.code === 'money') notify('error'); if (m.code === 'no_spins') S.wheelSpin = null;
+      // yurish rad etildi — ekrandagi holat eskirgan bo'lishi mumkin: serverdan haqiqiy holatni so'raymiz
+      if (/_bad_move$|^un_bad$|^mf_/.test(m.code || '')) { const g2 = g2Active(); if (g2) send({ t: g2.prefix + 'Sync' }); }
+      break;
     case 'invoice':
       if (tg?.openInvoice) tg.openInvoice(m.link, (status) => { if (status === 'paid') { toast(t('paid')); notify(); } });
       else window.open(m.link, '_blank');
@@ -1923,7 +1926,17 @@ function admGames() {
   }, 10000);
 }
 let lastWhere = '';
+// Bir kadr ichida ketma-ket kelgan chizishlar birlashtiriladi (masalan, bir nechta xabar birdan kelsa):
+// birinchisi darhol, qolganlari keyingi kadrda bir marta — telefon qotmaydi.
+let renderQ = 0, renderAt = 0;
 function render() {
+  const now = performance.now();
+  if (now - renderAt < 14) { if (!renderQ) renderQ = requestAnimationFrame(() => { renderQ = 0; render(); }); return; }
+  renderAt = now;
+  if (renderQ) { cancelAnimationFrame(renderQ); renderQ = 0; }
+  renderNow();
+}
+function renderNow() {
   // admin panel uchun: hozir qaysi ekrandaman (faqat o'zgarganda yuboriladi)
   if (S.me) {
     const w = S.room ? (S.game ? 'tycoonGame' : 'tycoonRoom') : Sea.active() ? 'sea' : Dk.active() ? 'durak' : Bm.active() ? 'boom' : Cv.active() ? 'caravan' : g2Active()?.key || S.screen;
@@ -2066,7 +2079,8 @@ function ask(text, cb) {
 $app.addEventListener('click', (ev) => {
   const el = ev.target.closest(G2_SEL + '[data-lang],[data-sea],[data-dk],[data-bm],[data-cv],[data-bl],[data-mt],[data-tf],[data-sd],[data-act],[data-bid],[data-g],[data-nav],[data-go],[data-map],[data-cell],[data-react],[data-skin],[data-buyskin],[data-vip],[data-lang],[data-color],[data-kick],[data-overlay]');
   if (!el || !$app.contains(el)) return; // faqat ilova ichidagi tugmalar (html/body atributlari emas)
-  const d = el.dataset;
+  // nusxa: ekran qayta chizilganda element atributlari o'zgarsa ham, bosilgan paytdagi qiymatlar saqlanadi
+  const d = { ...el.dataset };
   if (d.act === 'sheetX') { const ov = el.closest('.overlay'); if (ov) ov.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
   if (d.sea) return Sea.click(d);
   if (d.dk) return Dk.click(d);

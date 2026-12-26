@@ -1047,7 +1047,7 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .bmdeck .bmc{--w:72px;position:absolute;left:0;top:0}
 .bmdeck .st2{transform:translate(3px,3px)}.bmdeck .st3{transform:translate(6px,6px)}
 .bmdeck.live{animation:pkglow 1.4s infinite;border-radius:12px}
-@keyframes pkglow{50%{filter:drop-shadow(0 0 12px #FFD66B)}}
+@keyframes pkglow{50%{transform:scale(1.07)}}
 .bmdeck .dn{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:1px 7px}
 .bmpile .bmc{--w:72px;transform:rotate(6deg)}
 .bmpeek{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:14px;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
@@ -1795,3 +1795,74 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .mfaim{position:absolute;left:50%;top:22px;transform:translateX(-50%);font-size:20px}
 .mfvotes{position:absolute;right:4px;top:3px;min-width:20px;height:20px;border-radius:10px;background:#FF5A5A;color:#fff;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center}
 .mfdone{position:absolute;left:5px;bottom:4px;font-style:normal;color:#3BE38A;font-weight:900}
+
+/* ===== Ludo 2 (v30): klassik 15×15 taxta, pawn donalar, yengil animatsiya ===== */
+.cvboardwrap{padding:6px 3px 0;display:flex;justify-content:center}
+.ldboard{position:relative;width:min(98vw,60vh,540px);aspect-ratio:1;border-radius:12px;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 12px 28px rgba(0,0,0,.5);contain:layout;touch-action:manipulation}
+.ldboard.ld-neon{box-shadow:0 0 0 2px #5A66FF,0 0 22px rgba(90,102,255,.45),0 12px 28px rgba(0,0,0,.5)}
+.ldsvg{position:absolute;inset:0;border-radius:12px;overflow:hidden}
+.ldsvg svg,.cvmini svg{width:100%;height:100%;display:block}
+.lp{position:absolute;left:0;top:0;width:calc(100% / 15);height:calc(100% / 15);transform-origin:50% 78%;
+  transform:translate3d(calc((var(--c) + var(--ox,0)) * 100%),calc((var(--r) + var(--oy,0)) * 100%),0) scale(var(--s,1));transition:transform .16s ease-out;will-change:transform;pointer-events:none}
+.lp svg{position:absolute;left:-17%;bottom:12%;width:134%;height:168%;overflow:visible}
+.lp.walk{transition:transform .15s ease-out}
+.lp.back{transition:transform .045s linear}
+.lp.mv{pointer-events:auto;cursor:pointer}
+.lp.mv::after{content:"";position:absolute;inset:-40% -25% -15%}
+.lp.mv::before{content:"";position:absolute;left:8%;right:8%;top:30%;bottom:-2%;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px currentColor;animation:lpring .7s ease-in-out infinite alternate}
+.lp.mv svg{animation:lpbob .45s ease-in-out infinite alternate}
+@keyframes lpbob{to{transform:translateY(-16%)}}
+@keyframes lpring{from{transform:scale(.75);opacity:1}to{transform:scale(1.08);opacity:.55}}
+.lpdest{position:absolute;left:0;top:0;width:calc(100% / 15);height:calc(100% / 15);transform:translate(calc(var(--c) * 100%),calc(var(--r) * 100%));pointer-events:none;z-index:30}
+.lpdest::before{content:"";position:absolute;inset:26%;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #fff;opacity:.75;animation:cvdp 1s infinite}
+.lppv{display:inline-block;width:28px;height:35px;vertical-align:bottom}.lppv svg{width:100%;height:100%;overflow:visible}
+.lppv.big{width:34px;height:42px}
+.cvhero{gap:0}.cvhero .lppv{margin-right:-4px}
+.cvfx{position:absolute;inset:0;pointer-events:none;z-index:120}
+.ldboard .cvpuff,.ldboard .cvburst{left:calc(100% * (var(--c) + .5) / 15);top:calc(100% * (var(--r) + .5) / 15)}
+.ldboard .cvpuff{width:6.4%}
+.cvmini{background:none;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.cvrow{padding:6px 8px 0}
+@media (prefers-reduced-motion:reduce){.lp.mv svg,.lp.mv::before{animation:none}}
+/* ===== v30: tiniq donalar — chetida chiziq yo'q (shaxmat, shashka, nardi) ===== */
+.chp{display:flex;width:92%;height:92%;font-size:0;text-shadow:none!important;filter:none}
+.chp svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1.5px 1.2px rgba(0,0,0,.42))}
+.chp.w{--pf:#FFFFFF}.chp.b{--pf:#2B2B2E}
+.chp.cs-ice.w{--pf:#E3F4FF}.chp.cs-ice.b{--pf:#174A78}
+.chp.cs-gold.w{--pf:#FFD66B}.chp.cs-gold.b{--pf:#26221C}
+.chp.cs-gold.b svg{filter:drop-shadow(0 0 1.5px #F2C14E) drop-shadow(0 1.5px 1.2px rgba(0,0,0,.45))}
+.chp.cs-ruby.w{--pf:#FFE6EC}.chp.cs-ruby.b{--pf:#9A1030}
+.chp.mv{filter:none}
+.chhero .chp,.chpromo .chp{width:46px;height:46px}.pkpv .chp.pv{width:30px;height:30px;display:inline-flex}
+.chpromo .chp{width:48px;height:48px}
+.ndc::after{display:none}
+.ndc{background:radial-gradient(circle at 38% 30%,#FFFFFF 0,#F6F6F6 42%,#D9D9D9 100%);box-shadow:0 1.5px 2.5px rgba(0,0,0,.45)}
+.ndc.s1{background:radial-gradient(circle at 38% 30%,#5C5C60 0,#232326 52%,#0B0B0C 100%)}
+.ndc.mv{animation:none;box-shadow:0 1.5px 2.5px rgba(0,0,0,.45)}
+.ndc.sel{transform:scale(1.12) translateY(-2px);box-shadow:0 0 0 2px #fff,0 0 12px rgba(255,255,255,.85),0 4px 6px rgba(0,0,0,.5)}
+.ndboard .ndc.mv{box-shadow:0 0 0 2px #2FBF71,0 1.5px 2.5px rgba(0,0,0,.45)}
+.ndc.ns-gold,.ndc.ns-ruby,.ndc.ns-gold.s1,.ndc.ns-ruby.s1{box-shadow:0 1.5px 2.5px rgba(0,0,0,.45)}
+.ckc .ndc{width:82%}
+/* Nardi: ochiq, bir-biriga mos ranglar */
+.ndboard{--fr:#C9945C;--fd:#FBF2DF;--t1:#D2693C;--t2:#4D8C7F;--bar:#B07D47;box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.25)}
+.ndboard.nb-green{--fr:#8C6B45;--fd:#E6F3E1;--t1:#3E8E5E;--t2:#E2B85C;--bar:#7A5B38}
+.ndboard.nb-royal{--fr:#6E2F47;--fd:#FFF6E8;--t1:#9A3050;--t2:#D9A441;--bar:#5A2338}
+.ndhalf{box-shadow:inset 0 0 10px rgba(120,80,30,.12)}
+.ndtri{opacity:.92}
+.ndoff{background:rgba(0,0,0,.12)}
+.ndmini{--fr:#C9945C;--fd:#FBF2DF;--t1:#D2693C}.ndmini.nb-green{--fr:#8C6B45;--fd:#E6F3E1;--t1:#3E8E5E}.ndmini.nb-royal{--fr:#6E2F47;--fd:#FFF6E8;--t1:#9A3050}
+.hero-nardi{background:linear-gradient(160deg,#C9945C,#7A5230)}
+
+/* ===== v30: yengil animatsiyalar — faqat transform/opacity (telefon GPU'si o'zi chizadi, qayta bo'yash yo'q) ===== */
+@keyframes ndpulse{to{opacity:.7}}
+.token.cur{animation:none;filter:drop-shadow(0 0 5px var(--c)) drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.token.cur svg{animation:tokbob .55s ease-in-out infinite alternate}
+@keyframes tokbob{to{transform:translateY(-3px)}}
+.token.prem.cur{animation:none;filter:drop-shadow(0 0 9px var(--c)) drop-shadow(0 0 2px #FFE7A3)}
+.snow{inset:-200px 0 0 0;will-change:transform}
+.snow.s1{animation:snowfallT 9s linear infinite}
+.snow.s2{animation:snowfallT2 14s linear infinite}
+@keyframes snowfallT{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,200px,0)}}
+@keyframes snowfallT2{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,180px,0)}}
+.garland i{will-change:opacity}
+@keyframes blink{50%{opacity:.35}}

@@ -68,7 +68,16 @@ const absOf = (me, pos) => (me === 0 ? pos : (pos + 12) % 24);
 // ekrandagi ustun: yuqori qator chapdan → men pos 11..0, pastki qator chapdan → 12..23
 const colOf = (pos) => (pos < 12 ? { top: true, c: 11 - pos } : { top: false, c: pos - 12 });
 
-function spinTicks(api) { const t0 = Date.now(); clearInterval(spinTicks.t); spinTicks.t = setInterval(() => { api.C.render(); if (Date.now() - t0 > SPIN_MS + 80) clearInterval(spinTicks.t); }, 75); }
+// zar aylanishi: faqat zar yuzlari almashadi (butun ekran qayta chizilmaydi), to'xtaganda bir marta chiziladi
+const PIPS9 = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function spinTicks(api, ms = SPIN_MS + 40) {
+  const t0 = Date.now(); clearInterval(spinTicks.t); clearTimeout(spinTicks.e);
+  spinTicks.t = setInterval(() => {
+    document.querySelectorAll('.nddice .cvdie.tumble').forEach((el) => { const on = PIPS9[1 + Math.floor(Math.random() * 6)]; el.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', on.includes(i))); });
+    if (Date.now() - t0 > 1600) clearInterval(spinTicks.t);
+  }, 80);
+  spinTicks.e = setTimeout(() => api.C.render(), ms);
+}
 
 const game = makeGame({
   key: 'nardi', prefix: 'nd', attr: 'nd', emoji: '🎲', maxN: 2, L, loseIcon: '🎲', noBoosts: true,
