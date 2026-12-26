@@ -2,12 +2,14 @@
 import * as Nd from './nardi.js';
 import * as Ck from './checkers.js';
 import * as Ch from './chess.js';
+import * as Un from './uno.js';
 
 // key, prefix (xabar), attr (data-*), emoji, modul, nom, VIP namunasi
 export const G2 = [
   { key: 'nardi', prefix: 'nd', attr: 'nd', e: '🎲', mod: Nd, name: () => Nd.ndT('name'), vip: () => Nd.vipNardiPreview() },
   { key: 'checkers', prefix: 'ck', attr: 'ck', e: '⚪', mod: Ck, name: () => Ck.ckT('name'), vip: () => Ck.vipPreview() },
   { key: 'chess', prefix: 'ch', attr: 'chs', e: '♟', mod: Ch, name: () => Ch.chT('name'), vip: () => Ch.vipPreview() },
+  { key: 'uno', prefix: 'un', attr: 'un', e: '🌈', mod: Un, name: () => Un.unT('name'), vip: () => Un.vipPreview() },
 ];
 export const G2_KEYS = G2.map((g) => g.key);
 // xabar turi: prefiks + Katta harf (masalan ndGame); 'chat', 'unwatch' kabilar bilan adashmaslik uchun

@@ -4,6 +4,7 @@ import { TableHub, partyProfile } from './tablehub.js';
 import { NardiGame } from './nardi.js';
 import { CheckersGame } from './checkers.js';
 import { ChessGame } from './chess.js';
+import { UnoGame } from './uno.js';
 
 const std = (id) => ({ id, price: 0, tier: 'std' });
 const med = (id, price) => ({ id, price, tier: 'med' });
@@ -46,11 +47,29 @@ export const CHESS_CFG = {
   act(g, pi, msg) { return msg.a === 'move' ? g.move(pi, msg.from, msg.to, msg.promo) : { err: 'bad' }; },
 };
 
+// ---- Rangli (Uno uslubida) ----
+export const UN_BACKS = [std('classic'), med('neon', 150), med('galaxy', 250), vip('gold')];
+export const UNO_CFG = {
+  key: 'uno', prefix: 'un', minN: 2, maxN: 6, botEnv: 'UN_BOT_MS', botMs: 1000, Game: UnoGame,
+  kinds: [{ kind: 'back', plural: 'backs', list: UN_BACKS, vipDefault: 'gold' }],
+  boostItems: [],
+  async boosts(th, u, isVip) { return { back: partyProfile(UNO_CFG, u, isVip).back }; },
+  act(g, pi, msg) {
+    if (msg.a === 'play') return g.play(pi, msg.id, msg.color);
+    if (msg.a === 'color') return g.setColor(pi, msg.c);
+    if (msg.a === 'draw') return g.drawCard(pi);
+    if (msg.a === 'pass') return g.pass(pi);
+    if (msg.a === 'one') return g.sayOne(pi);
+    return { err: 'bad' };
+  },
+};
+
 // key, prefix (xabar boshi), guruhdagi /game uchun: emoji, nom, max o'yinchi, havola
 export const GAMES2 = [
   { key: 'nardi', prefix: 'nd', cfg: NARDI_CFG, e: '🎲', name: { uz: 'Nardi', ru: 'Нарды', en: 'Nardi' }, max: 2, catalog: { boards: ND_BOARDS, skins: ND_SKINS, dice: ND_DICE, boosts: [] } },
   { key: 'checkers', prefix: 'ck', cfg: CHECKERS_CFG, e: '⚪', name: { uz: 'Shashka', ru: 'Шашки', en: 'Checkers' }, max: 2, catalog: { boards: CK_BOARDS, skins: CK_SKINS, boosts: [] } },
   { key: 'chess', prefix: 'ch', cfg: CHESS_CFG, e: '♟', name: { uz: 'Shaxmat', ru: 'Шахматы', en: 'Chess' }, max: 2, catalog: { boards: CH_BOARDS, skins: CH_SKINS, boosts: [] } },
+  { key: 'uno', prefix: 'un', cfg: UNO_CFG, e: '🌈', name: { uz: 'Rangli', ru: 'Цвета', en: 'Colors' }, max: 4, catalog: { backs: UN_BACKS, boosts: [] } },
 ];
 export const GAMES2_KEYS = GAMES2.map((g) => g.key);
 export const makeGames2 = (hub) => Object.fromEntries(GAMES2.map((g) => [g.key, new TableHub(hub, g.cfg)]));
