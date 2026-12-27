@@ -95,6 +95,67 @@ const SFX = {
   lose() { [392, 349, 311, 262].forEach((f, i) => tone(f, i * 0.2, 0.3, 'triangle', 0.15)); },
 };
 
+// ---- Premium donalar uchun o'z ovozlari (Ludo): har bir VIP dona yurganda, zar tashlaganda va navbati kelganda
+// boshqacha eshitiladi — buni xonadagi hamma eshitadi
+function crackle(at, n, vol = 0.22) { for (let i = 0; i < n; i++) noise(at + i * 0.028 + Math.random() * 0.02, 0.025, vol * (0.6 + Math.random() * 0.6), 2500 + Math.random() * 3500); }
+function whoosh(at, dur, vol, f0, f1) {
+  const c = ctx, t0 = c.currentTime + at, len = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  const g = c.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+}
+const bell = (f, at, dur = 0.35, vol = 0.12) => { tone(f, at, dur, 'sine', vol); tone(f * 2.76, at, dur * 0.5, 'sine', vol * 0.35); };
+const THEMES = {
+  fire: {
+    step() { crackle(0, 3, 0.2); whoosh(0, 0.16, 0.35, 500, 1400); },
+    dice() { whoosh(0, 0.45, 0.5, 300, 2200); crackle(0.05, 8, 0.18); },
+    turn() { whoosh(0, 0.5, 0.55, 200, 1800); crackle(0.1, 10, 0.2); tone(196, 0.05, 0.35, 'sawtooth', 0.06, 392); },
+    cap() { noise(0, 0.5, 0.6, 300); whoosh(0, 0.6, 0.6, 1800, 200); crackle(0.1, 12, 0.25); },
+    home() { whoosh(0, 0.7, 0.5, 300, 3000); [392, 523, 659, 784].forEach((f, i) => tone(f, 0.1 + i * 0.08, 0.25, 'sawtooth', 0.05)); crackle(0.2, 14, 0.2); },
+  },
+  snow: {
+    step() { bell(2093, 0, 0.18, 0.07); bell(2637, 0.04, 0.16, 0.05); noise(0, 0.05, 0.12, 6000); },
+    dice() { for (let i = 0; i < 6; i++) bell([2093, 2349, 2637][i % 3], i * 0.06, 0.15, 0.05); },
+    turn() { [1319, 1568, 2093, 2637].forEach((f, i) => bell(f, i * 0.09, 0.45, 0.08)); },
+    cap() { noise(0, 0.35, 0.35, 5000); [1568, 1319, 1047].forEach((f, i) => bell(f, 0.05 + i * 0.1, 0.3, 0.08)); },
+    home() { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => bell(f, i * 0.1, 0.6, 0.09)); },
+  },
+  gold: {
+    step() { tone(1976, 0, 0.12, 'sine', 0.08); tone(2637, 0.03, 0.15, 'sine', 0.05); },
+    dice() { for (let i = 0; i < 5; i++) tone(1800 + Math.random() * 1400, i * 0.06, 0.1, 'sine', 0.06); },
+    turn() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.07, 0.4, 'triangle', 0.09)); },
+    cap() { [1568, 1175, 784].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.1)); noise(0, 0.2, 0.3, 4000); },
+    home() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * 0.09, 0.5, 'triangle', 0.1)); for (let i = 0; i < 8; i++) tone(2000 + Math.random() * 1500, 0.3 + i * 0.05, 0.1, 'sine', 0.05); },
+  },
+  shadow: {
+    step() { tone(110, 0, 0.14, 'sine', 0.25, 70); whoosh(0, 0.14, 0.25, 900, 300); },
+    dice() { whoosh(0, 0.4, 0.45, 1200, 200); tone(82, 0, 0.4, 'sine', 0.2, 55); },
+    turn() { tone(65, 0, 0.6, 'sawtooth', 0.08, 98); whoosh(0, 0.6, 0.4, 200, 900); tone(311, 0.25, 0.4, 'sine', 0.06); },
+    cap() { tone(55, 0, 0.6, 'sawtooth', 0.15, 35); whoosh(0, 0.5, 0.6, 2000, 150); },
+    home() { tone(98, 0, 0.8, 'sawtooth', 0.08, 196); [311, 392, 466].forEach((f, i) => tone(f, 0.2 + i * 0.12, 0.5, 'sine', 0.08)); },
+  },
+  sultan: {
+    step() { tone(147, 0, 0.12, 'sine', 0.25, 110); noise(0, 0.04, 0.3, 2500); },
+    dice() { [0, 0.1, 0.16, 0.26].forEach((at, i) => { tone(i % 2 ? 220 : 147, at, 0.1, 'sine', 0.22, 110); noise(at, 0.04, 0.25, 2500); }); },
+    turn() { [587, 622, 740, 784, 880].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.09)); tone(147, 0, 0.5, 'sine', 0.2, 110); },
+    cap() { tone(110, 0, 0.4, 'sine', 0.3, 60); [880, 784, 622].forEach((f, i) => tone(f, 0.1 + i * 0.09, 0.2, 'triangle', 0.09)); },
+    home() { [587, 740, 880, 1175].forEach((f, i) => tone(f, i * 0.1, 0.4, 'triangle', 0.1)); [0, 0.15, 0.3].forEach((at) => noise(at, 0.05, 0.3, 2500)); },
+  },
+};
+export const SOUND_THEMES = Object.keys(THEMES);
+/** Premium ovoz: theme — dona turi (fire/snow/gold/shadow/sultan), ev — step/dice/turn/cap/home. Mavzu bo'lmasa — false */
+export function sfxTheme(theme, ev) {
+  const fn = THEMES[theme]?.[ev];
+  if (!fn) return false;
+  if (!enabled) return true;
+  if (!ac() || ctx.state !== 'running') return true;
+  try { fn(); } catch { /* */ }
+  return true;
+}
+
 export function sfx(name) {
   if (!enabled || !SFX[name]) return;
   if (!ac() || ctx.state !== 'running') return;

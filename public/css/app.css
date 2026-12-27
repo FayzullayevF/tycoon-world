@@ -1866,3 +1866,15 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 @keyframes snowfallT2{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,180px,0)}}
 .garland i{will-change:opacity}
 @keyframes blink{50%{opacity:.35}}
+/* ===== Ludo premium: Olov donasi izi, olovli zar ===== */
+.cvpuff.tr-fire{width:7.4%;background:radial-gradient(circle at 50% 60%,rgba(255,246,170,.95) 0 16%,rgba(255,140,30,.85) 34%,rgba(220,40,10,.45) 56%,transparent 72%);border-radius:50% 50% 45% 45%/60% 60% 40% 40%;animation:cvfire 1.1s ease-out forwards}
+@keyframes cvfire{0%{opacity:0;transform:translate(-50%,-40%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-110%) scale(.35)}}
+.cvpuff.tr-shadow{background:radial-gradient(circle,rgba(40,20,70,.9) 0 26%,rgba(90,60,160,.5) 50%,transparent 72%)}
+.cvdie.dd-fire{background:linear-gradient(145deg,#FFB347,#E2361A 60%,#8E1608);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 0 14px rgba(255,110,30,.75)}.cvdie.dd-fire i.on{background:#FFF3C4;box-shadow:0 0 4px #FFD24A}
+.cvdie.dd-fire.land,.cvdie.dd-gold.land,.cvdie.dd-crystal.land,.cvdie.dd-shadow.land{position:relative}
+.cvdie.dd-fire.land::after,.cvdie.dd-gold.land::after,.cvdie.dd-crystal.land::after,.cvdie.dd-shadow.land::after{content:"";position:absolute;inset:-60%;border-radius:50%;pointer-events:none;animation:ddburst .7s ease-out forwards;background:radial-gradient(circle,rgba(255,200,80,.0) 30%,rgba(255,150,40,.75) 45%,rgba(255,80,20,.0) 70%)}
+.cvdie.dd-gold.land::after{background:radial-gradient(circle,transparent 30%,rgba(255,220,110,.8) 45%,transparent 70%)}
+.cvdie.dd-crystal.land::after{background:radial-gradient(circle,transparent 30%,rgba(160,215,255,.85) 45%,transparent 70%)}
+.cvdie.dd-shadow.land::after{background:radial-gradient(circle,transparent 30%,rgba(140,90,255,.7) 45%,transparent 70%)}
+@keyframes ddburst{from{transform:scale(.4);opacity:1}to{transform:scale(1.25);opacity:0}}
+.cvcor.prem-fire .cvpl{box-shadow:0 0 0 1.5px #FF8A2A,0 0 14px rgba(255,110,30,.55);background:linear-gradient(135deg,rgba(120,30,10,.75),rgba(40,16,10,.75))}

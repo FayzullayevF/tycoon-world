@@ -155,7 +155,7 @@ export function makeGame(cfg) {
         if (m.state.phase === 'over') s.again = [];
         cfg.onGame(api, m.state, m.events || [], prev);
         const mine = m.state.waiting?.includes(m.state.me), was = prev?.waiting?.includes(prev?.me);
-        if (mine && !was && m.state.phase !== 'over') { C.sfx('turn'); C.haptic('light'); }
+        if (mine && !was && m.state.phase !== 'over') { if (!cfg.turnSfx?.(api, m.state)) C.sfx('turn'); C.haptic('light'); }
         break;
       }
       case 'Rewards': s.rewards = m.rewards; break;

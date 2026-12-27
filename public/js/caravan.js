@@ -3,6 +3,7 @@
 // butun ekranni qayta chizmasdan, faqat o'sha elementni o'zgartiradi.
 import { makeGame } from './gamekit.js';
 import { FILL } from './morph.js';
+import { sfxTheme } from './sound.js';
 import { TRACK, HOME, BOARDS, startOf, posRC, rotFor, ludoSvg, ensureSprite } from './caravanboard.js';
 
 const SEAT_COL = ['#E8453C', '#2FB34A', '#F7B500', '#2F8FE8'];
@@ -34,8 +35,8 @@ const L = {
     roll: '🎲 Zar tashlash', reroll: '🎲 Qayta tashlash ({n})', pickCamel: 'Yuradigan donani bosing', needSix: 'Donani chiqarish uchun 6 kerak', home: 'Uy', homeN: '🏁 {n}/4',
     evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} {v} donasini bazaga qaytardi!', evHome: '🏁 {p} donasi uyga yetdi!', evNoMove: '{p}: yurish yo\'q', evThree6: '{p}: uch marta 6 — navbat o\'tdi', evAgain: '🎲 Yana tashlaysiz!', capturedYou: '😱 {p} donangizni bazaga qaytardi',
     tapDie: 'Navbatingiz — zarni bosing 🎲', autoGo: "⚡ Yagona yurish — o'zi yuryapti", boards: 'Stollar', boardT: "Stol ko'rinishi", boardN: { classic: 'Klassik', ludo: 'Qishki', neon: 'Tungi', garden: "Bog'" },
-    skinN: { shadow: 'Qora', classic: 'Klassik', desert: 'Belbog\'li', silk: 'Chiziqli', ikat: 'Atlas', gold: 'Oltin', snow: 'Qorbobo', sultan: 'Sulton' },
-    dieN: { shadow: 'Qora', classic: 'Oq zar', wood: 'Yog\'och', ruby: 'Yoqut', gold: 'Oltin', crystal: 'Billur' },
+    skinN: { fire: 'Olov', shadow: 'Qora', classic: 'Klassik', desert: 'Belbog\'li', silk: 'Chiziqli', ikat: 'Atlas', gold: 'Oltin', snow: 'Qorbobo', sultan: 'Sulton' },
+    dieN: { fire: 'Olovli', shadow: 'Qora', classic: 'Oq zar', wood: 'Yog\'och', ruby: 'Yoqut', gold: 'Oltin', crystal: 'Billur' },
     boostAbout: "Zaxiradagi har bir «qayta tashlash» keyingi o'yinda bir marta yoqmagan zarni qayta tashlash imkonini beradi.", boostN: '{n} ta qayta tashlash', vipPerkD: "Har o'yinda 1 ta bepul qayta tashlash",
     packT: '👑 Sulton to\'plami', packD: 'Toj kiygan Sulton donalari + 5 qayta tashlash + 200 olmos',
     rulesList: [
@@ -52,8 +53,8 @@ const L = {
     roll: '🎲 Бросить кубик', reroll: '🎲 Перебросить ({n})', pickCamel: 'Нажмите на фишку, которая пойдёт', needSix: 'Чтобы вывести фишку, нужна 6', home: 'Дом', homeN: '🏁 {n}/4',
     evRoll: '{p}: 🎲 {d}', evCapture: '⚔️ {p} отправил фишку {v} на базу!', evHome: '🏁 Фишка {p} дошла до дома!', evNoMove: '{p}: нет хода', evThree6: '{p}: три шестёрки — ход переходит', evAgain: '🎲 Бросаете ещё раз!', capturedYou: '😱 {p} отправил вашу фишку на базу',
     tapDie: 'Ваш ход — нажмите на кубик 🎲', autoGo: '⚡ Единственный ход — выполняется сам', boards: 'Столы', boardT: "Вид стола", boardN: { classic: 'Классика', ludo: 'Зимний', neon: 'Ночь', garden: 'Сад' },
-    skinN: { shadow: 'Чёрный', classic: 'Классика', desert: 'С поясом', silk: 'Полоски', ikat: 'Икат', gold: 'Золото', snow: 'Снеговик', sultan: 'Султан' },
-    dieN: { shadow: 'Чёрный', classic: 'Белый кубик', wood: 'Дерево', ruby: 'Рубин', gold: 'Золото', crystal: 'Хрусталь' },
+    skinN: { fire: 'Огонь', shadow: 'Чёрный', classic: 'Классика', desert: 'С поясом', silk: 'Полоски', ikat: 'Икат', gold: 'Золото', snow: 'Снеговик', sultan: 'Султан' },
+    dieN: { fire: 'Огненный', shadow: 'Чёрный', classic: 'Белый кубик', wood: 'Дерево', ruby: 'Рубин', gold: 'Золото', crystal: 'Хрусталь' },
     boostAbout: 'Каждый переброс из запаса в следующей игре позволит один раз перебросить неудачный кубик.', boostN: '{n} перебросов', vipPerkD: 'Один бесплатный переброс в каждой игре',
     packT: '👑 Набор султана', packD: 'Фишки султана с короной + 5 перебросов + 200 алмазов',
     rulesList: [
@@ -70,8 +71,8 @@ const L = {
     roll: '🎲 Roll the die', reroll: '🎲 Re-roll ({n})', pickCamel: 'Tap the pawn to move', needSix: 'You need a 6 to leave the base', home: 'Home', homeN: '🏁 {n}/4',
     evRoll: '{p}: 🎲 {d}', evCapture: "⚔️ {p} sent {v}'s pawn back to base!", evHome: "🏁 {p}'s pawn made it home!", evNoMove: '{p}: no move', evThree6: '{p}: three 6s — turn passes', evAgain: '🎲 Roll again!', capturedYou: '😱 {p} sent your pawn back to base',
     tapDie: 'Your turn — tap the die 🎲', autoGo: '⚡ Only one move — playing it for you', boards: 'Tables', boardT: "Table style", boardN: { classic: 'Classic', ludo: 'Winter', neon: 'Night', garden: 'Garden' },
-    skinN: { shadow: 'Black', classic: 'Classic', desert: 'Belted', silk: 'Striped', ikat: 'Ikat', gold: 'Gold', snow: 'Snowman', sultan: 'Sultan' },
-    dieN: { shadow: 'Black', classic: 'White die', wood: 'Wood', ruby: 'Ruby', gold: 'Gold', crystal: 'Crystal' },
+    skinN: { fire: 'Fire', shadow: 'Black', classic: 'Classic', desert: 'Belted', silk: 'Striped', ikat: 'Ikat', gold: 'Gold', snow: 'Snowman', sultan: 'Sultan' },
+    dieN: { fire: 'Fire', shadow: 'Black', classic: 'White die', wood: 'Wood', ruby: 'Ruby', gold: 'Gold', crystal: 'Crystal' },
     boostAbout: 'Each re-roll in stock lets you re-roll a bad die once in your next game.', boostN: '{n} re-rolls', vipPerkD: 'One free re-roll every game',
     packT: "👑 Sultan's set", packD: 'Crowned Sultan pawns + 5 re-rolls + 200 diamonds',
     rulesList: [
@@ -114,6 +115,12 @@ const boardPick = (api) => `<div class="cvboards">${BOARDS.map((id) => `<button 
 const VIEW = { R: 0 };
 const vsOf = (seat) => (seat + VIEW.R) % 4;
 const rcOf = (p, pos, ci) => posRC(vsOf(p.seat), pos, ci);
+// premium ovoz: dona turiga qarab (Olov, Qorbobo, Oltin, Qora, Sulton); zar — zar turiga qarab
+const DIE_SND = { fire: 'fire', gold: 'gold', shadow: 'shadow', crystal: 'snow' };
+let SND = { me: -1, skinMe: null, dieMe: null };
+const skinSnd = (g, i) => (i === SND.me && SND.skinMe ? SND.skinMe : g.players[i]?.skin);
+const dieSnd = (g, i) => DIE_SND[i === SND.me && SND.dieMe ? SND.dieMe : g.players[i]?.die] || skinSnd(g, i);
+const play = (theme, ev, fallback, C) => { if (!sfxTheme(theme, ev) && fallback) C.sfx(fallback); };
 
 // Dona uyga yetganda: oddiy o'yinchiga — kichik uchqunlar, VIP — portlash/salut (≈0.9 s)
 function burst(api, p, ci) {
@@ -193,11 +200,11 @@ function walk(api, g, e) {
     w.timer = setTimeout(back, BACK_MS);
   };
   const step = () => {
-    if (!path.length) { if (vk) { api.C.sfx('boom'); api.C.haptic?.('medium'); return back(); } return end(); }
+    if (!path.length) { if (vk) { play(skinSnd(g, e.p), 'cap', 'boom', api.C); api.C.haptic?.('medium'); return back(); } return end(); }
     if (p.vip && w.at >= 0) puff(api, p, w.at, e.c);
     w.at = path.shift();
     place(key, p, w.at, e.c);
-    api.C.sfx('step');
+    play(skinSnd(g, e.p), 'step', 'step', api.C);
     w.timer = setTimeout(step, STEP_MS);
   };
   w.stop = () => { w.stopped = true; end(); };
@@ -225,16 +232,19 @@ const game = makeGame({
     const { C, T, st } = api;
     const s = st(), me = g.me;
     const nm = (i) => (i === me && !g.spectator ? T('you') : C.esc(g.players[i]?.name || '?'));
+    SND = { me: g.spectator ? -1 : me, skinMe: C.S.me?.caravan?.skin, dieMe: C.S.me?.caravan?.die };
     for (const e of events) {
-      if (e.k === 'roll') { C.sfx('dice'); (s.lastBy ||= {})[e.p] = e.d; s.rolled = { d: e.d, at: Date.now(), p: e.p }; (s.recBy ||= {})[e.p] = { d: e.d, at: Date.now() }; spinTicks(api); }
+      if (e.k === 'roll') { play(dieSnd(g, e.p), 'dice', 'dice', C); (s.lastBy ||= {})[e.p] = e.d; s.rolled = { d: e.d, at: Date.now(), p: e.p }; (s.recBy ||= {})[e.p] = { d: e.d, at: Date.now() }; spinTicks(api); }
       else if (e.k === 'move') walk(api, g, e);
-      else if (e.k === 'capture') { C.sfx('boom'); if (e.victim === me) { s.pin = ['bad', T('capturedYou', { p: nm(e.p) })]; C.notify('warning'); } else s.pin = ['good', T('evCapture', { p: nm(e.p), v: nm(e.victim) })]; }
-      else if (e.k === 'home') { C.sfx('win'); s.pin = ['good', T('evHome', { p: nm(e.p) })]; }
+      else if (e.k === 'capture') { if (e.victim === me) { s.pin = ['bad', T('capturedYou', { p: nm(e.p) })]; C.notify('warning'); } else s.pin = ['good', T('evCapture', { p: nm(e.p), v: nm(e.victim) })]; }
+      else if (e.k === 'home') { play(skinSnd(g, e.p), 'home', 'win', C); s.pin = ['good', T('evHome', { p: nm(e.p) })]; }
       else if (e.k === 'three6') setTimeout(() => { s.pin = ['bad', T('evThree6', { p: nm(e.p) })]; C.render(); }, SPIN_MS);
       else if (e.k === 'again' && e.p === me) s.pin = ['good', T('evAgain')];
+      else if (e.k === 'turn' && e.p !== me && g.players[e.p]?.vip) play(skinSnd(g, e.p), 'turn', null, C); // premium o'yinchi navbati — hamma eshitadi
       else if (e.k === 'over') C.sfx(e.winner === me ? 'win' : 'lose');
     }
   },
+  turnSfx: (api, g) => g.players[g.me]?.vip && sfxTheme(api.C.S.me?.caravan?.skin || g.players[g.me]?.skin, 'turn'),
   gameView(api) {
     const { C, T, st } = api;
     const s = st(), g = s.game, me = g.me;
@@ -303,7 +313,8 @@ const game = makeGame({
       else if (rec && !live) inner = dieHtml(recSpin ? spinFace : rec.d, dieOf(i), `mid ${recSpin ? 'tumble' : 'land'}`);
       else if (live) inner = dieHtml(s.lastBy?.[me] || 6, dieOf(i), 'mid');
       else if (!rec && !hold && i === idleI) inner = dieHtml(g.lastRoll?.p === i ? g.lastRoll.d : (s.lastBy?.[i] || 6), dieOf(i), 'mid idle');
-      return `<div class="cvcor s${seat}">${card(g.players[i], i)}<div class="cvslot ${live ? 'live' : ''} ${i === me ? 'mine' : ''}" ${live ? 'data-cv="roll"' : ''}>${inner}${live ? '<em class="cvtap">👆</em>' : ''}</div></div>`;
+      const skinI = i === me && !g.spectator ? (C.S.me?.caravan?.skin || g.players[i].skin) : g.players[i].skin;
+      return `<div class="cvcor s${seat} ${g.players[i].vip && skinI === 'fire' ? 'prem-fire' : ''}">${card(g.players[i], i)}<div class="cvslot ${live ? 'live' : ''} ${i === me ? 'mine' : ''}" ${live ? 'data-cv="roll"' : ''}>${inner}${live ? '<em class="cvtap">👆</em>' : ''}</div></div>`;
     };
     const status = hold ? (spinI === me ? ['my', '🎲 …'] : ['info', T('turnOf', { p: C.esc(g.players[spinI]?.name || '') })])
       : myTurn ? (g.phase === 'roll' ? ['my', T('tapDie')] : g.autoMove ? ['my', T('autoGo')] : ['my', T('pickCamel')]) : ['info', T('turnOf', { p: C.esc(g.players[g.cur]?.name || '') })];
@@ -340,4 +351,4 @@ void SEAT_NAME_KEY;
 
 export const { init, onMsg, view, click, active, backTarget, shopBody } = game;
 export const cvT = (k, v) => game.T(k, v);
-export const vipCaravanPreview = () => `${pawnPv(3, 'shadow', 'big')}${pawnPv(0, 'gold', 'big')}${pawnPv(1, 'snow', 'big')}${dieHtml(6, 'shadow', 'mini')}${dieHtml(6, 'gold', 'mini')}${dieHtml(5, 'crystal', 'mini')}`;
+export const vipCaravanPreview = () => `${pawnPv(3, 'fire', 'big')}${pawnPv(2, 'shadow', 'big')}${pawnPv(0, 'gold', 'big')}${pawnPv(1, 'snow', 'big')}${dieHtml(6, 'shadow', 'mini')}${dieHtml(6, 'fire', 'mini')}${dieHtml(5, 'crystal', 'mini')}`;

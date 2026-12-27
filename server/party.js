@@ -22,12 +22,12 @@ export const BM_BOOSTS = [
 export const CV_SKINS = [
   { id: 'classic', price: 0, tier: 'std' }, { id: 'desert', price: 0, tier: 'std' },
   { id: 'silk', price: 150, tier: 'med' }, { id: 'ikat', price: 250, tier: 'med' },
-  { id: 'shadow', price: 0, vip: true, tier: 'vip' }, { id: 'gold', price: 0, vip: true, tier: 'vip' }, { id: 'snow', price: 0, vip: true, tier: 'vip' },
+  { id: 'shadow', price: 0, vip: true, tier: 'vip' }, { id: 'gold', price: 0, vip: true, tier: 'vip' }, { id: 'snow', price: 0, vip: true, tier: 'vip' }, { id: 'fire', price: 0, vip: true, tier: 'vip' },
   { id: 'sultan', price: 0, stars: true, tier: 'stars' },
 ];
 export const CV_DICE = [
   { id: 'classic', price: 0, tier: 'std' }, { id: 'wood', price: 120, tier: 'med' }, { id: 'ruby', price: 220, tier: 'med' },
-  { id: 'shadow', price: 0, vip: true, tier: 'vip' }, { id: 'gold', price: 0, vip: true, tier: 'vip' }, { id: 'crystal', price: 0, vip: true, tier: 'vip' },
+  { id: 'shadow', price: 0, vip: true, tier: 'vip' }, { id: 'gold', price: 0, vip: true, tier: 'vip' }, { id: 'crystal', price: 0, vip: true, tier: 'vip' }, { id: 'fire', price: 0, vip: true, tier: 'vip' },
 ];
 // Stol ko'rinishi (qoidalar bir xil, har kim o'zi uchun tanlaydi)
 export const CV_BOARDS = [
@@ -57,7 +57,7 @@ export const BOOM_CFG = {
 };
 export const CARAVAN_CFG = {
   key: 'caravan', prefix: 'cv', minN: 2, maxN: 4, botEnv: 'CV_BOT_MS', botMs: 1300, Game: CaravanGame,
-  kinds: [{ kind: 'skin', plural: 'skins', list: CV_SKINS, vipDefault: 'shadow' }, { kind: 'die', plural: 'dice', list: CV_DICE, vipDefault: 'shadow' }, { kind: 'board', plural: 'boards', list: CV_BOARDS, vipDefault: 'classic' }],
+  kinds: [{ kind: 'skin', plural: 'skins', list: CV_SKINS, vipDefault: 'fire' }, { kind: 'die', plural: 'dice', list: CV_DICE, vipDefault: 'fire' }, { kind: 'board', plural: 'boards', list: CV_BOARDS, vipDefault: 'classic' }],
   boostItems: CV_BOOSTS,
   // har o'yinda: VIP — 1 ta bepul qayta tashlash; zaxiradan +1 (yechiladi)
   async boosts(th, u, vip) {

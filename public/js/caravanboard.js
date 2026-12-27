@@ -42,6 +42,7 @@ const basePawn = (body = 'currentColor', head = 'currentColor', extra = '', ring
 export const PAWN_SPRITE = `<svg class="lpsprite" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="lpShade" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
 <linearGradient id="lpGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B0"/><stop offset=".45" stop-color="#F5C542"/><stop offset="1" stop-color="#B9831C"/></linearGradient>
+<linearGradient id="lpFire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#B8160C"/><stop offset=".45" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FFC23A"/></linearGradient><radialGradient id="lpFireCore" cx=".5" cy=".6" r=".5"><stop offset="0" stop-color="#FFF6B0"/><stop offset="1" stop-color="#FFB020" stop-opacity="0"/></radialGradient>
 <pattern id="lpSilk" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="2" height="4" fill="#fff" opacity=".35"/></pattern>
 <pattern id="lpIkat" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M2.5 0l2.5 2.5-2.5 2.5L0 2.5z" fill="#fff" opacity=".38"/></pattern>
 </defs>
@@ -54,6 +55,9 @@ ${sym('gold', basePawn('url(#lpGold)', 'currentColor', '', '#FFE9A3'))}
 ${sym('snow', `${shadow}<circle cx="12" cy="21" r="6.6" fill="#FBFDFF" stroke="#C9D8EA" stroke-width=".8"/><circle cx="12" cy="11.6" r="4.9" fill="#FFFFFF" stroke="#C9D8EA" stroke-width=".8"/>`
   + '<rect x="7.4" y="5.1" width="9.2" height="1.9" rx=".9" fill="currentColor"/><path d="M8.9 5.4l.6-4.2h5l.6 4.2z" fill="currentColor"/><path d="M8.2 15.1q3.8 2.2 7.6 0v1.7q-3.8 2.2-7.6 0z" fill="currentColor"/><path d="M14.6 16.3l1.2 3.4-1.8.2z" fill="currentColor"/>'
   + '<circle cx="10.4" cy="10.8" r=".8" fill="#222"/><circle cx="13.6" cy="10.8" r=".8" fill="#222"/><path d="M12 12.2l2.6 .9-2.6.5z" fill="#F07A12"/><circle cx="12" cy="20" r=".8" fill="#222"/><circle cx="12" cy="22.8" r=".8" fill="#222"/>')}
+${sym('fire', `${shadow}<ellipse cx="12" cy="25.4" rx="7.8" ry="2.4" fill="currentColor" stroke="#fff" stroke-width="1"/>`
+  + '<path d="M12 1.2c1.2 3.3 4.6 4.8 5.8 8.8 1.1 3.6-.2 6.4-1.3 7.6 1.6-.4 2.8-1.8 3.2-3.2 1.6 3.6.8 8.6-3.4 10.6-2.4 1.1-6.2 1.1-8.6 0-4.2-2-5-7-3.4-10.6.4 1.4 1.6 2.8 3.2 3.2-1.1-1.2-2.4-4-1.3-7.6C7.4 6 10.8 4.5 12 1.2z" fill="url(#lpFire)" stroke="#FFE08A" stroke-width=".7"/>'
+  + '<path d="M12 9.6c.8 2 2.8 3 3 5.6.2 2.4-1.2 4.4-3 4.4s-3.2-2-3-4.4c.2-2.6 2.2-3.6 3-5.6z" fill="url(#lpFireCore)"/><circle cx="12" cy="16.6" r="2.4" fill="currentColor" stroke="#fff" stroke-width=".8"/>')}
 ${sym('sultan', basePawn('currentColor', 'currentColor', '', '#FFE9A3') + '<path d="M7.4 5.2l1.4-3.4 1.8 2.4 1.4-3 1.4 3 1.8-2.4 1.4 3.4z" fill="url(#lpGold)" stroke="#9A6A12" stroke-width=".4"/>')}
 </svg>`;
 export function ensureSprite() {
