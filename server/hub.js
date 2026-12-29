@@ -33,6 +33,7 @@ import {
   tzDay, weekKey, dailyState, questsFor, applyQuestProgress, WHEEL, spinState, rollWheel,
   newBadges, BADGE_REWARD, BADGES, allBadgesDone, ALL_BADGES_VIP_DAYS, leagueOf, WEEKLY_POINTS, WEEKLY_PRIZES, DAILY_REWARDS,
 } from './progress.js';
+const FIRST_GIFT = Number(process.env.FIRST_GIFT || 100);
 import { CATALOG, UI_THEMES, FONT_SIZES, item, owns, prefs } from './shop.js';
 
 export const PLAYER_COLORS = ['#E5484D', '#2BC48A', '#F5B942', '#4FB3E8', '#A06CF0', '#F08A24'];
@@ -103,6 +104,28 @@ export class Hub {
     return (u.username && this.admins.usernames.includes(u.username.toLowerCase())) || this.admins.ids.includes(String(u.id));
   }
   isVip(u) { return this.isAdmin(u) || (u.vip_until || 0) > Date.now(); }
+  // Birinchi o'yin sovg'asi: hali hech narsa o'ynamagan odam birinchi o'yinini tugatsa — +FIRST_GIFT olmos
+  firstState(u) {
+    const meta = u.meta || {};
+    if (meta.firstGift) return 'done';
+    const played = (u.games || 0) > 0 || Object.values(meta).some((v) => v && typeof v === 'object' && (v.games || 0) > 0);
+    if (played) return 'old';
+    (this.firstTodo ||= new Set()).add(String(u.id));
+    return 'todo';
+  }
+  async giveFirstGift(id) {
+    id = String(id);
+    if (!this.firstTodo?.has(id)) return;
+    this.firstTodo.delete(id);
+    try {
+      const u = await this.store.get(id);
+      if (!u || (u.meta || {}).firstGift) return;
+      await this.setUser(id, { meta: { ...(u.meta || {}), firstGift: Date.now() } });
+      await this.addDiamonds(id, FIRST_GIFT);
+      this.send(id, { t: 'firstGift', n: FIRST_GIFT });
+      this.sendMe(id);
+    } catch (e) { console.error('[firstGift]', e.message); }
+  }
 
   me(u) {
     const vip = this.isVip(u);
@@ -118,6 +141,7 @@ export class Hub {
       spins: spinState(meta, vip),
       quests: questsFor(meta, u.id).list,
       refs: (u.stats || {}).refs || 0,
+      firstGame: this.firstState(u), firstGiftN: FIRST_GIFT,
       sea: seaProfile(u, vip),
       durak: durakProfile(u, vip),
       boom: boomProfile(u, vip),
@@ -218,6 +242,16 @@ export class Hub {
     }
   }
 
+  // bot holatini yozib qo'yish (o'zgarganda) — admin paneldagi "Chiqib ketganlar" bo'limi uchun
+  async markBot(id, state) {
+    id = String(id);
+    if (!/^\d+$/.test(id)) return;
+    try {
+      const u = this.clients.get(id)?.user || await this.store.get(id);
+      if (!u || u.bot_state === state) return;
+      await this.setUser(id, { bot_state: state, bot_at: Date.now() });
+    } catch (e) { console.error('[bot] markBot', e.message); }
+  }
   async setUser(id, fields) {
     const u = await this.store.update(id, fields);
     const c = this.clients.get(String(id));
@@ -1011,6 +1045,7 @@ export class Hub {
   // Tugagan o'yinni umumiy tarixga yozish (admin → O'yinlar)
   recordPlay(game, r, players, o = {}) {
     const now = Date.now();
+    for (const p of players) if (!p.bot && this.firstTodo?.has(String(p.id))) setTimeout(() => this.giveFirstGift(p.id), 2500); // natija ekrani chiqib bo'lgach
     this.store.addPlay({
       game, code: r?.code || null, mode: o.mode || null, private: !!(o.private ?? (r?.set?.priv || r?.priv)), reason: o.reason || null,
       players, info: o.info || {}, started_at: r?.startedAt || r?.createdAt || now, ended_at: now,
@@ -1125,7 +1160,7 @@ export class Hub {
         const u = await this.store.get(target);
         if (!u) return this.err(id, 'not_found');
         const payments = await this.store.listPayments(target, 20);
-        return reply({ user: { ...this.me(u), banned: u.banned, created_at: u.created_at, last_seen: u.last_seen, referred_by: u.referred_by, online: this.clients.has(target), room: this.userRoom.get(target) || null }, payments });
+        return reply({ user: { ...this.me(u), banned: u.banned, created_at: u.created_at, last_seen: u.last_seen, referred_by: u.referred_by, bot_state: u.bot_state || null, bot_at: Number(u.bot_at || 0), online: this.clients.has(target), room: this.userRoom.get(target) || null }, payments });
       }
       case 'vip': {
         const u = await this.store.get(target); if (!u) return;
@@ -1185,6 +1220,17 @@ export class Hub {
           this.rooms.delete(room.code);
         }
         return reply(await this.gamesData(msg));
+      }
+      case 'botCheck': {
+        if (!this.payments?.probe) return this.err(id, 'payments_off');
+        if (this.botChecking) return reply({ running: true });
+        this.botChecking = true;
+        const ids = (await this.store.allUserIds()).filter((x) => /^\d+$/.test(x));
+        reply({ started: true, total: ids.length });
+        this.payments.probe(ids, (n, r) => this.send(id, { t: 'admin', op: 'botCheckProg', n, ...r }))
+          .then((r) => this.send(id, { t: 'admin', op: 'botCheckDone', ...r }))
+          .finally(() => { this.botChecking = false; });
+        return;
       }
       case 'broadcast': {
         const text = String(msg.text || '').slice(0, 3500);

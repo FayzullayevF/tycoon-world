@@ -2,15 +2,27 @@
 import pg from 'pg';
 
 const JSON_COLS = ['skins', 'meta', 'stats', 'badges'];
+// bot holati: 'ok' — xabar boradi, 'blocked' — botni bloklagan (chiqib ketgan), 'deleted' — akkaunt o'chirilgan,
+// 'nostart' — mini appga kirgan, lekin botda /start bosmagan (xabar yuborib bo'lmaydi), null — hali tekshirilmagan
+export const LEFT = ['blocked', 'deleted'];
+const funnel = (us, now) => {
+  const w = now - 7 * 864e5;
+  return {
+    left: us.filter((u) => LEFT.includes(u.bot_state)).length, left7d: us.filter((u) => LEFT.includes(u.bot_state) && (u.bot_at || 0) >= w).length,
+    noStart: us.filter((u) => u.bot_state === 'nostart').length, active7d: us.filter((u) => (u.last_seen || 0) >= w).length,
+    inactive: us.filter((u) => !LEFT.includes(u.bot_state) && (u.last_seen || 0) < w).length, noPlay: us.filter((u) => !u.games).length,
+    unknown: us.filter((u) => !u.bot_state).length,
+  };
+};
 const COLS = ['name', 'username', 'photo_url', 'lang', 'rating', 'games', 'wins', 'streak', 'best_streak',
   'diamonds', 'vip_until', 'skin', 'skins', 'color', 'last_daily', 'banned', 'last_seen', 'weekly', 'week',
-  'referred_by', 'meta', 'stats', 'badges'];
+  'referred_by', 'meta', 'stats', 'badges', 'bot_state', 'bot_at'];
 
 function defaults(id) {
   return {
     id: String(id), name: 'Player', username: null, photo_url: null, lang: null, rating: 1000, games: 0, wins: 0,
     streak: 0, best_streak: 0, diamonds: 50, vip_until: 0, skin: 'classic', skins: ['classic'], color: null, last_daily: null,
-    banned: false, last_seen: 0, weekly: 0, week: null, referred_by: null, meta: {}, stats: {}, badges: [], created_at: new Date(),
+    banned: false, last_seen: 0, weekly: 0, week: null, referred_by: null, meta: {}, stats: {}, badges: [], bot_state: null, bot_at: 0, created_at: new Date(),
   };
 }
 
@@ -55,7 +67,7 @@ class MemoryStore {
     const r = me.meta[game].rating ?? 1000;
     return 1 + [...this.users.values()].filter((u) => !u.banned && (u.meta?.[game]?.games || 0) > 0 && (u.meta[game].rating ?? 1000) > r).length;
   }
-  pub(u) { return { id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, rating: u.rating, wins: u.wins, games: u.games, vip_until: u.vip_until, weekly: u.weekly, diamonds: u.diamonds, banned: u.banned, last_seen: u.last_seen, created_at: u.created_at }; }
+  pub(u) { return { id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, rating: u.rating, wins: u.wins, games: u.games, vip_until: u.vip_until, weekly: u.weekly, diamonds: u.diamonds, banned: u.banned, last_seen: u.last_seen, created_at: u.created_at, bot_state: u.bot_state || null, bot_at: u.bot_at || 0 }; }
   async top(limit = 50, by = 'rating', week = null) {
     let list = [...this.users.values()].filter((u) => !u.banned);
     if (by === 'weekly') list = list.filter((u) => u.week === week && u.weekly > 0);
@@ -72,8 +84,11 @@ class MemoryStore {
     if (q) { const s = q.toLowerCase(); list = list.filter((u) => u.id.includes(s) || (u.name || '').toLowerCase().includes(s) || (u.username || '').toLowerCase().includes(s)); }
     if (filter === 'vip') list = list.filter((u) => u.vip_until > now);
     if (filter === 'banned') list = list.filter((u) => u.banned);
+    if (filter === 'left') list = list.filter((u) => LEFT.includes(u.bot_state));
+    if (filter === 'inactive') list = list.filter((u) => !LEFT.includes(u.bot_state) && (u.last_seen || 0) < now - 7 * 864e5);
+    if (filter === 'noplay') list = list.filter((u) => !u.games);
     const key = { new: (u) => +new Date(u.created_at), rating: (u) => u.rating, games: (u) => u.games, seen: (u) => u.last_seen, diamonds: (u) => u.diamonds }[sort] || ((u) => +new Date(u.created_at));
-    list.sort((a, b) => key(b) - key(a));
+    list.sort(filter === 'left' ? (a, b) => (b.bot_at || 0) - (a.bot_at || 0) : (a, b) => key(b) - key(a));
     return { total: list.length, list: list.slice(offset, offset + limit).map((u) => this.pub(u)) };
   }
   async adminStats() {
@@ -82,7 +97,7 @@ class MemoryStore {
     const pay = this.payments;
     return {
       users: us.length, newToday: us.filter((u) => +new Date(u.created_at) >= t0).length, new7d: us.filter((u) => +new Date(u.created_at) >= now - 7 * 864e5).length,
-      activeToday: us.filter((u) => u.last_seen >= t0).length, vip: us.filter((u) => u.vip_until > now).length, banned: us.filter((u) => u.banned).length,
+      activeToday: us.filter((u) => u.last_seen >= t0).length, ...funnel(us, now), vip: us.filter((u) => u.vip_until > now).length, banned: us.filter((u) => u.banned).length,
       gamesToday: this.games.filter((g) => g.ended_at >= t0).length, gamesTotal: this.games.length,
       starsTotal: pay.reduce((s, p) => s + p.amount, 0), stars30d: pay.filter((p) => p.at >= now - 30 * 864e5).reduce((s, p) => s + p.amount, 0), payments: pay.length,
     };
@@ -148,7 +163,7 @@ class MemoryStore {
     return r;
   }
   async allUserIds() { return [...this.users.values()].filter((u) => !u.banned).map((u) => u.id); }
-  async greetTargets() { return [...this.users.values()].filter((u) => !u.banned).map((u) => ({ id: u.id, name: u.name, lang: u.lang, meta: u.meta || {} })); }
+  async greetTargets() { return [...this.users.values()].filter((u) => !u.banned && !LEFT.includes(u.bot_state) && u.bot_state !== 'nostart').map((u) => ({ id: u.id, name: u.name, lang: u.lang, meta: u.meta || {}, bot_state: u.bot_state })); }
   async resetWeekly() { for (const u of this.users.values()) { u.weekly = 0; } }
   async getSetting(k) { return this.settings.get(k) ?? null; }
   async setSetting(k, v) { this.settings.set(k, v); }
@@ -201,6 +216,8 @@ class PgStore {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS stats JSONB NOT NULL DEFAULT '{}';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS badges JSONB NOT NULL DEFAULT '[]';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS bot_state TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS bot_at BIGINT NOT NULL DEFAULT 0;
       CREATE INDEX IF NOT EXISTS users_rating_idx ON users (rating DESC);
       CREATE INDEX IF NOT EXISTS users_weekly_idx ON users (weekly DESC);
       CREATE TABLE IF NOT EXISTS payments (
@@ -273,8 +290,8 @@ class PgStore {
     const { rows } = await this.q(`UPDATE users SET ${sets} WHERE id=$1 RETURNING *`, [String(id), ...keys.map((k) => fields[k])]);
     return this.row(rows[0]);
   }
-  pubCols() { return 'id, name, username, photo_url, rating, wins, games, vip_until, weekly, diamonds, banned, last_seen, created_at'; }
-  pub(r) { return { ...r, vip_until: Number(r.vip_until), last_seen: Number(r.last_seen || 0) }; }
+  pubCols() { return 'id, name, username, photo_url, rating, wins, games, vip_until, weekly, diamonds, banned, last_seen, created_at, bot_state, bot_at'; }
+  pub(r) { return { ...r, vip_until: Number(r.vip_until), last_seen: Number(r.last_seen || 0), bot_at: Number(r.bot_at || 0) }; }
   async top(limit = 50, by = 'rating', week = null) {
     const { rows } = by === 'weekly'
       ? await this.q(`SELECT ${this.pubCols()} FROM users WHERE NOT banned AND week=$2 AND weekly>0 ORDER BY weekly DESC LIMIT $1`, [limit, week])
@@ -290,8 +307,11 @@ class PgStore {
     if (q) { args.push(`%${q.toLowerCase()}%`); where.push(`(id LIKE $${args.length} OR lower(name) LIKE $${args.length} OR lower(coalesce(username,'')) LIKE $${args.length})`); }
     if (filter === 'vip') { args.push(Date.now()); where.push(`vip_until > $${args.length}`); }
     if (filter === 'banned') where.push('banned');
+    if (filter === 'left') where.push(`bot_state IN ('blocked','deleted')`);
+    if (filter === 'inactive') { args.push(Date.now() - 7 * 864e5); where.push(`coalesce(bot_state,'') NOT IN ('blocked','deleted') AND last_seen < $${args.length}`); }
+    if (filter === 'noplay') where.push('games = 0');
     const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
-    const order = { new: 'created_at DESC', rating: 'rating DESC', games: 'games DESC', seen: 'last_seen DESC', diamonds: 'diamonds DESC' }[sort] || 'created_at DESC';
+    const order = filter === 'left' ? 'bot_at DESC' : { new: 'created_at DESC', rating: 'rating DESC', games: 'games DESC', seen: 'last_seen DESC', diamonds: 'diamonds DESC' }[sort] || 'created_at DESC';
     const total = (await this.q(`SELECT COUNT(*)::int AS n FROM users ${w}`, args)).rows[0].n;
     const { rows } = await this.q(`SELECT ${this.pubCols()} FROM users ${w} ORDER BY ${order} LIMIT ${Number(limit) | 0} OFFSET ${Number(offset) | 0}`, args);
     return { total, list: rows.map((r) => this.pub(r)) };
@@ -303,7 +323,14 @@ class PgStore {
       COUNT(*) FILTER (WHERE created_at >= to_timestamp($2/1000.0))::int AS "new7d",
       COUNT(*) FILTER (WHERE last_seen >= $1)::int AS "activeToday",
       COUNT(*) FILTER (WHERE vip_until > $3)::int AS vip,
-      COUNT(*) FILTER (WHERE banned)::int AS banned FROM users`, [t0, now - 7 * 864e5, now]);
+      COUNT(*) FILTER (WHERE banned)::int AS banned,
+      COUNT(*) FILTER (WHERE bot_state IN ('blocked','deleted'))::int AS "left",
+      COUNT(*) FILTER (WHERE bot_state IN ('blocked','deleted') AND bot_at >= $2)::int AS "left7d",
+      COUNT(*) FILTER (WHERE bot_state = 'nostart')::int AS "noStart",
+      COUNT(*) FILTER (WHERE last_seen >= $2)::int AS "active7d",
+      COUNT(*) FILTER (WHERE coalesce(bot_state,'') NOT IN ('blocked','deleted') AND last_seen < $2)::int AS inactive,
+      COUNT(*) FILTER (WHERE games = 0)::int AS "noPlay",
+      COUNT(*) FILTER (WHERE bot_state IS NULL)::int AS "unknown" FROM users`, [t0, now - 7 * 864e5, now]);
     const { rows: [g] } = await this.q('SELECT COUNT(*)::int AS "gamesTotal", COUNT(*) FILTER (WHERE ended_at >= $1)::int AS "gamesToday" FROM games', [t0]);
     const { rows: [p] } = await this.q(`SELECT COALESCE(SUM(amount),0)::int AS "starsTotal", COUNT(*)::int AS payments,
       COALESCE(SUM(amount) FILTER (WHERE created_at >= now() - interval '30 days'),0)::int AS "stars30d" FROM payments`);
@@ -401,7 +428,7 @@ class PgStore {
     return rows[0]?.r ?? null;
   }
   async allUserIds() { return (await this.q('SELECT id FROM users WHERE NOT banned')).rows.map((r) => r.id); }
-  async greetTargets() { return (await this.q('SELECT id, name, lang, meta FROM users WHERE NOT banned')).rows.map((r) => ({ id: r.id, name: r.name, lang: r.lang, meta: typeof r.meta === 'string' ? JSON.parse(r.meta || '{}') : r.meta || {} })); }
+  async greetTargets() { return (await this.q(`SELECT id, name, lang, meta, bot_state FROM users WHERE NOT banned AND coalesce(bot_state,'') NOT IN ('blocked','deleted','nostart')`)).rows.map((r) => ({ id: r.id, name: r.name, lang: r.lang, bot_state: r.bot_state, meta: typeof r.meta === 'string' ? JSON.parse(r.meta || '{}') : r.meta || {} })); }
   async resetWeekly() { await this.q('UPDATE users SET weekly=0 WHERE weekly<>0'); }
   async getSetting(k) { return (await this.q('SELECT value FROM settings WHERE key=$1', [k])).rows[0]?.value ?? null; }
   async setSetting(k, v) { await this.q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [k, JSON.stringify(v)]); }

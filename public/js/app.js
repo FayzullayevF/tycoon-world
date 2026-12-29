@@ -221,6 +221,7 @@ function onMsg(m) {
     }
     case 'live': S.live = m; break;
     case 'groupState': S.groupAsk = m.member === true ? false : m.member === false || ls.get('tw_group') !== '1'; break;
+    case 'firstGift': S.modal = { type: 'firstGift', n: m.n }; notify('success'); sfx('win'); break;
     case 'prices': S.prices = m.prices; S.packs = m.packs || S.packs; break;
     case 'me': {
       const first = !S.me;
@@ -231,9 +232,12 @@ function onMsg(m) {
         loadLang(want).then(() => { document.documentElement.lang = getLang(); render(); if (S.me.lang !== getLang()) send({ t: 'setLang', lang: getLang() }); });
       }
       if (!S.me.vip && mapById(S.selMap)?.vip) S.selMap = 'uz';
-      if (!S.dailyShown && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; if (S.modal?.type === 'group') S.groupAsk = true; /* guruh oynasi bonusdan keyin */ S.modal = { type: 'daily' }; }
+      if (!S.dailyShown && S.me.firstGame !== 'todo' && S.me.daily && !S.me.daily.claimed && !S.room && S.screen !== 'guide' && !(first && S.me.games === 0 && !ls.get('tw_guide'))) { S.dailyShown = true; if (S.modal?.type === 'group') S.groupAsk = true; /* guruh oynasi bonusdan keyin */ S.modal = { type: 'daily' }; }
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
-      if (first && !S.room && S.me.games === 0 && !ls.get('tw_guide') && !S.pendingCode && !S.pendingSea && !S.pendingDk && !S.pendingBm && !S.pendingCv && S.screen === 'home') { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
+      // yangi odam: qo'llanma o'rniga — bir bosishda boshlanadigan o'yinlar va birinchi o'yin sovg'asi
+      const pend = S.pendingCode || S.pendingSea || S.pendingDk || S.pendingBm || S.pendingCv || S.screen !== 'games';
+      if (first && !S.room && S.me.firstGame === 'todo' && !pend && ls.get('tw_welcome') !== '1') { ls.set('tw_welcome', '1'); S.modal = { type: 'welcome' }; S.dailyShown = true; S.screen = 'games'; }
+      else if (first && !S.room && S.me.games === 0 && S.me.firstGame !== 'todo' && !ls.get('tw_guide') && !S.pendingCode && !S.pendingSea && !S.pendingDk && !S.pendingBm && !S.pendingCv && S.screen === 'home') { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
       if (first && S.me.admin && new URLSearchParams(location.search).get('screen') === 'admin') {
         S.screen = 'admin'; S.modal = null; send({ t: 'admin', op: 'stats' });
       }
@@ -1645,7 +1649,9 @@ function modalHtml() {
   const m = S.modal;
   if (!m) return '';
   let body = '';
-  if (m.type === 'daily') {
+  if (m.type === 'welcome') body = Vi.welcomeModal();
+  else if (m.type === 'firstGift') body = Vi.firstGiftModal(m.n);
+  else if (m.type === 'daily') {
     body = `<div style="font-size:40px;text-align:center">🎁</div><b style="font-size:18px;text-align:center">${t('dailyTitle')}</b>${dailyCalendar()}
       <div class="muted" style="font-size:12px;text-align:center">${t('dailyHint')}</div>
       <button class="btn gold" data-act="claimDaily">${t('claim')} 💎${S.dailyRewards[S.me.daily.day - 1] * S.me.daily.mult}</button>`;
@@ -1714,6 +1720,9 @@ function onAdmin(m) {
   else if (m.op === 'stars') A.stars = m.stars;
   else if (m.op === 'prices' || m.op === 'setPrices') { A.prices = m.prices; A.packs = m.packs; if (m.saved) toast('✅ Narxlar saqlandi va darhol kuchga kirdi'); }
   else if (m.op === 'images') { A.imgStatus = { mapId: m.mapId, status: m.status }; if (m.imgV) S.imgV = m.imgV; A.imgBust = Date.now(); }
+  else if (m.op === 'botCheck') A.chk = m.running ? 'Tekshiruv allaqachon ketyapti…' : `Tekshirilmoqda… 0/${m.total}`;
+  else if (m.op === 'botCheckProg') A.chk = `Tekshirilmoqda… ${m.n}/${m.total} · chiqib ketgan: ${m.blocked + m.deleted}`;
+  else if (m.op === 'botCheckDone') { A.chk = `✅ Tayyor: ${m.ok} ta botda, ${m.blocked} ta bloklagan, ${m.deleted} ta akkaunt o'chgan, ${m.nostart} ta /start bosmagan`; adm('stats'); }
   else if (m.op === 'broadcast') A.bcResult = `Yuborilmoqda… (${m.total} ta)`;
   else if (m.op === 'broadcastDone') A.bcResult = `Tayyor: ${m.ok} ta yetkazildi, ${m.fail} ta xato (jami ${m.total})`;
   else if (m.op === 'message') { toast(m.ok ? 'Xabar yuborildi' : 'Bot orqali yuborib bo\'lmadi (user botni bloklagan bo\'lishi mumkin)', !m.ok); A.msg = ''; }
@@ -1736,7 +1745,24 @@ function adminView() {
   if (A.tab === 'stats') {
     const s = A.stats;
     const box = (v, l, c = '') => `<div class="astat"><b style="${c}">${v ?? '—'}</b><span>${l}</span></div>`;
-    body = !s ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="astats">
+    const pct = (n) => (s && s.users ? Math.round((n / s.users) * 100) + '%' : '');
+    const fbox = (v, l, sub, c, f) => `<button class="afun" style="--fc:${c}" ${f ? `data-act="admSet" data-k="filter" data-v="${f}" data-tab="users"` : ''}><b>${v ?? '—'}</b><span>${l}</span><small>${sub}</small></button>`;
+    body = !s ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="asec" style="margin-top:0">👥 Userlar holati</div>
+      <div class="pnote" style="font-size:12px;margin-bottom:8px">«Jami» — botga bir marta bo'lsa ham kirgan hamma (chiqib ketganlar ham shu sonning ichida). Pastdagi kartochkani bossangiz — o'sha userlar ro'yxati ochiladi.</div>
+      <div class="afuns">
+        ${fbox(s.users, 'Jami kirgan', 'hammasi', '#8FA3C7', 'all')}
+        ${fbox(s.users - (s.left || 0), 'Botda qolgan', pct(s.users - (s.left || 0)), '#3BE38A', '')}
+        ${fbox(s.active7d, 'Faol (7 kun)', pct(s.active7d), '#4FB3E8', '')}
+        ${fbox(s.inactive, 'Nofaol 7+ kun', "qaytmagan, lekin bloklamagan", '#F5B942', 'inactive')}
+        ${fbox(s.left, '🚫 Chiqib ketgan', `botni bloklagan · 7 kunda ${s.left7d ?? 0}`, '#E5484D', 'left')}
+        ${fbox(s.noPlay, "Hali o'ynamagan", pct(s.noPlay), '#B57BFF', 'noplay')}
+        ${fbox(s.noStart, '/start bosmagan', 'xabar yuborib bo\'lmaydi', '#8A8FA0', '')}
+        ${fbox(s.unknown, 'Tekshirilmagan', 'pastdagi tugma bilan tekshiring', '#5A6275', '')}
+      </div>
+      <button class="btn sm" style="margin-top:8px" data-act="adm" data-op="botCheck">🔍 Kim chiqib ketganini tekshirish</button>
+      ${A.chk ? `<div class="muted" style="font-size:12px;margin-top:6px">${esc(A.chk)}</div>` : '<div class="muted" style="font-size:11px;margin-top:6px">Userlarga xabar bormaydi — Telegram faqat botni kim bloklaganini aytadi. Bundan keyin yangi chiqib ketganlar o\'zi avtomatik yoziladi.</div>'}
+      <div class="asec">📊 Umumiy</div>
+      <div class="astats">
       ${box(s.users, 'Jami userlar')}${box(s.online, 'Hozir onlayn', 'color:var(--green)')}${box(s.newToday, 'Bugun yangi')}${box(s.new7d, '7 kunda yangi')}
       ${box(s.activeToday, 'Bugun faol')}${box(s.vip, 'VIP userlar', 'color:var(--gold)')}${box(s.playing, "Hozir o'yinda")}${box(s.queue, 'Navbatda')}
       ${box(s.gamesToday, "Bugungi o'yinlar")}${box(s.gamesTotal, "Jami o'yinlar")}${box(s.starsTotal + ' ⭐', 'Jami Stars', 'color:var(--gold)')}${box(s.stars30d + ' ⭐', '30 kunda Stars')}
@@ -1748,7 +1774,8 @@ function adminView() {
       <div class="card" style="padding:14px;margin-top:10px">
         <div class="row">${avatar(u, 52)}<div class="grow"><div style="font-weight:800;font-size:16px">${esc(u.name)} ${u.vip ? '<span class="badge-vip">VIP</span>' : ''} ${u.banned ? '<span class="badge-vip" style="background:#E5484D;color:#fff">BAN</span>' : ''}</div>
           <div class="muted" style="font-size:12px">${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${esc(u.id)}</div>
-          <div class="muted" style="font-size:12px">${u.online ? '<span style="color:var(--green)">● onlayn</span>' : 'oxirgi: ' + ago(u.last_seen)}${u.room ? ' · xona ' + esc(u.room) : ''}</div></div></div>
+          <div class="muted" style="font-size:12px">${u.online ? '<span style="color:var(--green)">● onlayn</span>' : 'oxirgi: ' + ago(u.last_seen)}${u.room ? ' · xona ' + esc(u.room) : ''}</div>
+          <div style="font-size:12px;font-weight:700;color:${['blocked', 'deleted'].includes(u.bot_state) ? '#FF7A7E' : u.bot_state === 'ok' ? 'var(--green)' : 'var(--muted)'}">${{ blocked: '🚫 Botni bloklagan (chiqib ketgan)', deleted: "🚫 Telegram akkaunti o'chirilgan", nostart: '⚠️ Botda /start bosmagan', ok: '✅ Botda bor' }[u.bot_state] || '❔ Bot holati tekshirilmagan'}${u.bot_at ? ' · ' + ago(u.bot_at) : ''}</div></div></div>
         <div class="astats" style="margin-top:12px">
           <div class="astat"><b>${u.rating}</b><span>Reyting</span></div><div class="astat"><b>${fmt(u.diamonds)}</b><span>Olmos</span></div>
           <div class="astat"><b>${u.games}</b><span>O'yinlar</span></div><div class="astat"><b>${u.wins}</b><span>G'alaba</span></div>
@@ -1772,12 +1799,13 @@ function adminView() {
     const r = A.users;
     const chip = (k, v, label) => `<button class="chip ${A[k] === v ? 'on' : ''}" data-act="admSet" data-k="${k}" data-v="${v}">${label}</button>`;
     body = `<div class="arow"><input class="ain" id="admQ" placeholder="Ism, @username yoki ID" value="${esc(A.q)}"><button class="btn sm gold" data-act="admSearch">Qidirish</button></div>
-      <div class="chips" style="margin-top:8px">${chip('filter', 'all', 'Hammasi')}${chip('filter', 'vip', 'VIP')}${chip('filter', 'banned', 'Ban')}</div>
+      <div class="chips" style="margin-top:8px">${chip('filter', 'all', 'Hammasi')}${chip('filter', 'vip', 'VIP')}${chip('filter', 'banned', 'Ban')}${chip('filter', 'left', '🚫 Chiqib ketgan')}${chip('filter', 'inactive', 'Nofaol')}${chip('filter', 'noplay', "O'ynamagan")}</div>
       <div class="chips" style="margin-top:6px">${chip('sort', 'new', 'Yangi')}${chip('sort', 'seen', 'Faol')}${chip('sort', 'rating', 'Reyting')}${chip('sort', 'games', "O'yinlar")}${chip('sort', 'diamonds', 'Olmos')}</div>
       ${!r ? '<div class="spinner" style="margin:30px auto"></div>' : `<div class="muted" style="font-size:12px;margin:10px 0 6px">Topildi: ${r.total}</div>
       <div class="col" style="gap:6px">${r.list.map((u) => `<button class="top-row" style="width:100%;text-align:left;color:inherit" data-act="admUser" data-id="${esc(u.id)}">
         ${avatar(u, 36)}<div class="grow"><div style="font-weight:800;font-size:14px">${u.online ? '<span style="color:var(--green)">●</span> ' : ''}${esc(u.name)} ${u.vip ? '<span class="badge-vip">VIP</span>' : ''}${u.banned ? ' <span class="badge-vip" style="background:#E5484D;color:#fff">BAN</span>' : ''}</div>
-        <div class="muted" style="font-size:11px">${u.username ? '@' + esc(u.username) + ' · ' : ''}${u.games} o'yin · 💎${fmt(u.diamonds)} · ${ago(u.last_seen)}</div></div><b>${u.rating}</b></button>`).join('')}</div>
+        <div class="muted" style="font-size:11px">${u.username ? '@' + esc(u.username) + ' · ' : ''}${u.games} o'yin · 💎${fmt(u.diamonds)} · ${ago(u.last_seen)}</div>
+        ${['blocked', 'deleted'].includes(u.bot_state) ? `<div style="font-size:11px;color:#FF7A7E;font-weight:700">🚫 ${u.bot_state === 'deleted' ? "akkaunt o'chirilgan" : 'botni bloklagan'} · ${ago(u.bot_at)} · ro'yxatdan ${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</div>` : ''}</div><b>${u.rating}</b></button>`).join('')}</div>
       <div class="arow" style="margin-top:10px;justify-content:center">${A.offset > 0 ? '<button class="btn sm" data-act="admPage" data-d="-30">← Oldingi</button>' : ''}${A.offset + 30 < r.total ? '<button class="btn sm" data-act="admPage" data-d="30">Keyingi →</button>' : ''}</div>`}`;
   } else if (A.tab === 'games') {
     const G = A.games;
@@ -2256,6 +2284,20 @@ $app.addEventListener('click', (ev) => {
       if (!S.room) S.screen = 'shop';
       return render();
     case 'closeModal': S.modal = null; return render();
+    case 'welcomeAll': S.modal = null; S.screen = 'games'; return render();
+    // bir bosishda o'yin: o'yin ekranini ochamiz va darhol bot bilan boshlaymiz
+    case 'quickStart': {
+      S.modal = null; haptic('medium');
+      const g = d.game, g2 = G2.find((x) => x.key === g);
+      if (g2 && S[g]) { S.screen = g; S[g].view = 'home'; }
+      else if (g === 'durak') { S.screen = 'durak'; S.durak.view = 'home'; }
+      else if (g === 'caravan') { S.screen = 'caravan'; S.caravan.view = 'home'; }
+      else return render();
+      renderNow();
+      const sel = g2 ? `[data-${g2.attr}="bot"]` : g === 'durak' ? '[data-dk="bot"]' : '[data-cv="bot"]';
+      setTimeout(() => document.querySelector(sel)?.click(), 30);
+      return;
+    }
     case 'groupGo': {
       haptic('medium'); ls.set('tw_group', '1'); S.modal = null; render();
       const link = `https://t.me/${S.links?.group || 'tycoon_world_official'}`;
@@ -2316,7 +2358,7 @@ $app.addEventListener('click', (ev) => {
     case 'admImgMap': S.admin.imgMap = d.mapId; S.admin.imgStatus = null; adm('images', { mapId: d.mapId }); return render();
     case 'admImgReset': return ask('Bu rasmni o\'chirib, Wikipedia\'dan qayta qidirilsinmi?', () => adm('imgReset', { mapId: S.admin.imgMap || 'uz', c: Number(d.c) }));
     case 'admSearch': { const A = S.admin; A.q = document.getElementById('admQ')?.value || ''; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
-    case 'admSet': { const A = S.admin; A[d.k] = d.v; A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
+    case 'admSet': { const A = S.admin; A[d.k] = d.v; if (d.tab) { A.tab = d.tab; A.user = null; } A.offset = 0; A.users = null; adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: 0 }); return render(); }
     case 'admPage': { const A = S.admin; A.offset = Math.max(0, A.offset + Number(d.d)); adm('users', { q: A.q, filter: A.filter, sort: A.sort, offset: A.offset }); return; }
     case 'admUser': S.admin.tab = 'users'; S.admin.user = null; S.admin.payments = []; adm('user', { id: d.id }); return render();
     case 'admBack': S.admin.user = null; adm('users', { q: S.admin.q, filter: S.admin.filter, sort: S.admin.sort, offset: S.admin.offset }); return render();

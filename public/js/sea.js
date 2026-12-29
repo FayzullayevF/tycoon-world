@@ -18,7 +18,7 @@ const L = {
     tfSub: "Sonlarni birlashtiring va 2048 ga yeting", sdName: "Sudoku", sdSub: "Miya uchun klassik jumboq — 4 daraja",
     blastName: "Blok Master", blastSub: "Kubiklarni joylang — qator va ustunlarni o'chiring",
     boomName: 'Portla!', caravanName: 'Ludo 2', durakName: 'Durak',
-    boomSub: "Portlovchi kartalar — 2–5 kishilik kulgili o'yin", caravanSub: "Ludo yangi ko'rinishda: tuyalarni uyga birinchi olib kel", durakSub: "Hammaga tanish karta o'yini — Durak",
+    boomSub: "Portlovchi kartalar — 2–5 kishilik kulgili o'yin", caravanSub: "Klassik Ludo: 4 ta donangni uyga birinchi olib kel", durakSub: "Hammaga tanish karta o'yini — Durak",
     sea: 'Dengiz Jangi+', seaTag: "Flotingizni joylang, raqib kemalarini toping va cho'ktiring!",
     vsBot: '🤖 Bot bilan', vsBotSub: 'Mashq va test uchun — darhol boshlanadi', easy: 'Oson', normal: "O'rta", hard: 'Qiyin',
     quick: '⚡ Tezkor o\'yin', quickSub: "Onlayn raqib (10 soniyada topilmasa — bot)", friend: "👥 Do'st bilan", friendSub: 'Xona oching, havolani yuboring', byCode: '🔑 Kod bilan',
@@ -59,7 +59,7 @@ const L = {
     tfSub: "Соединяйте числа и доберитесь до 2048", sdName: "Судоку", sdSub: "Классическая головоломка — 4 уровня",
     blastName: "Блок Мастер", blastSub: "Ставьте кубики — очищайте ряды и столбцы",
     boomName: 'Взрыв!', caravanName: 'Ludo 2', durakName: 'Дурак',
-    boomSub: 'Взрывные карты — весёлая игра на 2–5 человек', caravanSub: 'Доведите караван домой первым', durakSub: 'Всем знакомая карточная игра — Дурак',
+    boomSub: 'Взрывные карты — весёлая игра на 2–5 человек', caravanSub: 'Классическое Лудо: первым приведи 4 фишки домой', durakSub: 'Всем знакомая карточная игра — Дурак',
     sea: 'Морской бой+', seaTag: 'Расставьте флот, найдите и потопите корабли соперника!',
     vsBot: '🤖 С ботом', vsBotSub: 'Для тренировки и теста — сразу', easy: 'Легко', normal: 'Средне', hard: 'Сложно',
     quick: '⚡ Быстрая игра', quickSub: 'Онлайн-соперник (нет за 10 с — бот)', friend: '👥 С другом', friendSub: 'Создайте комнату и отправьте ссылку', byCode: '🔑 По коду',
@@ -100,7 +100,7 @@ const L = {
     tfSub: "Merge numbers and reach 2048", sdName: "Sudoku", sdSub: "The classic brain puzzle — 4 levels",
     blastName: "Block Master", blastSub: "Place cubes — clear rows and columns",
     boomName: 'Boom!', caravanName: 'Ludo 2', durakName: 'Durak',
-    boomSub: 'Exploding cards — a fun game for 2–5 players', caravanSub: 'Be the first to bring your caravan home', durakSub: 'The classic card game — Durak',
+    boomSub: 'Exploding cards — a fun game for 2–5 players', caravanSub: 'Classic Ludo: be first to bring 4 pawns home', durakSub: 'The classic card game — Durak',
     sea: 'Sea Battle+', seaTag: 'Place your fleet, find and sink the enemy ships!',
     vsBot: '🤖 Vs bot', vsBotSub: 'For practice and testing — starts instantly', easy: 'Easy', normal: 'Medium', hard: 'Hard',
     quick: '⚡ Quick match', quickSub: 'Online rival (no one in 10 s — a bot)', friend: '👥 With a friend', friendSub: 'Create a room and send the link', byCode: '🔑 By code',
@@ -338,7 +338,7 @@ export function gamesView() {
     <div class="pad lsec"><div class="lsec-t">👥 ${T('onlineGames')}</div><div class="lsec-s">${T('onlineSub')}</div></div>
     <div class="pad col" style="gap:10px">
       ${card('tycoon', '🏙', 'Tycoon World', T('tycoonSub'), { act: 'openTycoon' })}
-      ${card('caravan', '🐪', T('caravanName'), T('caravanSub'), { act: 'openCaravan' })}
+      ${card('caravan', '🎲', T('caravanName'), T('caravanSub'), { act: 'openCaravan' })}
       ${card('durak', '🃏', T('durakName'), T('durakSub'), { act: 'openDurak' })}
       ${card('sea', '⚓', T('sea'), T('seaSub'), { act: 'openSea' })}
       ${card('boom', '💣', T('boomName'), T('boomSub'), { act: 'openBoom' })}

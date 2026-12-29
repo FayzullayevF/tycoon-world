@@ -1,5 +1,12 @@
 // Telegram bot: /start xabari, Mini App tugmasi, Stars to'lovlari (long polling — webhook sozlash shart emas)
 import fs from 'node:fs';
+// Telegram xato matnidan bot holati: bloklagan / akkaunt o'chgan / /start bosmagan
+export function botErrState(msg = '') {
+  if (/blocked by the user/i.test(msg)) return 'blocked';
+  if (/deactivated/i.test(msg)) return 'deleted';
+  if (/can't initiate|chat not found|bot can't send/i.test(msg)) return 'nostart';
+  return null;
+}
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { POSTS, postCaption, postLink } from './posts.js';
@@ -268,7 +275,7 @@ export class TelegramBot {
     while (this.running) {
       try {
         const updates = await this.api('getUpdates', {
-          offset: this.offset, timeout: 25, allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
+          offset: this.offset, timeout: 25, allowed_updates: ['message', 'callback_query', 'pre_checkout_query', 'my_chat_member'],
         });
         for (const u of updates) {
           this.offset = u.update_id + 1;
@@ -282,6 +289,12 @@ export class TelegramBot {
   }
 
   async onUpdate(u) {
+    // user botni bloklasa/blokdan chiqarsa Telegram shuni yuboradi — admin paneldagi "Chiqib ketganlar" shundan
+    if (u.my_chat_member) {
+      const c = u.my_chat_member;
+      if (c.chat?.type === 'private' && c.from) this.hub?.markBot(c.from.id, c.new_chat_member?.status === 'kicked' ? 'blocked' : 'ok');
+      return;
+    }
     if (u.pre_checkout_query) {
       const q = u.pre_checkout_query;
       const ok = typeof q.invoice_payload === 'string' && q.invoice_payload.startsWith('vip:');
@@ -293,6 +306,7 @@ export class TelegramBot {
     const m = u.message;
     if (!m) return;
     if (m.successful_payment) return this.onPaid(m);
+    if (m.chat?.type === 'private' && m.from) this.hub?.markBot(m.from.id, 'ok');
     const admin = m.from && this.isAdmin({ id: String(m.from.id), username: m.from.username });
     // Adminning chatida /admin buyrug'ini menyuga qo'shamiz (faqat unga ko'rinadi)
     if (admin && !this.adminCmdSet.has(m.chat.id)) {
@@ -474,10 +488,27 @@ export class TelegramBot {
         chat_id: Number(userId), text,
         reply_markup: this.webAppUrl ? { inline_keyboard: [[{ text: '🎮 Tycoon World', web_app: { url: this.webAppUrl } }]] } : undefined,
       });
+      this.hub?.markBot(userId, 'ok');
       return true;
     } catch (e) {
+      const st = botErrState(e.message);
+      if (st) this.hub?.markBot(userId, st);
       return false;
     }
+  }
+
+  // Har bir userga ko'rinmas "yozmoqda…" belgisi yuboramiz — Telegram kim botni bloklaganini shunda aytadi.
+  // Userga hech qanday xabar bormaydi.
+  async probe(ids, onProgress) {
+    const r = { ok: 0, blocked: 0, deleted: 0, nostart: 0, err: 0, total: ids.length };
+    for (let i = 0; i < ids.length; i++) {
+      let st = 'ok';
+      try { await this.api('sendChatAction', { chat_id: Number(ids[i]), action: 'typing' }); } catch (e) { st = botErrState(e.message) || 'err'; }
+      if (st !== 'err') await this.hub?.markBot(ids[i], st);
+      r[st]++;
+      if (i % 20 === 19) { onProgress?.(i + 1, r); await new Promise((res) => setTimeout(res, 1000)); }
+    }
+    return r;
   }
 
   // Hammaga xabar: Telegram limiti ~30 xabar/soniya, biz 20 tadan yuboramiz

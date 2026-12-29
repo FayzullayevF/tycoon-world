@@ -1,3 +1,4 @@
+import { botErrState } from './telegram.js';
 // Har kuni ertalab (Toshkent vaqti bilan 9:00) bot foydalanuvchilarga qiziqarli salom va o'yinga taklif yozadi.
 // Har kuni boshqa matn; "🔕" tugmasi bilan o'chirib qo'yish mumkin (meta.greetOff).
 // Bazaga faqat 9:00 atrofida murojaat qilinadi (Neon bepul limiti uchun).
@@ -114,7 +115,8 @@ export class DailyGreeter {
           [{ text: b.off, callback_data: 'greet:off' }],
         ] },
       });
+      if (u.bot_state !== 'ok') this.bot.hub?.markBot(u.id, 'ok');
       return true;
-    } catch { return false; } // botni boshlamagan yoki bloklagan — o'tkazib yuboramiz
+    } catch (e) { const st = botErrState(e.message); if (st) this.bot.hub?.markBot(u.id, st); return false; } // botni boshlamagan yoki bloklagan
   }
 }
