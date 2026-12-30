@@ -2,6 +2,7 @@
 // Server hamma narsani hisoblaydi; bu yerda faqat chizish va tugmalar.
 
 import { G2 } from './games2.js';
+import { buyBtns, priceLine, GI } from './price.js';
 
 const N = 10;
 const FLEET = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1];
@@ -36,7 +37,7 @@ const L = {
     again: '🔁 Qayta o\'ynash', againWait: "Raqib ham «Qayta»ni bosishi kerak", againReady: 'Raqib qayta o\'ynashga tayyor!', toSea: 'Dengiz Jangi menyusi', accuracy: 'Aniqlik', shots: "O'qlar",
     resign: 'Taslim bo\'lish', resignQ: "Rostdan taslim bo'lasizmi? Bu mag'lubiyat hisoblanadi.", auto: 'avto', offline: 'oflayn', bot: 'bot',
     skins: 'Kemalar', powers: 'Kuchlar', stars: '⭐ Stars', owned: 'Sizda', use: 'Tanlash', using: 'Tanlangan', vipOnly: 'Faqat VIP', buy: 'Sotib olish', inStars: 'Stars to\'plami bilan',
-    skin: { classic: 'Po\'lat', pirate: 'Qaroqchi', arctic: 'Muzyorar', neon: 'Neon', gold: 'Oltin', admiral: 'Admiral' },
+    skin: { classic: 'Po\'lat', pirate: 'Qaroqchi', arctic: 'Muzyorar', desert: 'Sahro', neon: 'Neon', gold: 'Oltin', admiral: 'Admiral' },
     free: 'Bepul', perGame: "Bir o'yinda har kuchdan ko'pi bilan 2 marta. Har o'yinda 1 radar bepul, VIP'larga +1 bomba.",
     packsNote: "Olmoslar barcha o'yinlarda ishlaydi", admiral: "⚓ Admiral to'plami", admiralD: 'Admiral kemalari + 5 💣 + 5 📡 + 5 🚀',
     reward: 'Mukofot', ratingD: 'Reyting',
@@ -77,7 +78,7 @@ const L = {
     again: '🔁 Сыграть ещё', againWait: 'Соперник тоже должен нажать «Ещё»', againReady: 'Соперник готов сыграть ещё!', toSea: 'Меню морского боя', accuracy: 'Точность', shots: 'Выстрелы',
     resign: 'Сдаться', resignQ: 'Точно сдаться? Это засчитается как поражение.', auto: 'авто', offline: 'офлайн', bot: 'бот',
     skins: 'Корабли', powers: 'Силы', stars: '⭐ Stars', owned: 'Есть', use: 'Выбрать', using: 'Выбрано', vipOnly: 'Только VIP', buy: 'Купить', inStars: 'В наборе за Stars',
-    skin: { classic: 'Сталь', pirate: 'Пиратский', arctic: 'Ледокол', neon: 'Неон', gold: 'Золотой', admiral: 'Адмирал' },
+    skin: { classic: 'Сталь', pirate: 'Пиратский', arctic: 'Ледокол', desert: 'Пустыня', neon: 'Неон', gold: 'Золотой', admiral: 'Адмирал' },
     free: 'Бесплатно', perGame: 'Каждую силу — не более 2 раз за игру. 1 радар бесплатно в каждой игре, VIP +1 бомба.',
     packsNote: 'Алмазы работают во всех играх', admiral: '⚓ Набор адмирала', admiralD: 'Корабли адмирала + 5 💣 + 5 📡 + 5 🚀',
     reward: 'Награда', ratingD: 'Рейтинг',
@@ -118,7 +119,7 @@ const L = {
     again: '🔁 Play again', againWait: 'Your rival must also tap «Again»', againReady: 'Rival wants a rematch!', toSea: 'Sea Battle menu', accuracy: 'Accuracy', shots: 'Shots',
     resign: 'Surrender', resignQ: 'Surrender for real? It counts as a defeat.', auto: 'auto', offline: 'offline', bot: 'bot',
     skins: 'Ships', powers: 'Powers', stars: '⭐ Stars', owned: 'Owned', use: 'Use', using: 'In use', vipOnly: 'VIP only', buy: 'Buy', inStars: 'In the Stars pack',
-    skin: { classic: 'Steel', pirate: 'Pirate', arctic: 'Icebreaker', neon: 'Neon', gold: 'Gold', admiral: 'Admiral' },
+    skin: { classic: 'Steel', pirate: 'Pirate', arctic: 'Icebreaker', desert: 'Desert', neon: 'Neon', gold: 'Gold', admiral: 'Admiral' },
     free: 'Free', perGame: 'Each power at most twice per game. 1 free radar every game, VIP +1 bomb.',
     packsNote: 'Diamonds work in every game', admiral: '⚓ Admiral pack', admiralD: 'Admiral ships + 5 💣 + 5 📡 + 5 🚀',
     reward: 'Reward', ratingD: 'Rating',
@@ -549,17 +550,17 @@ export function shopBody() {
       const on = pr.skin === it.id;
       const btn = on ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
         : owned ? `<button class="btn sm" style="width:auto" data-sea="useSkin" data-id="${it.id}">${T('use')}</button>`
-          : it.vip ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="sea">👑 ${T('vipOnly')}</button>`
+          : it.vip ? buyBtns(me, it, `data-sea="buy" data-id="${it.id}"`, `data-act="vipAll" data-game="sea"`)
             : it.stars ? `<button class="btn sm" style="width:auto" data-sea="shopTab" data-tab="stars">⭐ ${T('inStars')}</button>`
-              : `<button class="btn sm gold" style="width:auto" data-sea="buy" data-id="${it.id}">💎 ${it.price}</button>`;
-      return `<div class="sitem">${skinPreview(it.id)}<div class="grow"><b>${T('skin.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price ? '💎 ' + it.price : it.vip ? T('vipOnly') : it.stars ? '⭐' : T('free')}</div></div>${btn}</div>`;
+              : buyBtns(me, it, `data-sea="buy" data-id="${it.id}"`);
+      return `<div class="sitem">${skinPreview(it.id)}<div class="grow"><b>${T('skin.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price || it.vip ? priceLine(it) : it.stars ? '⭐' : T('free')}</div></div>${btn}</div>`;
     }).join('');
   } else if (s.shopTab === 'powers') {
     const pe = { bomb: '💣', radar: '📡', torpedo: '🚀' };
     body = `<div class="pnote">${T('perGame')}</div>` + cat.items.map((it) => {
       const p = it.power || it.id;
       return `<div class="sitem"><span class="pemo">${pe[p]}${it.n > 1 ? `<small>×${it.n}</small>` : ''}</span><div class="grow"><b>${T(p)}${it.n > 1 ? ' ×' + it.n : ''}</b><div class="muted" style="font-size:12px">${T(p + 'D')} · ${T('owned')}: ${pr.inv?.[p] || 0}</div></div>
-        <button class="btn sm gold" style="width:auto" data-sea="buy" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button></div>`;
+        <button class="btn sm gold" style="width:auto" data-sea="buy" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>${GI} ${it.price}</button></div>`;
     }).join('');
   } else {
     const packs = C.S.packs || [];
@@ -634,7 +635,7 @@ export function click(d) {
     case 'resign': s.menu = false; return C.ask(T('resignQ'), () => C.send({ t: 'seaResign' }));
     case 'again': C.haptic(); return C.send({ t: 'seaRematch' });
     case 'react': return C.send({ t: 'seaReact', e: d.e });
-    case 'buy': return C.send({ t: 'seaBuy', id: d.id });
+    case 'buy': return C.send({ t: 'seaBuy', id: d.id, cur: d.cur });
     case 'useSkin': return C.send({ t: 'seaSkin', id: d.id });
     // joylashtirish
     case 'shuffle': s.shuffled = true; s.sel = null; C.haptic(); C.sfx('splash'); return C.send({ t: 'seaShuffle' });

@@ -1,5 +1,6 @@
 // Durak — klient: menyu, xona, karta stoli, do'kon, qoidalar (6 tilda).
 import { cardSvg } from './cards.js';
+import { buyBtns, priceLine, GI } from './price.js';
 let C = null;
 const SUIT = ['♠', '♥', '♦', '♣'];
 const RANK = { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
@@ -608,11 +609,11 @@ export function shopBody() {
     const on = (kind === 'back' ? pr.back : pr.table) === it.id;
     const btn = on ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
       : owned ? `<button class="btn sm" style="width:auto" data-dk="use" data-kind="${kind}" data-id="${it.id}">${T('use')}</button>`
-        : it.vip ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="durak">👑 ${T('vipOnly')}</button>`
+        : it.vip ? buyBtns(me, it, `data-dk="buy" data-kind="${kind}" data-id="${it.id}"`, `data-act="vipAll" data-game="durak"`)
           : it.stars ? `<button class="btn sm" style="width:auto" data-dk="shopTab" data-tab="stars">⭐ ${T('inStars')}</button>`
-            : `<button class="btn sm gold" style="width:auto" data-dk="buy" data-kind="${kind}" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button>`;
+            : buyBtns(me, it, `data-dk="buy" data-kind="${kind}" data-id="${it.id}"`);
     const prev = kind === 'back' ? `<div class="pv">${backHtml(it.id, '')}</div>` : `<div class="pv tbpv tb-${it.id}"></div>`;
-    return `<div class="sitem">${prev}<div class="grow"><b>${T((kind === 'back' ? 'backN.' : 'tableN.') + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price ? '💎 ' + it.price : it.vip ? T('vipOnly') : '⭐'}</div></div>${btn}</div>`;
+    return `<div class="sitem">${prev}<div class="grow"><b>${T((kind === 'back' ? 'backN.' : 'tableN.') + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price || it.vip ? priceLine(it) : '⭐'}</div></div>${btn}</div>`;
   };
   let body;
   if (s.shopTab === 'faces') {
@@ -692,7 +693,7 @@ export function click(d) {
     case 'again': C.haptic(); return C.send({ t: 'dkRematch' });
     case 'react': return C.send({ t: 'dkReact', e: d.e });
     case 'say': C.haptic(); return C.send({ t: 'chat', text: d.q });
-    case 'buy': return C.send({ t: 'dkBuy', kind: d.kind, id: d.id });
+    case 'buy': return C.send({ t: 'dkBuy', kind: d.kind, id: d.id, cur: d.cur });
     case 'use': return C.send({ t: 'dkUse', kind: d.kind, id: d.id });
     case 'take': C.haptic('medium'); s.sel = null; return C.send({ t: 'dkTake' });
     case 'pass': C.haptic(); return C.send({ t: 'dkPass' });

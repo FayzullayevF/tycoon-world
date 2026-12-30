@@ -7,7 +7,7 @@ const L = {
     pick: 'Donani tanlang', pickTo: 'Qayerga? Yashil nuqtani bosing', check: '⚠️ Shoh!', mate: 'Mot! ♚', turnOf: '{p} navbati', promoT: 'Piyoda nimaga aylansin?',
     draw: { stalemate: 'Pat — durang 🤝', fifty: '50 yurish — durang 🤝', repeat: 'Takrorlanish — durang 🤝', material: 'Material yetarli emas — durang 🤝' },
     boards: 'Taxtalar', pieces: 'Donalar', boardN: { classic: 'Klassik', green: 'Turnir', blue: 'Moviy', marble: 'Marmar' },
-    skinN: { classic: 'Klassik', ice: 'Muz', gold: 'Oltin', ruby: 'Yoqut' }, packT: '', packD: '',
+    skinN: { classic: 'Klassik', ice: 'Muz', emerald: 'Zumrad', sand: 'Qum', gold: 'Oltin', ruby: 'Yoqut' }, packT: '', packD: '',
     rulesList: [
       ['🎯', 'Maqsad', 'Raqib shohiga mot qo\'yish: shoh hujum ostida va qochib qutula olmaydi.'],
       ['♟', 'Piyoda', "Oldinga 1 katak (birinchi yurishda 2), qiya uradi. Oxirgi qatorga yetsa — farzin, ruh, fil yoki otga aylanadi. O'tib urish ham bor."],
@@ -21,7 +21,7 @@ const L = {
     pick: 'Выберите фигуру', pickTo: 'Куда? Нажмите зелёную точку', check: '⚠️ Шах!', mate: 'Мат! ♚', turnOf: 'Ход: {p}', promoT: 'Во что превратить пешку?',
     draw: { stalemate: 'Пат — ничья 🤝', fifty: '50 ходов — ничья 🤝', repeat: 'Повторение — ничья 🤝', material: 'Недостаточно материала — ничья 🤝' },
     boards: 'Доски', pieces: 'Фигуры', boardN: { classic: 'Классика', green: 'Турнирная', blue: 'Синяя', marble: 'Мрамор' },
-    skinN: { classic: 'Классика', ice: 'Лёд', gold: 'Золото', ruby: 'Рубин' }, packT: '', packD: '',
+    skinN: { classic: 'Классика', ice: 'Лёд', emerald: 'Изумруд', sand: 'Песок', gold: 'Золото', ruby: 'Рубин' }, packT: '', packD: '',
     rulesList: [
       ['🎯', 'Цель', 'Поставить мат королю соперника: король под ударом и не может уйти.'],
       ['♟', 'Пешка', 'Вперёд на 1 (первым ходом на 2), бьёт по диагонали. На последней линии превращается. Есть взятие на проходе.'],
@@ -35,7 +35,7 @@ const L = {
     pick: 'Pick a piece', pickTo: 'Where? Tap a green dot', check: '⚠️ Check!', mate: 'Checkmate! ♚', turnOf: "{p}'s turn", promoT: 'Promote the pawn to…',
     draw: { stalemate: 'Stalemate — draw 🤝', fifty: '50 moves — draw 🤝', repeat: 'Repetition — draw 🤝', material: 'Insufficient material — draw 🤝' },
     boards: 'Boards', pieces: 'Pieces', boardN: { classic: 'Classic', green: 'Tournament', blue: 'Blue', marble: 'Marble' },
-    skinN: { classic: 'Classic', ice: 'Ice', gold: 'Gold', ruby: 'Ruby' }, packT: '', packD: '',
+    skinN: { classic: 'Classic', ice: 'Ice', emerald: 'Emerald', sand: 'Sand', gold: 'Gold', ruby: 'Ruby' }, packT: '', packD: '',
     rulesList: [
       ['🎯', 'Goal', "Checkmate the opponent's king: it is attacked and cannot escape."],
       ['♟', 'Pawn', 'Moves 1 forward (2 on its first move), captures diagonally, promotes on the last rank. En passant included.'],

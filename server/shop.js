@@ -1,3 +1,4 @@
+import { priceList } from './prices.js';
 // Do'kon katalogi: olmosga sotiladigan narsalar.
 // price: olmos narxi; vip: true — faqat VIP (olmosga sotilmaydi). VIP'ga barcha bezaklar tekin.
 export const CATALOG = {
@@ -53,7 +54,6 @@ export function owns(u, vip, kind, id) {
   if (!it) return false;
   if (it.price === 0) return true;
   if (vip) return true;
-  if (it.vip) return false;
   if (kind === 'skin') return (u.skins || []).includes(id);
   return ((u.meta?.owned || {})[kind] || []).includes(id);
 }
@@ -74,3 +74,6 @@ export function prefs(u, vip) {
     equip: { shield: false, jailfree: false, ...(m.equip || {}) },
   };
 }
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [CATALOG.skin, CATALOG.dice, CATALOG.theme]) priceList(l);

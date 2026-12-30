@@ -1,12 +1,13 @@
 // Portla! va Karvon sozlamalari: kosmetika (standart / o'rta / VIP / Stars), bir martalik kuchaytirgichlar, VIP imtiyozlari.
 import { TableHub, partyProfile } from './tablehub.js';
+import { priceList } from './prices.js';
 import { BoomGame } from './boom.js';
 import { CaravanGame } from './caravan.js';
 
 // ---- Portla! ----
 export const BM_BACKS = [
   { id: 'classic', price: 0, tier: 'std' }, { id: 'mint', price: 0, tier: 'std' },
-  { id: 'fire', price: 150, tier: 'med' }, { id: 'candy', price: 200, tier: 'med' },
+  { id: 'fire', price: 150, tier: 'med' }, { id: 'candy', price: 200, tier: 'med' }, { id: 'ocean', price: 250, tier: 'med' },
   { id: 'gold', price: 0, vip: true, tier: 'vip' }, { id: 'neon', price: 0, vip: true, tier: 'vip' },
   { id: 'cosmic', price: 0, stars: true, tier: 'stars' },
 ];
@@ -21,7 +22,7 @@ export const BM_BOOSTS = [
 // ---- Karvon ----
 export const CV_SKINS = [
   { id: 'classic', price: 0, tier: 'std' }, { id: 'desert', price: 0, tier: 'std' },
-  { id: 'silk', price: 150, tier: 'med' }, { id: 'ikat', price: 250, tier: 'med' },
+  { id: 'silk', price: 150, tier: 'med' }, { id: 'ikat', price: 250, tier: 'med' }, { id: 'star', price: 300, tier: 'med' },
   { id: 'shadow', price: 0, vip: true, tier: 'vip' }, { id: 'gold', price: 0, vip: true, tier: 'vip' }, { id: 'snow', price: 0, vip: true, tier: 'vip' }, { id: 'fire', price: 0, vip: true, tier: 'vip' },
   { id: 'sultan', price: 0, stars: true, tier: 'stars' },
 ];
@@ -80,3 +81,6 @@ export const PARTY_CATALOG = {
   boom: { backs: BM_BACKS, bombs: BM_BOMBS, boosts: BM_BOOSTS },
   caravan: { skins: CV_SKINS, dice: CV_DICE, boards: CV_BOARDS, boosts: CV_BOOSTS },
 };
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [BM_BACKS, BM_BOMBS, CV_SKINS, CV_DICE]) priceList(l);

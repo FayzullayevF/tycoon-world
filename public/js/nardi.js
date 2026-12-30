@@ -8,7 +8,7 @@ const L = {
     yourTurn: 'Sizning navbatingiz', turnOf: '{p} navbati', mars: 'MARS! 🔥', home: 'Uyda', offN: 'Chiqdi',
     boards: 'Taxtalar', checkers: 'Toshlar', dice: 'Zarlar', boardT: 'Taxta',
     boardN: { classic: "Yong'oq", green: 'Yashil movut', royal: 'Shohona' },
-    checkerN: { classic: 'Oq-qora', wood: "Yog'och", marble: 'Marmar', jade: 'Nefrit', gold: 'Oltin', ruby: 'Yoqut' },
+    checkerN: { classic: 'Oq-qora', wood: "Yog'och", marble: 'Marmar', jade: 'Nefrit', amber: 'Qahrabo', gold: 'Oltin', ruby: 'Yoqut' },
     dieN: { classic: 'Klassik', wood: "Yog'och", ruby: 'Yoqut', shadow: 'Soya', gold: 'Oltin', crystal: 'Billur' },
     packT: '', packD: '',
     rulesList: [
@@ -26,7 +26,7 @@ const L = {
     yourTurn: 'Ваш ход', turnOf: 'Ход: {p}', mars: 'МАРС! 🔥', home: 'Дома', offN: 'Вышло',
     boards: 'Доски', checkers: 'Шашки', dice: 'Кубики', boardT: 'Доска',
     boardN: { classic: 'Орех', green: 'Зелёное сукно', royal: 'Королевская' },
-    checkerN: { classic: 'Белые-чёрные', wood: 'Дерево', marble: 'Мрамор', jade: 'Нефрит', gold: 'Золото', ruby: 'Рубин' },
+    checkerN: { classic: 'Белые-чёрные', wood: 'Дерево', marble: 'Мрамор', jade: 'Нефрит', amber: 'Янтарь', gold: 'Золото', ruby: 'Рубин' },
     dieN: { classic: 'Классика', wood: 'Дерево', ruby: 'Рубин', shadow: 'Тень', gold: 'Золото', crystal: 'Хрусталь' },
     packT: '', packD: '',
     rulesList: [
@@ -44,7 +44,7 @@ const L = {
     yourTurn: 'Your turn', turnOf: "{p}'s turn", mars: 'MARS! 🔥', home: 'Home', offN: 'Off',
     boards: 'Boards', checkers: 'Checkers', dice: 'Dice', boardT: 'Board',
     boardN: { classic: 'Walnut', green: 'Green felt', royal: 'Royal' },
-    checkerN: { classic: 'White-black', wood: 'Wood', marble: 'Marble', jade: 'Jade', gold: 'Gold', ruby: 'Ruby' },
+    checkerN: { classic: 'White-black', wood: 'Wood', marble: 'Marble', jade: 'Jade', amber: 'Amber', gold: 'Gold', ruby: 'Ruby' },
     dieN: { classic: 'Classic', wood: 'Wood', ruby: 'Ruby', shadow: 'Shadow', gold: 'Gold', crystal: 'Crystal' },
     packT: '', packD: '',
     rulesList: [

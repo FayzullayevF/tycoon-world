@@ -1,5 +1,6 @@
 // Dengiz Jangi+ xonalari: bot bilan, tezkor (onlayn), do'st bilan (kod orqali). Olmos va VIP — umumiy profil.
 import { SeaGame, SEA_SKINS, SEA_ITEMS, POWERS, PLACE_MS } from './sea.js';
+import { pay } from './prices.js';
 
 const BOT_NAMES = ['Kapitan Jek', 'Admiral Nur', 'Dengizchi Bek', 'Kapitan Olim', 'Bosun Ray', 'Kapitan Zara'];
 const QUICK_BOT_MS = 10_000;  // tezkor o'yinda raqib topilmasa bot qo'shiladi
@@ -99,7 +100,7 @@ export class SeaHub {
       case 'seaRematch': return this.rematch(id);
       case 'seaFleet': case 'seaShuffle': case 'seaReady': case 'seaFire': case 'seaPower': case 'seaResign':
         return this.act(id, msg);
-      case 'seaBuy': return this.buy(id, String(msg.id || ''));
+      case 'seaBuy': return this.buy(id, String(msg.id || ''), msg.cur === 'r' ? 'r' : 'g');
       case 'seaSkin': return this.setSkin(id, String(msg.id || ''));
       case 'seaReact': {
         const r = this.roomOf(id);
@@ -363,7 +364,7 @@ export class SeaHub {
   }
 
   // ---------- do'kon ----------
-  async buy(id, itemId) {
+  async buy(id, itemId, cur) {
     const u = this.user(id);
     if (!u) return;
     const vip = this.hub.isVip(u);
@@ -372,14 +373,14 @@ export class SeaHub {
     const skin = SEA_SKINS.find((s) => s.id === itemId);
     const item = SEA_ITEMS.find((s) => s.id === itemId);
     if (skin) {
-      if (skin.vip) return this.err(id, 'need_vip');
+      if (skin.vip && vip) return;
       if (skin.stars) return this.err(id, 'sea_stars');
       if (seaOwns(sea.skins || [], vip, itemId)) return;
-      if (u.diamonds < skin.price) return this.err(id, 'no_diamonds');
+      const pr = pay(u, skin, cur); if (pr.err) return this.err(id, pr.err);
       sea.skins = [...(sea.skins || []), itemId];
       sea.skin = itemId;
       meta.sea = sea;
-      await this.hub.setUser(id, { meta, diamonds: u.diamonds - skin.price });
+      await this.hub.setUser(id, { meta, ...pr.fields });
     } else if (item) {
       if (u.diamonds < item.price) return this.err(id, 'no_diamonds');
       const key = item.power || item.id;

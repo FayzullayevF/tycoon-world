@@ -1,5 +1,6 @@
 // Animal Match — bitta o'yinchilik. Server maydonni beradi, har bir juftlik yo'lini tekshiradi, vaqtni yuritadi.
 import { MatchGame, LEVELS } from '../public/js/matchcore.js';
+import { pay, priceList } from './prices.js';
 import { ownsItem } from './tablehub.js';
 
 export const MT_SKINS = [
@@ -93,7 +94,7 @@ export class MatchHub {
         this.sendState(id);
         return this.finish(id);
       }
-      case 'mtBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''));
+      case 'mtBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''), msg.cur === 'r' ? 'r' : 'g');
       case 'mtUse': return this.use(id, String(msg.kind || ''), String(msg.id || ''));
       default: return;
     }
@@ -140,7 +141,7 @@ export class MatchHub {
     if (!silent) this.send(id, { t: 'mtOver', rewards: { score: g.score, best: d.best, record, diamonds: dd, level: g.level + 1, won, pairs: g.pairs } });
   }
 
-  async buy(id, kind, itemId) {
+  async buy(id, kind, itemId, cur) {
     const u = this.user(id);
     if (!u) return;
     const vip = this.hub.isVip(u);
@@ -159,15 +160,15 @@ export class MatchHub {
     const list = kind === 'skin' ? MT_SKINS : kind === 'set' ? MT_SETS : null;
     const it = list?.find((x) => x.id === itemId);
     if (!it) return;
-    if (it.vip) return this.err(id, 'need_vip');
+    if (it.vip && vip) return; // VIP'da bor
     if (it.stars) return this.err(id, 'sea_stars');
     const plural = kind + 's';
     if (ownsItem(list, d[plural], vip, itemId)) return;
-    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    const pr = pay(u, it, cur); if (pr.err) return this.err(id, pr.err);
     d[plural] = [...(d[plural] || []), itemId];
     d[kind] = itemId;
     meta.match = d;
-    await this.hub.setUser(id, { meta, diamonds: u.diamonds - it.price });
+    await this.hub.setUser(id, { meta, ...pr.fields });
     this.send(id, { t: 'mtBought', id: itemId });
     this.hub.sendMe(id);
   }
@@ -196,3 +197,6 @@ export class MatchHub {
   }
   liveCount() { return [...this.games.values()].filter((s) => s.game.phase === 'play').length; }
 }
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [MT_SKINS, MT_SETS]) priceList(l);

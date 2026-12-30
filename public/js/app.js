@@ -1,5 +1,6 @@
 // Tycoon World — klient. Server hamma narsani hisoblaydi, bu yerda faqat chizish va tugmalar.
 import { t, tRaw, setLang, getLang, LANGS, loadLang, pack } from './i18n.js';
+import { buyBtns, priceLine, GI } from './price.js';
 import { BOARD, GROUP_COLORS, POS, RENT_MULT, houseCost, baseRent, cellName, dieHtml, skinSvg, tokenSvg } from './board.js';
 import { FACTS } from './facts.js';
 import { sfx, setSound } from './sound.js';
@@ -259,7 +260,7 @@ function onMsg(m) {
     case 'toast': toast(m.key ? t('toastKeys.' + m.key, m) : esc(m.text)); return;
     case 'spin': return startWheel(m.idx, m.prize);
     case 'admin': return onAdmin(m);
-    case 'error': toast(t('errors.' + m.code), true); if (m.code === 'money') notify('error'); if (m.code === 'no_spins') S.wheelSpin = null;
+    case 'error': toast(t('errors.' + m.code), true); if (m.code === 'no_gems') { S.shopTab = 'gems'; S.screen = 'shop'; S.modal = null; } if (m.code === 'money') notify('error'); if (m.code === 'no_spins') S.wheelSpin = null;
       // yurish rad etildi — ekrandagi holat eskirgan bo'lishi mumkin: serverdan haqiqiy holatni so'raymiz
       if (/_bad_move$|^un_bad$|^mf_/.test(m.code || '')) { const g2 = g2Active(); if (g2) send({ t: g2.prefix + 'Sync' }); }
       break;
@@ -713,7 +714,8 @@ function avatar(u, size = 44, color) {
   if (u?.photo_url) return `<div class="${cls}" style="${st}"><img src="${esc(u.photo_url)}" alt=""></div>`;
   return `<div class="${cls}" style="${st}">${letter}</div>`;
 }
-const diamondPill = () => `<div class="pill">${ICON.gem}${fmt(S.me?.diamonds)}</div>`;
+// tepadagi balans: 🔶 o'yin olmosi va 💎 haqiqiy olmos (bosilsa — olmos do'koni)
+const diamondPill = () => `<button class="pill wallet" data-act="shopGo" data-tab="gems"><span class="wg">${GI}${fmt(S.me?.diamonds)}</span><span class="wr">💎${fmt(S.me?.gems)}</span></button>`;
 const flag = (m, size = 44) => `<div class="flag" style="background:${m.color};width:${size}px;height:${size}px">${m.vip ? ICON.globe : esc(m.code)}</div>`;
 
 function nav(on) {
@@ -1312,9 +1314,8 @@ function shopItems(kind) {
     let btn;
     if (cur === it.id) btn = `<div class="btn sm inuse">${t('inUse')} ✓</div>`;
     else if (owned(it.id, it)) btn = `<button class="btn sm wide" data-act="setItem" data-kind="${kind}" data-id="${it.id}">${t('use')}</button>`;
-    else if (it.vip) btn = `<button class="btn sm wide vipbtn" data-act="goVipTab">👑 ${t('vipOnly')}</button>`;
-    else btn = `<button class="btn sm wide buybtn" data-act="buyItem" data-kind="${kind}" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button>`;
-    return `<div class="skin ${it.vip ? 'vipitem' : ''}">${itemPreview(kind, it.id)}<div class="row" style="gap:6px"><b class="grow" style="font-size:14px">${nm}</b>${it.vip ? '<span class="badge-vip">VIP</span>' : ''}</div>${btn}</div>`;
+    else btn = buyBtns(me, it, `data-act="buyItem" data-kind="${kind}" data-id="${it.id}"`, 'data-act="goVipTab"');
+    return `<div class="skin ${it.vip ? 'vipitem' : ''}">${itemPreview(kind, it.id)}<div class="row" style="gap:6px"><b class="grow" style="font-size:14px">${nm}</b>${it.vip ? '<span class="badge-vip">VIP</span>' : ''}</div>${!owned(it.id, it) && cur !== it.id ? `<div class="muted" style="font-size:11px">${priceLine(it)}</div>` : ''}${btn}</div>`;
   }).join('')}</div>`;
 }
 
@@ -1328,7 +1329,7 @@ function gemsHtml() {
   return `<div class="pnote">💎 ${t('gemsNote')}</div>
     <div class="gemgrid">${packs.map((p) => {
       const bonus = Math.round((base(p.diamonds) / p.stars - 1) * 100);
-      return `<button class="gempack" data-vip="${p.id}">${bonus > 0 ? `<span class="gbonus">+${bonus}%</span>` : ''}<span class="gico">💎</span><b>${fmt(p.diamonds)}</b><span class="gstar">⭐ ${p.stars}</span></button>`;
+      return `<button class="gempack" data-vip="${p.id}">${bonus > 0 ? `<span class="gbonus">+${bonus}%</span>` : ''}<span class="gico">💎</span><b>${fmt(p.diamonds)}</b><small class="greal">${t('realGems')}</small><span class="gstar">⭐ ${p.stars}</span></button>`;
     }).join('')}</div>
     <div class="gemcustom"><b>✍️ ${t('gemsCustom')}</b>
       <div class="row" style="gap:8px;margin-top:8px"><input class="ain grow" id="gemN" type="number" inputmode="numeric" min="${cu.min}" step="10" placeholder="${esc(t('gemsPh'))}" value="${n}">
@@ -1348,7 +1349,7 @@ function shopView() {
     body = `${vipLine ? `<div class="pnote" style="color:var(--gold);font-weight:800">${vipLine}</div>` : ''}${vipAllHtml(null, true)}
     ${me.admin ? '' : `<div class="row" style="margin:18px 0 10px"><b class="grow">${t('vipForDiamonds')}</b></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${(S.catalog?.vipday || []).map((v) => `<button class="card col" style="padding:14px;gap:6px;align-items:center;color:inherit" data-act="buyItem" data-kind="vipday" data-id="${v.id}" ${me.diamonds < v.price ? 'disabled' : ''}>
-      <span style="font-size:26px">👑</span><b>${t('vipDays', { d: v.days })}</b><span class="pill" style="font-size:13px">💎 ${v.price}</span></button>`).join('')}</div>`}`;
+      <span style="font-size:26px">👑</span><b>${t('vipDays', { d: v.days })}</b><span class="pill" style="font-size:13px">${GI} ${v.price}</span></button>`).join('')}</div>`}`;
   } else if (tab === 'gems') {
     body = gemsHtml();
   } else if (tab === 'tycoon') {
@@ -1362,7 +1363,7 @@ function shopView() {
       return `<div class="card" style="padding:14px"><div class="row">${itemPreview('booster', b.id)}<div class="grow"><b>${t('boostN.' + b.id)}</b>
         <div class="muted" style="font-size:12px;margin-top:2px">${t('boostD.' + b.id)}</div><div style="font-size:12px;margin-top:4px;font-weight:800">${t('inv', { n })}</div></div></div>
         <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm grow ${on ? 'green' : ''}" data-act="equip" data-id="${b.id}" data-on="${on ? 0 : 1}">${on ? t('equipOn') : t('equipOff')}</button>
-        <button class="btn sm buybtn" data-act="buyItem" data-kind="booster" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>+1 · 💎 ${b.price}</button></div></div>`;
+        <button class="btn sm buybtn" data-act="buyItem" data-kind="booster" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>+1 · ${GI} ${b.price}</button></div></div>`;
     }).join('')}</div>`;
     } else inner = shopItems(sub);
     body = `<div class="chips sub">${subs.map(([k, l]) => `<button class="chip ${sub === k ? 'on' : ''}" data-act="shopSub" data-tab="${k}">${l}</button>`).join('')}</div><div style="margin-top:12px">${inner}</div>`;
@@ -1777,15 +1778,17 @@ function adminView() {
           <div class="muted" style="font-size:12px">${u.online ? '<span style="color:var(--green)">● onlayn</span>' : 'oxirgi: ' + ago(u.last_seen)}${u.room ? ' · xona ' + esc(u.room) : ''}</div>
           <div style="font-size:12px;font-weight:700;color:${['blocked', 'deleted'].includes(u.bot_state) ? '#FF7A7E' : u.bot_state === 'ok' ? 'var(--green)' : 'var(--muted)'}">${{ blocked: '🚫 Botni bloklagan (chiqib ketgan)', deleted: "🚫 Telegram akkaunti o'chirilgan", nostart: '⚠️ Botda /start bosmagan', ok: '✅ Botda bor' }[u.bot_state] || '❔ Bot holati tekshirilmagan'}${u.bot_at ? ' · ' + ago(u.bot_at) : ''}</div></div></div>
         <div class="astats" style="margin-top:12px">
-          <div class="astat"><b>${u.rating}</b><span>Reyting</span></div><div class="astat"><b>${fmt(u.diamonds)}</b><span>Olmos</span></div>
+          <div class="astat"><b>${u.rating}</b><span>Reyting</span></div><div class="astat"><b>${fmt(u.diamonds)}</b><span>O'yin olmosi</span></div><div class="astat"><b>💎 ${fmt(u.gems)}</b><span>Haqiqiy olmos</span></div>
           <div class="astat"><b>${u.games}</b><span>O'yinlar</span></div><div class="astat"><b>${u.wins}</b><span>G'alaba</span></div>
           <div class="astat"><b>${u.badges.length}</b><span>Nishon</span></div><div class="astat"><b>${u.refs}</b><span>Taklif</span></div></div>
         <div class="muted" style="font-size:12px;margin-top:10px">Ro'yxatdan: ${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'} · VIP: ${u.admin ? 'admin' : u.vip ? new Date(u.vip_until).toLocaleDateString() + ' gacha' : "yo'q"}${u.referred_by ? ' · taklif: ' + esc(u.referred_by) : ''}</div>
       </div>
       <div class="asec">VIP berish</div>
       <div class="arow"><button class="btn sm" data-act="adm" data-op="vip" data-days="1">+1 kun</button><button class="btn sm" data-act="adm" data-op="vip" data-days="7">+7 kun</button><button class="btn sm gold" data-act="adm" data-op="vip" data-days="30">+30 kun</button><button class="btn sm" data-act="adm" data-op="vip" data-days="365">+1 yil</button><button class="btn sm ghost" data-act="adm" data-op="vip" data-days="0">Olib tashlash</button></div>
-      <div class="asec">Olmos sovg'a qilish</div>
+      <div class="asec">O'yin olmosi sovg'a qilish</div>
       <div class="arow"><button class="btn sm" data-act="adm" data-op="diamonds" data-n="50">+50</button><button class="btn sm" data-act="adm" data-op="diamonds" data-n="100">+100</button><button class="btn sm" data-act="adm" data-op="diamonds" data-n="500">+500</button><button class="btn sm" data-act="adm" data-op="diamonds" data-n="1000">+1000</button><button class="btn sm ghost" data-act="adm" data-op="diamonds" data-n="-100">−100</button></div>
+      <div class="asec">💎 Haqiqiy olmos (Stars bilan olinadigan)</div>
+      <div class="arow"><button class="btn sm" data-act="adm" data-op="gems" data-n="10">+10</button><button class="btn sm" data-act="adm" data-op="gems" data-n="50">+50</button><button class="btn sm" data-act="adm" data-op="gems" data-n="150">+150</button><button class="btn sm ghost" data-act="adm" data-op="gems" data-n="-10">−10</button></div>
       <div class="asec">Reytingni o'zgartirish</div>
       <div class="arow"><input class="ain" id="admRating" type="number" value="${u.rating}"><button class="btn sm" data-act="admRating">Saqlash</button></div>
       <div class="asec">Bot orqali xabar yuborish</div>
@@ -2266,7 +2269,7 @@ $app.addEventListener('click', (ev) => {
     }
     case 'shopGo': S.shopTab = d.tab; S.screen = 'shop'; return render();
     case 'goVipTab': S.shopTab = 'vip'; S.screen = 'shop'; window.scrollTo(0, 0); return render();
-    case 'buyItem': haptic(); return send({ t: 'buyItem', kind: d.kind, id: d.id });
+    case 'buyItem': haptic(); return send({ t: 'buyItem', kind: d.kind, id: d.id, cur: d.cur });
     case 'setItem': haptic(); return send({ t: 'setItem', kind: d.kind, id: d.id });
     case 'equip': return send({ t: 'equip', id: d.id, on: d.on === '1' });
     case 'pref': {

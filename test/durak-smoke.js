@@ -114,11 +114,11 @@ try {
   // 5) do'kon
   const d0 = a.last.me.me.diamonds;
   a.send({ t: 'dkBuy', kind: 'back', id: 'red' }); await sleep(250);
-  if (d0 >= 200) assert(a.last.me.me.durak.back === 'red' && a.last.me.me.diamonds === d0 - 200, 'karta orqasi sotib olindi');
-  else assert(a.msgs.some((m) => m.t === 'error' && m.code === 'no_diamonds'), 'olmos yetmasa rad etiladi');
+  if (d0 >= 1000) assert(a.last.me.me.durak.back === 'red' && a.last.me.me.diamonds === d0 - 1000, 'karta orqasi sotib olindi');
+  else assert(a.last.me.me.durak.back !== 'red' && a.msgs.some((m) => m.t === 'error' && m.code === 'no_diamonds'), "olmos yetmasa sotilmaydi");
   a.send({ t: 'dkBuy', kind: 'table', id: 'blue' }); await sleep(200);
   a.send({ t: 'dkBuy', kind: 'back', id: 'gold' }); await sleep(150);
-  assert(a.msgs.some((m) => m.t === 'error' && m.code === 'need_vip'), 'VIP orqa');
+  assert(a.msgs.some((m) => m.t === 'error' && m.code === 'no_gems'), 'VIP orqa');
   a.send({ t: 'dkUse', kind: 'back', id: 'classic' }); await sleep(200);
   assert(a.last.me.me.durak.back === 'classic', 'tanlash');
   a.send({ t: 'dkUse', kind: 'back', id: 'ikat' }); await sleep(150);

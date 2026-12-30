@@ -1,3 +1,4 @@
+import { buyBtns, priceLine, GI } from './price.js';
 // Navbatli stol o'yinlari uchun umumiy klient: menyu, onlayn stollar, xona, natija, do'kon, qoidalar.
 // Har bir o'yin (Portla!, Karvon) o'z o'yin stoli ko'rinishi, tarjimalari va kosmetikasi bilan ulanadi.
 
@@ -321,16 +322,16 @@ export function makeGame(cfg) {
           const on = p[kind.kind] === it.id;
           const btn = on ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
             : owned ? `<button class="btn sm" style="width:auto" data-${A}="use" data-kind="${kind.kind}" data-id="${it.id}">${T('use')}</button>`
-              : it.vip ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="${cfg.key}">👑 ${T('vipOnly')}</button>`
+              : it.vip ? buyBtns(me, it, `data-${A}="buy" data-kind="${kind.kind}" data-id="${it.id}"`, `data-act="vipAll" data-game="${cfg.key}"`)
                 : it.stars ? `<button class="btn sm" style="width:auto" data-${A}="shopTab" data-tab="stars">⭐ ${T('inStars')}</button>`
-                  : `<button class="btn sm gold" style="width:auto" data-${A}="buy" data-kind="${kind.kind}" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button>`;
-          return `<div class="sitem"><div class="pv pkpv">${kind.preview(api, it.id)}</div><div class="grow"><b>${T(kind.kind + 'N.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price ? '💎 ' + it.price : it.vip ? T('vipOnly') : '⭐'}</div></div>${btn}</div>`;
+                  : buyBtns(me, it, `data-${A}="buy" data-kind="${kind.kind}" data-id="${it.id}"`);
+          return `<div class="sitem"><div class="pv pkpv">${kind.preview(api, it.id)}</div><div class="grow"><b>${T(kind.kind + 'N.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price || it.vip ? priceLine(it) : '⭐'}</div></div>${btn}</div>`;
         }).join('');
       }).join('');
     } else if (s.shopTab === 'boosts') {
       const have = (p.inv || {})[cfg.boostKey] || 0;
       body = `<div class="pnote">${cfg.boostIcon} ${T('boostAbout')}<br><b>${T('invN', { n: have })}</b></div>`
-        + (cat.boosts || []).map((b) => `<div class="sitem"><div class="pv pkpv"><span class="bigemo">${cfg.boostIcon}</span><span class="bxn">×${b.n}</span></div><div class="grow"><b>${T('boostN', { n: b.n })}</b><div class="muted" style="font-size:12px">💎 ${b.price}</div></div><button class="btn sm gold" style="width:auto" data-${A}="buy" data-kind="boost" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>💎 ${b.price}</button></div>`).join('')
+        + (cat.boosts || []).map((b) => `<div class="sitem"><div class="pv pkpv"><span class="bigemo">${cfg.boostIcon}</span><span class="bxn">×${b.n}</span></div><div class="grow"><b>${T('boostN', { n: b.n })}</b><div class="muted" style="font-size:12px">${GI} ${b.price}</div></div><button class="btn sm gold" style="width:auto" data-${A}="buy" data-kind="boost" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>${GI} ${b.price}</button></div>`).join('')
         + `<div class="sitem vipperk"><div class="pv pkpv"><span class="bigemo">👑</span></div><div class="grow"><b>${T('vipPerk')}</b><div class="muted" style="font-size:12px">${T('vipPerkD')}</div></div>${me.vip ? `<span class="btn sm inuse" style="width:auto">✓</span>` : `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="${cfg.key}">👑 VIP</button>`}</div>`;
     } else {
       const pk = (C.S.packs || []).find((x) => x.id === cfg.packId);
@@ -389,7 +390,7 @@ export function makeGame(cfg) {
       case 'again': C.haptic(); return send('Rematch');
       case 'react': return send('React', { e: d.e });
       case 'say': C.haptic(); return C.send({ t: 'chat', text: d.q });
-      case 'buy': return send('Buy', { kind: d.kind, id: d.id });
+      case 'buy': return send('Buy', { kind: d.kind, id: d.id, cur: d.cur });
       case 'use': return send('Use', { kind: d.kind, id: d.id });
       default: return cfg.click(api, d);
     }

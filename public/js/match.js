@@ -1,5 +1,6 @@
 // Animal Match — klient: bir xil rasmlarni to'g'ri yoki bitta burilishli chiziq bilan ulash. 13 bosqich, vaqt, maslahat.
 import { findPath, applyGravity, LEVELS } from './matchcore.js';
+import { buyBtns, priceLine, GI } from './price.js';
 
 let C = null;
 export const SETS = {
@@ -230,17 +231,17 @@ export function shopBody() {
       const owned = (!it.price && !it.vip && !it.stars) || (it.vip && me.vip) || (p[kind + 's'] || []).includes(it.id);
       const btn = p[kind] === it.id ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
         : owned ? `<button class="btn sm" style="width:auto" data-mt="use" data-kind="${kind}" data-id="${it.id}">${T('use')}</button>`
-          : it.vip ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="match">👑 VIP</button>`
+          : it.vip ? buyBtns(me, it, `data-mt="buy" data-kind="${kind}" data-id="${it.id}"`, `data-act="vipAll" data-game="match"`)
             : it.stars ? `<button class="btn sm" style="width:auto" data-mt="shopTab" data-tab="stars">⭐ Stars</button>`
-              : `<button class="btn sm gold" style="width:auto" data-mt="buy" data-kind="${kind}" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button>`;
-      return `<div class="sitem"><div class="pv pkpv">${prev(it.id)}</div><div class="grow"><b>${T(kind + 'N.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price ? '💎 ' + it.price : it.vip ? 'VIP' : '⭐'}</div></div>${btn}</div>`;
+              : buyBtns(me, it, `data-mt="buy" data-kind="${kind}" data-id="${it.id}"`);
+      return `<div class="sitem"><div class="pv pkpv">${prev(it.id)}</div><div class="grow"><b>${T(kind + 'N.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price || it.vip ? priceLine(it) : '⭐'}</div></div>${btn}</div>`;
     }).join('');
   }).join('');
   if (s.shopTab === 'sets') body = tierList(cat.sets, 'set', (id) => `<div class="mtmini mts-${p.skin}">${SETS[id].slice(0, 4).map((e) => `<i class="mtt">${e}</i>`).join('')}</div>`);
   else if (s.shopTab === 'skins') body = tierList(cat.skins, 'skin', (id) => `<div class="mtmini mts-${id}">${[1, 2, 3, 4].map((k) => `<i class="mtt">${icon(k)}</i>`).join('')}</div>`);
   else if (s.shopTab === 'boosts') {
     body = `<div class="pnote">💡🔀 ${T('boostAbout')}<br><b>${T('invN', { h: p.inv?.hint || 0, s: p.inv?.shuffle || 0 })}</b></div>`
-      + cat.boosts.map((b) => `<div class="sitem"><div class="pv pkpv"><span class="bigemo">${b.key === 'hint' ? '💡' : '🔀'}</span><span class="bxn">×${b.n}</span></div><div class="grow"><b>${b.key === 'hint' ? T('boostHint') : T('boostShuf')}</b><div class="muted" style="font-size:12px">💎 ${b.price}</div></div><button class="btn sm gold" style="width:auto" data-mt="buy" data-kind="boost" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>💎 ${b.price}</button></div>`).join('')
+      + cat.boosts.map((b) => `<div class="sitem"><div class="pv pkpv"><span class="bigemo">${b.key === 'hint' ? '💡' : '🔀'}</span><span class="bxn">×${b.n}</span></div><div class="grow"><b>${b.key === 'hint' ? T('boostHint') : T('boostShuf')}</b><div class="muted" style="font-size:12px">${GI} ${b.price}</div></div><button class="btn sm gold" style="width:auto" data-mt="buy" data-kind="boost" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>${GI} ${b.price}</button></div>`).join('')
       + `<div class="sitem vipperk"><div class="pv pkpv"><span class="bigemo">👑</span></div><div class="grow"><b>${T('vipPerk')}</b><div class="muted" style="font-size:12px">${T('vipPerkD')}</div></div>${me.vip ? '<span class="btn sm inuse" style="width:auto">✓</span>' : '<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="match">👑 VIP</button>'}</div>`;
   } else {
     const pk = (C.S.packs || []).find((x) => x.id === 'match_royal');
@@ -311,7 +312,7 @@ export function click(d) {
     case 'shop': s.view = 'shop'; return C.render();
     case 'rules': s.view = 'rules'; return C.render();
     case 'shopTab': s.shopTab = d.tab; return C.render();
-    case 'buy': return C.send({ t: 'mtBuy', kind: d.kind, id: d.id });
+    case 'buy': return C.send({ t: 'mtBuy', kind: d.kind, id: d.id, cur: d.cur });
     case 'use': return C.send({ t: 'mtUse', kind: d.kind, id: d.id });
     default: return undefined;
   }

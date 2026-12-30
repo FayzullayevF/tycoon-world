@@ -75,14 +75,14 @@ async function req(c, m, t = 'mtState') { const n = c.msgs.length; c.send(m); aw
   // do'kon: zaxiradagi maslahat o'yinda ishlatiladi
   const adm = await client('MtAdm');
   await waitFor(() => adm.last.me);
-  adm.send({ t: 'admin', op: 'diamonds', id: a.last.me.me.id, n: 500 });
-  await waitFor(() => a.last.me.me.diamonds >= 500);
+  adm.send({ t: 'admin', op: 'diamonds', id: a.last.me.me.id, n: 1500 });
+  await waitFor(() => a.last.me.me.diamonds >= 1500);
   a.send({ t: 'mtBuy', kind: 'boost', id: 'hint5' });
   await waitFor(() => a.last.me.me.match.inv.hint === 5);
   a.send({ t: 'mtBuy', kind: 'set', id: 'sea' });
   await waitFor(() => a.last.me.me.match.set === 'sea');
   a.send({ t: 'mtBuy', kind: 'set', id: 'xmas' });
-  await waitFor(() => a.last.error?.code === 'need_vip');
+  await waitFor(() => a.last.error?.code === 'no_gems');
   await req(a, { t: 'mtStart' });
   for (let k = 0; k < 3; k++) await req(a, { t: 'mtHint' });
   const h4 = await req(a, { t: 'mtHint' });

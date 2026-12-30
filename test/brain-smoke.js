@@ -34,7 +34,7 @@ async function req(c, m, t) { const n = c.msgs.length; c.send(m); await waitFor(
   const a = await client('BrainA');
   await waitFor(() => a.last.me);
   const adm = await client('BrAdm'); await waitFor(() => adm.last.me);
-  adm.send({ t: 'admin', op: 'diamonds', id: 'dev_braina', n: 1000 });
+  adm.send({ t: 'admin', op: 'diamonds', id: 'dev_braina', n: 2000 });
   assert(a.last.hello.party.g2048.skins.length === 8 && a.last.hello.party.sudoku.skins.length === 8, 'katalog');
 
   // ---- 2048 ----

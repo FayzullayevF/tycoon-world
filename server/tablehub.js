@@ -2,6 +2,7 @@
 // bot bilan (3 daraja), tezkor o'yin (1 ga 1), onlayn stollar, do'stlar bilan (kod), stavka (🪙), reyting, olmos, do'kon.
 // Har bir o'yin o'z dvigateli (Game klassi) va sozlamasi (cfg) bilan ulanadi. Xabarlar prefiksi: cfg.prefix (masalan "bm").
 import { RATING_DELTA } from './seahub.js';
+import { pay, priceList } from './prices.js';
 import { STAKES, START_COINS } from './durakhub.js';
 
 const FREE_COINS = 500;
@@ -156,7 +157,7 @@ export class TableHub {
         if (r.game) { const i = r.game.idxOf(id); if (i >= 0) this.send(id, { t: this.m('Game'), state: r.game.view(i), events: [] }); }
         return;
       }
-      case 'Buy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''));
+      case 'Buy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''), msg.cur === 'r' ? 'r' : 'g');
       case 'Use': return this.use(id, String(msg.kind || ''), String(msg.id || ''));
       case 'React': {
         const r = this.roomOf(id);
@@ -421,7 +422,7 @@ export class TableHub {
   }
 
   // ---------- do'kon ----------
-  async buy(id, kind, itemId) {
+  async buy(id, kind, itemId, cur) {
     const u = this.user(id);
     if (!u) return;
     const vip = this.hub.isVip(u);
@@ -440,14 +441,14 @@ export class TableHub {
     const k = this.cfg.kinds.find((x) => x.kind === kind);
     const it = k?.list.find((x) => x.id === itemId);
     if (!it) return;
-    if (it.vip) return this.err(id, 'need_vip');
+    if (it.vip && vip) return; // VIP'da bor
     if (it.stars) return this.err(id, 'sea_stars');
     if (ownsItem(k.list, d[k.plural], vip, itemId)) return;
-    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    const pr = pay(u, it, cur); if (pr.err) return this.err(id, pr.err);
     d[k.plural] = [...(d[k.plural] || []), itemId];
     d[kind] = itemId;
     meta[this.cfg.key] = d;
-    await this.hub.setUser(id, { meta, diamonds: u.diamonds - it.price });
+    await this.hub.setUser(id, { meta, ...pr.fields });
     this.send(id, { t: this.m('Bought'), id: itemId });
     this.hub.sendMe(id);
   }

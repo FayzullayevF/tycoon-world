@@ -8,7 +8,7 @@ const L = {
     draw: '🂠 Olish', pass: "⏭ O'tkazish", one: '1️⃣ Bitta!', pickColor: 'Rangni tanlang', saidOne: '{p}: «Bitta!» 🔔', penalty: '{p} «Bitta!» demadi — +2 karta',
     skipped: '{p} navbatdan qoldi ⊘', took: '{p} +{n} karta oldi', reversed: "Yo'nalish o'zgardi ⇄", colorIs: 'Rang: {c}',
     colors: { r: 'Qizil', y: 'Sariq', g: 'Yashil', b: "Ko'k" }, cards: 'karta',
-    backs: 'Orqa tomoni', backN: { classic: 'Klassik', neon: 'Neon', galaxy: 'Galaktika', gold: 'Oltin' }, packT: '', packD: '',
+    backs: 'Orqa tomoni', backN: { classic: 'Klassik', neon: 'Neon', galaxy: 'Galaktika', candy: 'Konfet', gold: 'Oltin' }, packT: '', packD: '',
     rulesList: [
       ['🎯', 'Maqsad', "Qo'lingizdagi hamma kartadan birinchi bo'lib qutuling."],
       ['🎨', 'Yurish', "Ochiq kartaga rangi yoki soni/belgisi mos kartani tashlang. Mos karta bo'lmasa — bitta oling (mos kelsa, darhol tashlash mumkin)."],
@@ -23,7 +23,7 @@ const L = {
     draw: '🂠 Взять', pass: '⏭ Пропустить', one: '1️⃣ Одна!', pickColor: 'Выберите цвет', saidOne: '{p}: «Одна!» 🔔', penalty: '{p} не сказал «Одна!» — +2 карты',
     skipped: '{p} пропускает ход ⊘', took: '{p} берёт +{n}', reversed: 'Направление изменилось ⇄', colorIs: 'Цвет: {c}',
     colors: { r: 'Красный', y: 'Жёлтый', g: 'Зелёный', b: 'Синий' }, cards: 'карт',
-    backs: 'Рубашки', backN: { classic: 'Классика', neon: 'Неон', galaxy: 'Галактика', gold: 'Золото' }, packT: '', packD: '',
+    backs: 'Рубашки', backN: { classic: 'Классика', neon: 'Неон', galaxy: 'Галактика', candy: 'Конфета', gold: 'Золото' }, packT: '', packD: '',
     rulesList: [
       ['🎯', 'Цель', 'Первым избавиться от всех карт.'],
       ['🎨', 'Ход', 'Кладите карту того же цвета или того же числа/знака. Нет подходящей — возьмите одну (если подходит — можно сразу сыграть).'],
@@ -38,7 +38,7 @@ const L = {
     draw: '🂠 Draw', pass: '⏭ Pass', one: '1️⃣ One!', pickColor: 'Pick a color', saidOne: '{p}: "One!" 🔔', penalty: "{p} didn't say \"One!\" — +2 cards",
     skipped: '{p} is skipped ⊘', took: '{p} draws +{n}', reversed: 'Direction reversed ⇄', colorIs: 'Color: {c}',
     colors: { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, cards: 'cards',
-    backs: 'Card backs', backN: { classic: 'Classic', neon: 'Neon', galaxy: 'Galaxy', gold: 'Gold' }, packT: '', packD: '',
+    backs: 'Card backs', backN: { classic: 'Classic', neon: 'Neon', galaxy: 'Galaxy', candy: 'Candy', gold: 'Gold' }, packT: '', packD: '',
     rulesList: [
       ['🎯', 'Goal', 'Be the first to get rid of all your cards.'],
       ['🎨', 'Turn', 'Play a card matching the color or the number/symbol. No match — draw one (play it right away if it fits).'],

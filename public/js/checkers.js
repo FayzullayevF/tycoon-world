@@ -6,7 +6,7 @@ const L = {
     name: 'Shashka', tag: "Rus shashkasi — urish majburiy, damka uzoqdan uradi",
     pick: 'Donani tanlang', pickTo: 'Qayerga? Yashil nuqtani bosing', mustCap: '⚔️ Urish majburiy!', chainGo: '⚔️ Yana urasiz — davom eting!', turnOf: '{p} navbati', draw: 'Durang 🤝',
     boards: 'Taxtalar', pieces: 'Donalar', boardN: { classic: 'Klassik', green: 'Yashil', royal: 'Shohona' },
-    skinN: { classic: 'Oq-qora', wood: "Yog'och", marble: 'Marmar', jade: 'Nefrit', gold: 'Oltin', ruby: 'Yoqut' },
+    skinN: { classic: 'Oq-qora', wood: "Yog'och", marble: 'Marmar', jade: 'Nefrit', amber: 'Qahrabo', gold: 'Oltin', ruby: 'Yoqut' },
     left: 'qoldi', packT: '', packD: '',
     rulesList: [
       ['🎯', 'Maqsad', "Raqibning hamma donasini urish yoki uni yurolmaydigan holatga keltirish."],
@@ -20,7 +20,7 @@ const L = {
     name: 'Шашки', tag: 'Русские шашки — бить обязательно, дамка бьёт издалека',
     pick: 'Выберите шашку', pickTo: 'Куда? Нажмите зелёную точку', mustCap: '⚔️ Бить обязательно!', chainGo: '⚔️ Можно бить ещё — продолжайте!', turnOf: 'Ход: {p}', draw: 'Ничья 🤝',
     boards: 'Доски', pieces: 'Шашки', boardN: { classic: 'Классика', green: 'Зелёная', royal: 'Королевская' },
-    skinN: { classic: 'Белые-чёрные', wood: 'Дерево', marble: 'Мрамор', jade: 'Нефрит', gold: 'Золото', ruby: 'Рубин' },
+    skinN: { classic: 'Белые-чёрные', wood: 'Дерево', marble: 'Мрамор', jade: 'Нефрит', amber: 'Янтарь', gold: 'Золото', ruby: 'Рубин' },
     left: 'осталось', packT: '', packD: '',
     rulesList: [
       ['🎯', 'Цель', 'Побить все шашки соперника или лишить его ходов.'],
@@ -34,7 +34,7 @@ const L = {
     name: 'Checkers', tag: 'Russian draughts — captures are mandatory, kings fly',
     pick: 'Pick a piece', pickTo: 'Where? Tap a green dot', mustCap: '⚔️ You must capture!', chainGo: '⚔️ Capture again — keep going!', turnOf: "{p}'s turn", draw: 'Draw 🤝',
     boards: 'Boards', pieces: 'Pieces', boardN: { classic: 'Classic', green: 'Green', royal: 'Royal' },
-    skinN: { classic: 'White-black', wood: 'Wood', marble: 'Marble', jade: 'Jade', gold: 'Gold', ruby: 'Ruby' },
+    skinN: { classic: 'White-black', wood: 'Wood', marble: 'Marble', jade: 'Jade', amber: 'Amber', gold: 'Gold', ruby: 'Ruby' },
     left: 'left', packT: '', packD: '',
     rulesList: [
       ['🎯', 'Goal', "Capture all the opponent's pieces or leave them with no moves."],

@@ -1,5 +1,6 @@
 // Sudoku — bitta o'yinchilik. Jumboq va yechim faqat serverda; klient raqam qo'yadi, server tekshiradi.
 import { SudokuGame, LEVELS } from '../public/js/sudokucore.js';
+import { pay, priceList } from './prices.js';
 import { ownsItem } from './tablehub.js';
 
 export const SD_SKINS = [
@@ -92,7 +93,7 @@ export class SudokuHub {
         this.sendState(id);
         return this.finish(id);
       }
-      case 'sdBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''));
+      case 'sdBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''), msg.cur === 'r' ? 'r' : 'g');
       case 'sdUse': return this.use(id, String(msg.kind || ''), String(msg.id || ''));
       default: return;
     }
@@ -146,7 +147,7 @@ export class SudokuHub {
     if (!silent) this.send(id, { t: 'sdOver', rewards: { won, score, points: d.points || 0, diamonds: dd, secs, level: g.level, mistakes: g.mistakes, record: won && record, bestTime: (d.bestTime || {})[g.level] || null } });
   }
 
-  async buy(id, kind, itemId) {
+  async buy(id, kind, itemId, cur) {
     const u = this.user(id);
     if (!u) return;
     const vip = this.hub.isVip(u);
@@ -164,14 +165,14 @@ export class SudokuHub {
     }
     const it = kind === 'skin' ? SD_SKINS.find((x) => x.id === itemId) : null;
     if (!it) return;
-    if (it.vip) return this.err(id, 'need_vip');
+    if (it.vip && vip) return; // VIP'da bor
     if (it.stars) return this.err(id, 'sea_stars');
     if (ownsItem(SD_SKINS, d.skins, vip, itemId)) return;
-    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    const pr = pay(u, it, cur); if (pr.err) return this.err(id, pr.err);
     d.skins = [...(d.skins || []), itemId];
     d.skin = itemId;
     meta.sudoku = d;
-    await this.hub.setUser(id, { meta, diamonds: u.diamonds - it.price });
+    await this.hub.setUser(id, { meta, ...pr.fields });
     this.send(id, { t: 'sdBought', id: itemId });
     this.hub.sendMe(id);
   }
@@ -197,3 +198,6 @@ export class SudokuHub {
   }
   liveCount() { return [...this.games.values()].filter((s) => !s.rewarded && s.game.phase === 'play').length; }
 }
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [SD_SKINS]) priceList(l);

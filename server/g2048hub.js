@@ -1,5 +1,6 @@
 // 2048 — bitta o'yinchilik. Server har bir yurishni o'zi hisoblaydi (urug'li tasodif), klient esa darhol ko'rsatadi.
 import { Game2048, SIZES } from '../public/js/g2048core.js';
+import { pay, priceList } from './prices.js';
 import { ownsItem } from './tablehub.js';
 
 export const TF_SKINS = [
@@ -85,7 +86,7 @@ export class G2048Hub {
         this.sendState(id);
         return this.finish(id);
       }
-      case 'tfBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''));
+      case 'tfBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''), msg.cur === 'r' ? 'r' : 'g');
       case 'tfUse': return this.use(id, String(msg.kind || ''), String(msg.id || ''));
       default: return;
     }
@@ -133,7 +134,7 @@ export class G2048Hub {
     if (!silent) this.send(id, { t: 'tfOver', rewards: { score: g.score, best: s.mode === 'big' ? d.best5 : d.best || 0, record, diamonds: dd, maxTile: g.maxTile, won: g.won, moves: g.moves, mode: s.mode } });
   }
 
-  async buy(id, kind, itemId) {
+  async buy(id, kind, itemId, cur) {
     const u = this.user(id);
     if (!u) return;
     const vip = this.hub.isVip(u);
@@ -151,14 +152,14 @@ export class G2048Hub {
     }
     const it = kind === 'skin' ? TF_SKINS.find((x) => x.id === itemId) : null;
     if (!it) return;
-    if (it.vip) return this.err(id, 'need_vip');
+    if (it.vip && vip) return; // VIP'da bor
     if (it.stars) return this.err(id, 'sea_stars');
     if (ownsItem(TF_SKINS, d.skins, vip, itemId)) return;
-    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    const pr = pay(u, it, cur); if (pr.err) return this.err(id, pr.err);
     d.skins = [...(d.skins || []), itemId];
     d.skin = itemId;
     meta.g2048 = d;
-    await this.hub.setUser(id, { meta, diamonds: u.diamonds - it.price });
+    await this.hub.setUser(id, { meta, ...pr.fields });
     this.send(id, { t: 'tfBought', id: itemId });
     this.hub.sendMe(id);
   }
@@ -184,3 +185,6 @@ export class G2048Hub {
   }
   liveCount() { return [...this.games.values()].filter((s) => !s.rewarded && s.game.phase === 'play').length; }
 }
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [TF_SKINS]) priceList(l);

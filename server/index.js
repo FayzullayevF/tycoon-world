@@ -43,6 +43,7 @@ if (BOT_TOKEN) {
   bot = new TelegramBot({ token: BOT_TOKEN, webAppUrl: PUBLIC_URL, store, onVip: (id) => hub.refreshUser(id), isAdmin: (u) => hub.isAdmin(u) });
   hub.payments = bot;
   bot.hub = hub;
+  bot.migrateGems();
   hub.greeter = new DailyGreeter({ store, bot });
   bot.start();
 } else {

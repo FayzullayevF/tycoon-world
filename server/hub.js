@@ -1,5 +1,6 @@
 // Xonalar, tezkor o'yin navbati, botlar, mukofotlar, vazifalar, admin — WebSocket orqali boshqariladi
 import { Game } from './engine.js';
+import { pay } from './prices.js';
 import { SeaHub, seaProfile } from './seahub.js';
 import { DurakHub, durakProfile, DK_BACKS, DK_TABLES, DK_FACES, STAKES } from './durakhub.js';
 import { MatchHub, matchProfile, MT_SKINS, MT_SETS, MT_BOOSTS } from './matchhub.js';
@@ -132,7 +133,7 @@ export class Hub {
     const meta = u.meta || {};
     return {
       id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, lang: u.lang,
-      rating: u.rating, games: u.games, wins: u.wins, best_streak: u.best_streak, diamonds: u.diamonds,
+      rating: u.rating, games: u.games, wins: u.wins, best_streak: u.best_streak, diamonds: u.diamonds, gems: u.gems || 0,
       vip, vip_until: u.vip_until, admin: this.isAdmin(u), skin: u.skin, skins: u.skins, color: u.color,
       league: leagueOf(u.rating), badges: u.badges || [], allBadgesVip: !!meta.allBadgesVip, stats: u.stats || {},
       weekly: u.week === weekKey() ? u.weekly : 0,
@@ -367,7 +368,7 @@ export class Hub {
         return this.sendMe(id);
       }
       case 'setLang': if (['uz', 'ru', 'en', 'kk', 'ky', 'tg'].includes(msg.lang)) await this.setUser(id, { lang: msg.lang }); return this.sendMe(id);
-      case 'buyItem': return this.buyItem(id, msg.kind, msg.id);
+      case 'buyItem': return this.buyItem(id, msg.kind, msg.id, msg.cur === 'r' ? 'r' : 'g');
       case 'setItem': {
         const it = item(msg.kind, msg.id);
         if (!it || !['skin', 'dice', 'theme'].includes(msg.kind)) return;
@@ -428,15 +429,18 @@ export class Hub {
   }
 
   // ---------- do'kon ----------
-  async buyItem(id, kind, itemId) {
+  async buyItem(id, kind, itemId, cur) {
     const u = this.clients.get(id)?.user;
     const it = item(kind, itemId);
     if (!u || !it) return;
     const vip = this.isVip(u);
-    if (it.vip) return this.err(id, 'need_vip');
-    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    if (it.vip && vip) return;
+    // bezaklar — o'yin olmosi yoki haqiqiy olmos; kuchaytirgich va VIP kunlari — faqat o'yin olmosi
+    const cosmetic = kind === 'skin' || kind === 'dice' || kind === 'theme';
+    const pr = cosmetic ? pay(u, it, cur) : (u.diamonds < it.price ? { err: 'no_diamonds' } : { fields: { diamonds: u.diamonds - it.price } });
+    if (pr.err) return this.err(id, pr.err);
     const meta = { ...(u.meta || {}) };
-    const fields = { diamonds: u.diamonds - it.price };
+    const fields = { ...pr.fields };
     if (kind === 'skin' || kind === 'dice' || kind === 'theme') {
       if (owns(u, vip, kind, itemId)) return;
       if (kind === 'skin') { fields.skins = [...(u.skins || []), itemId]; fields.skin = itemId; }
@@ -1176,6 +1180,14 @@ export class Hub {
         if (!n) return;
         await this.addDiamonds(target, n);
         if (n > 0) notifyUser(target, 'giftDiamonds', { n });
+        this.sendMe(target);
+        return this.admin(id, { op: 'user', id: target });
+      }
+      case 'gems': { // 💎 haqiqiy olmos berish/olish (masalan, to'lov muammosida qaytarish)
+        const n = Math.trunc(Number(msg.n) || 0);
+        if (!n) return;
+        const u = await this.store.inc(target, { gems: n });
+        const c = this.clients.get(String(target)); if (c && u) c.user = u;
         this.sendMe(target);
         return this.admin(id, { op: 'user', id: target });
       }

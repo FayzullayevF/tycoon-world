@@ -1,5 +1,6 @@
 // Durak xonalari: bot bilan (2–4 kishi), tezkor (1 ga 1), do'stlar bilan (kod, 2–4). Olmos va VIP — umumiy profil.
 import { DurakGame, DECKS, MAX_PLAYERS, MODES } from './durak.js';
+import { pay, priceList } from './prices.js';
 import { RATING_DELTA } from './seahub.js';
 
 // Stavka — o'yin ichidagi tangalar (🪙). Tangani Stars bilan sotib olib BO'LMAYDI va olmosga almashtirib bo'lmaydi:
@@ -45,7 +46,7 @@ export function durakProfile(u, vip) {
   if (!owns(DK_TABLES, d.tables, vip, table)) table = 'green';
   let face = d.face || (vip ? 'frost' : 'classic');
   if (!owns(DK_FACES, [], vip, face)) face = 'classic';
-  return { face, coins: coinsOf(u), freeToday: (u.meta || {}).coinsDay === today(), rating: d.rating ?? 1000, games: d.games || 0, wins: d.wins || 0, duraks: d.duraks || 0, botWins: d.botWins || 0, back, table, backs: d.backs || [], tables: d.tables || [] };
+  return { face, faces: d.faces || [], coins: coinsOf(u), freeToday: (u.meta || {}).coinsDay === today(), rating: d.rating ?? 1000, games: d.games || 0, wins: d.wins || 0, duraks: d.duraks || 0, botWins: d.botWins || 0, back, table, backs: d.backs || [], tables: d.tables || [] };
 }
 
 export class DurakHub {
@@ -158,7 +159,7 @@ export class DurakHub {
       }
       case 'dkRematch': return this.rematch(id);
       case 'dkThrow': case 'dkBeat': case 'dkTransfer': case 'dkTake': case 'dkPass': case 'dkResign': return this.act(id, msg);
-      case 'dkBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''));
+      case 'dkBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''), msg.cur === 'r' ? 'r' : 'g');
       case 'dkUse': return this.use(id, String(msg.kind || ''), String(msg.id || ''));
       case 'dkReact': {
         const r = this.roomOf(id);
@@ -408,24 +409,24 @@ export class DurakHub {
   }
 
   // ---------- do'kon ----------
-  async buy(id, kind, itemId) {
+  async buy(id, kind, itemId, cur) {
     const u = this.user(id);
     if (!u) return;
     const vip = this.hub.isVip(u);
-    const list = kind === 'back' ? DK_BACKS : kind === 'table' ? DK_TABLES : null;
+    const list = kind === 'back' ? DK_BACKS : kind === 'table' ? DK_TABLES : kind === 'face' ? DK_FACES : null;
     const it = list?.find((x) => x.id === itemId);
     if (!it) return;
-    if (it.vip) return this.err(id, 'need_vip');
+    if (it.vip && vip) return; // VIP'da bor
     if (it.stars) return this.err(id, 'sea_stars');
     const meta = { ...(u.meta || {}) };
     const d = { ...(meta.durak || {}) };
-    const key = kind === 'back' ? 'backs' : 'tables';
+    const key = kind === 'back' ? 'backs' : kind === 'face' ? 'faces' : 'tables';
     if (owns(list, d[key], vip, itemId)) return;
-    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    const pr = pay(u, it, cur); if (pr.err) return this.err(id, pr.err);
     d[key] = [...(d[key] || []), itemId];
     d[kind] = itemId;
     meta.durak = d;
-    await this.hub.setUser(id, { meta, diamonds: u.diamonds - it.price });
+    await this.hub.setUser(id, { meta, ...pr.fields });
     this.send(id, { t: 'dkBought', id: itemId });
     this.hub.sendMe(id);
   }
@@ -437,7 +438,7 @@ export class DurakHub {
     if (!list) return;
     const meta = { ...(u.meta || {}) };
     const d = { ...(meta.durak || {}) };
-    if (!owns(list, d[kind === 'back' ? 'backs' : 'tables'], vip, itemId)) return this.err(id, list.find((x) => x.id === itemId)?.vip ? 'need_vip' : 'not_owned');
+    if (!owns(list, d[kind === 'back' ? 'backs' : kind === 'face' ? 'faces' : 'tables'], vip, itemId)) return this.err(id, list.find((x) => x.id === itemId)?.vip ? 'need_vip' : 'not_owned');
     d[kind] = itemId;
     meta.durak = d;
     await this.hub.setUser(id, { meta });
@@ -493,3 +494,6 @@ export class DurakHub {
   }
   liveCount() { return [...this.rooms.values()].filter((r) => r.status === 'playing').length; }
 }
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [DK_BACKS, DK_TABLES]) priceList(l);

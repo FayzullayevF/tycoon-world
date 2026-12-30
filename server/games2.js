@@ -1,3 +1,4 @@
+import { priceList } from './prices.js';
 // Yangi navbatli o'yinlar ro'yxati (Nardi, Shashka, Shaxmat, Uno, Viktorina, Mafia).
 // Hammasi TableHub ustida ishlaydi; hub, admin, guruh, turnir va boshqalar shu ro'yxatdan o'qiydi.
 import { TableHub, partyProfile } from './tablehub.js';
@@ -14,7 +15,7 @@ const vip = (id) => ({ id, price: 0, vip: true, tier: 'vip' });
 
 // ---- Nardi ----
 export const ND_BOARDS = [std('classic'), std('green'), vip('royal')];
-export const ND_SKINS = [std('classic'), std('wood'), med('marble', 150), med('jade', 250), vip('gold'), vip('ruby')];
+export const ND_SKINS = [std('classic'), std('wood'), med('marble', 150), med('jade', 250), med('amber', 300), vip('gold'), vip('ruby')];
 export const ND_DICE = [std('classic'), med('wood', 120), med('ruby', 220), vip('shadow'), vip('gold'), vip('crystal')];
 export const NARDI_CFG = {
   key: 'nardi', prefix: 'nd', minN: 2, maxN: 2, botEnv: 'ND_BOT_MS', botMs: 1100, Game: NardiGame,
@@ -30,7 +31,7 @@ export const NARDI_CFG = {
 
 // ---- Shashka ----
 export const CK_BOARDS = [std('classic'), std('green'), vip('royal')];
-export const CK_SKINS = [std('classic'), std('wood'), med('marble', 150), med('jade', 250), vip('gold'), vip('ruby')];
+export const CK_SKINS = [std('classic'), std('wood'), med('marble', 150), med('jade', 250), med('amber', 300), vip('gold'), vip('ruby')];
 export const CHECKERS_CFG = {
   key: 'checkers', prefix: 'ck', minN: 2, maxN: 2, botEnv: 'CK_BOT_MS', botMs: 900, Game: CheckersGame,
   kinds: [{ kind: 'board', plural: 'boards', list: CK_BOARDS, vipDefault: 'royal' }, { kind: 'skin', plural: 'skins', list: CK_SKINS, vipDefault: 'gold' }],
@@ -40,7 +41,7 @@ export const CHECKERS_CFG = {
 };
 // ---- Shaxmat ----
 export const CH_BOARDS = [std('classic'), std('green'), med('blue', 150), vip('marble')];
-export const CH_SKINS = [std('classic'), med('ice', 200), vip('gold'), vip('ruby')];
+export const CH_SKINS = [std('classic'), med('ice', 200), med('emerald', 250), med('sand', 300), vip('gold'), vip('ruby')];
 export const CHESS_CFG = {
   key: 'chess', prefix: 'ch', minN: 2, maxN: 2, botEnv: 'CH_BOT_MS', botMs: 900, Game: ChessGame,
   kinds: [{ kind: 'board', plural: 'boards', list: CH_BOARDS, vipDefault: 'marble' }, { kind: 'skin', plural: 'skins', list: CH_SKINS, vipDefault: 'gold' }],
@@ -50,7 +51,7 @@ export const CHESS_CFG = {
 };
 
 // ---- Rangli (Uno uslubida) ----
-export const UN_BACKS = [std('classic'), med('neon', 150), med('galaxy', 250), vip('gold')];
+export const UN_BACKS = [std('classic'), med('neon', 150), med('galaxy', 250), med('candy', 300), vip('gold')];
 export const UNO_CFG = {
   key: 'uno', prefix: 'un', minN: 2, maxN: 6, botEnv: 'UN_BOT_MS', botMs: 1000, Game: UnoGame,
   kinds: [{ kind: 'back', plural: 'backs', list: UN_BACKS, vipDefault: 'gold' }],
@@ -103,3 +104,6 @@ export const GAMES2_KEYS = GAMES2.map((g) => g.key);
 export const makeGames2 = (hub) => Object.fromEntries(GAMES2.map((g) => [g.key, new TableHub(hub, g.cfg)]));
 export const games2Profiles = (u, isVip) => Object.fromEntries(GAMES2.map((g) => [g.key, partyProfile(g.cfg, u, isVip)]));
 export const GAMES2_CATALOG = Object.fromEntries(GAMES2.map((g) => [g.key, g.catalog]));
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [ND_BOARDS, ND_SKINS, ND_DICE, CK_BOARDS, CK_SKINS, CH_BOARDS, CH_SKINS, UN_BACKS, QZ_THEMES, MF_CARDS]) priceList(l);

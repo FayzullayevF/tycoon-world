@@ -16,13 +16,13 @@ const funnel = (us, now) => {
 };
 const COLS = ['name', 'username', 'photo_url', 'lang', 'rating', 'games', 'wins', 'streak', 'best_streak',
   'diamonds', 'vip_until', 'skin', 'skins', 'color', 'last_daily', 'banned', 'last_seen', 'weekly', 'week',
-  'referred_by', 'meta', 'stats', 'badges', 'bot_state', 'bot_at'];
+  'referred_by', 'meta', 'stats', 'badges', 'bot_state', 'bot_at', 'gems'];
 
 function defaults(id) {
   return {
     id: String(id), name: 'Player', username: null, photo_url: null, lang: null, rating: 1000, games: 0, wins: 0,
     streak: 0, best_streak: 0, diamonds: 50, vip_until: 0, skin: 'classic', skins: ['classic'], color: null, last_daily: null,
-    banned: false, last_seen: 0, weekly: 0, week: null, referred_by: null, meta: {}, stats: {}, badges: [], bot_state: null, bot_at: 0, created_at: new Date(),
+    banned: false, last_seen: 0, weekly: 0, week: null, referred_by: null, meta: {}, stats: {}, badges: [], bot_state: null, bot_at: 0, gems: 0, created_at: new Date(),
   };
 }
 
@@ -67,7 +67,7 @@ class MemoryStore {
     const r = me.meta[game].rating ?? 1000;
     return 1 + [...this.users.values()].filter((u) => !u.banned && (u.meta?.[game]?.games || 0) > 0 && (u.meta[game].rating ?? 1000) > r).length;
   }
-  pub(u) { return { id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, rating: u.rating, wins: u.wins, games: u.games, vip_until: u.vip_until, weekly: u.weekly, diamonds: u.diamonds, banned: u.banned, last_seen: u.last_seen, created_at: u.created_at, bot_state: u.bot_state || null, bot_at: u.bot_at || 0 }; }
+  pub(u) { return { id: u.id, name: u.name, username: u.username, photo_url: u.photo_url, rating: u.rating, wins: u.wins, games: u.games, vip_until: u.vip_until, weekly: u.weekly, diamonds: u.diamonds, gems: u.gems || 0, banned: u.banned, last_seen: u.last_seen, created_at: u.created_at, bot_state: u.bot_state || null, bot_at: u.bot_at || 0 }; }
   async top(limit = 50, by = 'rating', week = null) {
     let list = [...this.users.values()].filter((u) => !u.banned);
     if (by === 'weekly') list = list.filter((u) => u.week === week && u.weekly > 0);
@@ -217,6 +217,7 @@ class PgStore {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS stats JSONB NOT NULL DEFAULT '{}';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS badges JSONB NOT NULL DEFAULT '[]';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS bot_state TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS gems INT NOT NULL DEFAULT 0;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS bot_at BIGINT NOT NULL DEFAULT 0;
       CREATE INDEX IF NOT EXISTS users_rating_idx ON users (rating DESC);
       CREATE INDEX IF NOT EXISTS users_weekly_idx ON users (weekly DESC);
@@ -290,7 +291,7 @@ class PgStore {
     const { rows } = await this.q(`UPDATE users SET ${sets} WHERE id=$1 RETURNING *`, [String(id), ...keys.map((k) => fields[k])]);
     return this.row(rows[0]);
   }
-  pubCols() { return 'id, name, username, photo_url, rating, wins, games, vip_until, weekly, diamonds, banned, last_seen, created_at, bot_state, bot_at'; }
+  pubCols() { return 'id, name, username, photo_url, rating, wins, games, vip_until, weekly, diamonds, gems, banned, last_seen, created_at, bot_state, bot_at'; }
   pub(r) { return { ...r, vip_until: Number(r.vip_until), last_seen: Number(r.last_seen || 0), bot_at: Number(r.bot_at || 0) }; }
   async top(limit = 50, by = 'rating', week = null) {
     const { rows } = by === 'weekly'

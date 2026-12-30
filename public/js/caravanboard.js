@@ -61,6 +61,8 @@ ${sym('ikat', `${shadow}<rect x="10.4" y="23" width="3.2" height="3.6" rx=".6" f
   + '<path d="M12 2.6L5.6 11h3L4.6 17h3.4L3.8 23.6H12z" fill="#000" opacity=".14"/>'
   + '<circle cx="9.6" cy="14.6" r="1" fill="#FFD54A"/><circle cx="14.6" cy="19.6" r="1" fill="#fff"/><circle cx="9" cy="20.4" r="1" fill="#FFD54A"/><circle cx="14" cy="10.6" r="1" fill="#fff"/>'
   + `<polygon points="${starPts(12, 2.8, 2.6, 1.1)}" fill="#FFD54A" stroke="#fff" stroke-width=".5"/>`)}
+${sym('star', `${shadow}<polygon points="${starPts(12, 15, 10.4, 4.6)}" fill="currentColor" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><polygon points="${starPts(12, 15, 10.4, 4.6)}" fill="#000" opacity=".12" transform="translate(12 15) scale(.55) translate(-12 -15)"/>`
+  + '<circle cx="9.9" cy="14.2" r="1.05" fill="#1C1C1C"/><circle cx="14.1" cy="14.2" r="1.05" fill="#1C1C1C"/><circle cx="10.3" cy="13.8" r=".35" fill="#fff"/><circle cx="14.5" cy="13.8" r=".35" fill="#fff"/><path d="M10.4 16.6q1.6 1.4 3.2 0" stroke="#1C1C1C" stroke-width=".8" fill="none" stroke-linecap="round"/><circle cx="8.6" cy="16.4" r=".9" fill="#FF8FA3" opacity=".8"/><circle cx="15.4" cy="16.4" r=".9" fill="#FF8FA3" opacity=".8"/>')}
 ${sym('shadow', animalBase() + '<circle cx="6.4" cy="6.8" r="2.7" fill="#1E1E22" stroke="#fff" stroke-width="1"/><circle cx="17.6" cy="6.8" r="2.7" fill="#1E1E22" stroke="#fff" stroke-width="1"/>'
   + '<circle cx="12" cy="12.4" r="7" fill="#FFFFFF" stroke="#fff" stroke-width="1.3"/><circle cx="12" cy="12.4" r="7" fill="none" stroke="#2A2A30" stroke-width=".6"/>'
   + '<ellipse cx="9.1" cy="12" rx="2" ry="2.7" transform="rotate(-25 9.1 12)" fill="#1E1E22"/><ellipse cx="14.9" cy="12" rx="2" ry="2.7" transform="rotate(25 14.9 12)" fill="#1E1E22"/>'

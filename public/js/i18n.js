@@ -493,12 +493,12 @@ for (const l of Object.keys(D)) {
 
 // v8: o'yinlar markazi, Dengiz Jangi+
 const EXTRA8 = {
-  uz: { gemsTab: 'Olmos', gemsNote: "Olmoslar barcha o'yinlarda ishlaydi: Tycoon World, Dengiz Jangi+ va boshqalar",
-    errors: { sea_fleet: "Kemalar noto'g'ri joylashgan", sea_shot: 'Bu katakka allaqachon otilgan', sea_power: "Bu kuch qolmagan", sea_stars: "Faqat Stars to'plami bilan", payments_off: "To'lov hozircha ishlamayapti" } },
-  ru: { gemsTab: 'Алмазы', gemsNote: 'Алмазы работают во всех играх: Tycoon World, Морской бой+ и других',
-    errors: { sea_fleet: 'Корабли расставлены неверно', sea_shot: 'Сюда уже стреляли', sea_power: 'Эта сила закончилась', sea_stars: 'Только в наборе за Stars' } },
-  en: { gemsTab: 'Diamonds', gemsNote: 'Diamonds work in every game: Tycoon World, Sea Battle+ and more',
-    errors: { sea_fleet: 'Invalid ship placement', sea_shot: 'Already fired there', sea_power: 'No such power left', sea_stars: 'Only in the Stars pack' } },
+  uz: { gemsTab: 'Olmos', realGems: 'haqiqiy olmos', gemsNote: "Bu yerdagi 💎 — haqiqiy olmos: faqat Stars bilan olinadi va hamma o'yinlarda istalgan bezakni (VIP bezaklarni ham) olishga ishlaydi. Oltin chiziqli olmos esa o'yin olmosi — o'ynab yig'iladi.",
+    errors: { sea_fleet: "Kemalar noto'g'ri joylashgan", sea_shot: 'Bu katakka allaqachon otilgan', sea_power: "Bu kuch qolmagan", sea_stars: "Faqat Stars to'plami bilan", no_gems: "💎 Haqiqiy olmos yetarli emas — Stars bilan to'ldiring", payments_off: "To'lov hozircha ishlamayapti" } },
+  ru: { gemsTab: 'Алмазы', realGems: 'настоящие алмазы', gemsNote: '💎 здесь — настоящие алмазы: покупаются только за Stars и подходят для любого оформления во всех играх (и VIP). Алмаз с золотым контуром — игровой, его зарабатывают в играх.',
+    errors: { sea_fleet: 'Корабли расставлены неверно', sea_shot: 'Сюда уже стреляли', sea_power: 'Эта сила закончилась', sea_stars: 'Только в наборе за Stars', no_gems: '💎 Не хватает настоящих алмазов — пополните за Stars' } },
+  en: { gemsTab: 'Diamonds', realGems: 'real diamonds', gemsNote: '💎 here are real diamonds: bought only with Stars and usable for any cosmetic in every game (VIP too). The gold-outline diamond is the game diamond you earn by playing.',
+    errors: { sea_fleet: 'Invalid ship placement', sea_shot: 'Already fired there', sea_power: 'No such power left', sea_stars: 'Only in the Stars pack', no_gems: '💎 Not enough real diamonds — top up with Stars' } },
 };
 EXTRA8.uz.errors = { ...EXTRA8.uz.errors, dk_card: "Bunday karta sizda yo'q", dk_cant: "Hozir bunday qilib bo'lmaydi", dk_beat: "Bu karta bilan urib bo'lmaydi" };
 EXTRA8.ru.errors = { ...EXTRA8.ru.errors, dk_card: 'У вас нет такой карты', dk_cant: 'Сейчас так нельзя', dk_beat: 'Этой картой не побить' };

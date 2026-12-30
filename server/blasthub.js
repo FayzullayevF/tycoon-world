@@ -1,5 +1,6 @@
 // Blok Master — bitta o'yinchilik o'yin. Server har bir yurishni tekshiradi (shakllarni server beradi), natija reytingga yoziladi.
 import { BlastGame, RESCUES } from '../public/js/blastcore.js';
+import { pay, priceList } from './prices.js';
 import { ownsItem } from './tablehub.js';
 
 export const BL_SKINS = [
@@ -66,7 +67,7 @@ export class BlastHub {
         s.game.end();
         return this.finish(id);
       }
-      case 'blBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''));
+      case 'blBuy': return this.buy(id, String(msg.kind || ''), String(msg.id || ''), msg.cur === 'r' ? 'r' : 'g');
       case 'blUse': return this.use(id, String(msg.id || ''));
       default: return;
     }
@@ -119,7 +120,7 @@ export class BlastHub {
     if (!silent) this.send(id, { t: 'blOver', rewards: { score: g.score, best: d.best, record, diamonds: dd, lines: g.lines } });
   }
 
-  async buy(id, kind, itemId) {
+  async buy(id, kind, itemId, cur) {
     const u = this.user(id);
     if (!u) return;
     const vip = this.hub.isVip(u);
@@ -137,14 +138,14 @@ export class BlastHub {
     }
     const it = BL_SKINS.find((x) => x.id === itemId);
     if (!it) return;
-    if (it.vip) return this.err(id, 'need_vip');
+    if (it.vip && vip) return; // VIP'da bor
     if (it.stars) return this.err(id, 'sea_stars');
     if (ownsItem(BL_SKINS, d.skins, vip, itemId)) return;
-    if (u.diamonds < it.price) return this.err(id, 'no_diamonds');
+    const pr = pay(u, it, cur); if (pr.err) return this.err(id, pr.err);
     d.skins = [...(d.skins || []), itemId];
     d.skin = itemId;
     meta.blast = d;
-    await this.hub.setUser(id, { meta, diamonds: u.diamonds - it.price });
+    await this.hub.setUser(id, { meta, ...pr.fields });
     this.send(id, { t: 'blBought', id: itemId });
     this.hub.sendMe(id);
   }
@@ -170,3 +171,6 @@ export class BlastHub {
   }
   liveCount() { return [...this.games.values()].filter((s) => s.game.phase !== 'over').length; }
 }
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [BL_SKINS]) priceList(l);

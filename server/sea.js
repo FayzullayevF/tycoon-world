@@ -1,3 +1,4 @@
+import { priceList } from './prices.js';
 // Dengiz Jangi+ — 1 ga 1 dengiz jangi (Battleship) kapitan kuchlari bilan.
 // Server hamma narsani hisoblaydi: raqib kemalari hech qachon klientga yuborilmaydi (o'yin tugaguncha).
 
@@ -13,6 +14,7 @@ export const SEA_SKINS = [
   { id: 'classic', price: 0 },
   { id: 'pirate', price: 300 },
   { id: 'arctic', price: 400 },
+  { id: 'desert', price: 500 },
   { id: 'neon', price: 0, vip: true },
   { id: 'gold', price: 0, vip: true },
   { id: 'admiral', price: 0, stars: true }, // faqat Admiral to'plami (Stars) bilan
@@ -369,3 +371,6 @@ export class SeaGame {
     };
   }
 }
+
+// yangi narxlar: standart pullik — o'yin olmosi yoki haqiqiy olmos, VIP — haqiqiy olmos
+for (const l of [SEA_SKINS]) priceList(l);

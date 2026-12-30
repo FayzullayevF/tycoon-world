@@ -113,12 +113,12 @@ async function playCaravan(c, maxMs = 120_000) {
   const d0 = a.last.me.me.diamonds;
   a.send({ t: 'bmBuy', kind: 'back', id: 'fire' });
   await waitFor(() => a.last.me.me.boom.backs.includes('fire'));
-  assert(a.last.me.me.boom.back === 'fire' && a.last.me.me.diamonds === d0 - 150, 'bm sotib olish ' + d0 + ' ' + a.last.me.me.diamonds + ' ' + JSON.stringify(a.last.error));
+  assert(a.last.me.me.boom.back === 'fire' && a.last.me.me.diamonds === d0 - 1000, 'bm sotib olish ' + d0 + ' ' + a.last.me.me.diamonds + ' ' + JSON.stringify(a.last.error));
   a.send({ t: 'cvBuy', kind: 'boost', id: 'rr3' });
   await waitFor(() => a.last.me.me.caravan.inv.reroll === 3);
   a.send({ t: 'cvBuy', kind: 'skin', id: 'gold' });
-  await waitFor(() => a.last.error?.code === 'need_vip');
-  assert(a.last.error.code === 'need_vip', 'vip tekshiruvi');
+  await waitFor(() => a.last.error?.code === 'no_gems');
+  assert(a.last.error.code === 'no_gems', 'vip tekshiruvi');
   // kuchaytirgich o'yinda ishlatiladi
   a.send({ t: 'cvBot', level: 'easy', set: { n: 2 } });
   await waitFor(() => a.last.cvGame?.state);

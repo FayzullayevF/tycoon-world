@@ -538,6 +538,24 @@ export class TelegramBot {
     return this.api('createInvoiceLink', body);
   }
 
+  // Bir martalik: avval Stars bilan olingan olmoslarni 💎 haqiqiy olmosga o'tkazamiz (qolgan balansdan oshmagan holda)
+  async migrateGems() {
+    try {
+      if (await this.store.getSetting('gems_mig')) return;
+      await this.store.setSetting('gems_mig', 1);
+      const by = new Map();
+      for (const p of await this.store.listPayments(null, 100000)) {
+        const pl = planOf(p.plan, true);
+        if (pl && !pl.days && pl.diamonds) by.set(String(p.user_id), (by.get(String(p.user_id)) || 0) + pl.diamonds);
+      }
+      for (const [uid, n] of by) {
+        const u = await this.store.get(uid);
+        const m = Math.min(n, u?.diamonds || 0);
+        if (m > 0) { await this.store.inc(uid, { diamonds: -m, gems: m }); console.log(`[gems] ${uid}: ${m} → haqiqiy olmos`); }
+      }
+    } catch (e) { console.error('[gems] migratsiya', e.message); }
+  }
+
   async onPaid(m) {
     const sp = m.successful_payment;
     const [, plan, userId] = String(sp.invoice_payload).split(':');
@@ -549,7 +567,7 @@ export class TelegramBot {
     if (!u) return;
     if (!p.days) {
       // olmos yoki o'yin to'plami
-      if (p.diamonds) await this.store.inc(userId, { diamonds: p.diamonds });
+      if (p.diamonds) await this.store.inc(userId, { gems: p.diamonds }); // Stars bilan olingan — 💎 haqiqiy olmos
       if (p.durak) {
         const fresh = await this.store.get(userId);
         const meta = { ...(fresh.meta || {}) };

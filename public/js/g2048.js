@@ -1,5 +1,6 @@
 // 2048 — klient. Yurish darhol ko'rsatiladi (urug'li tasodif serverdagi bilan bir xil), server tasdiqlaydi.
 import { Game2048 } from './g2048core.js';
+import { buyBtns, priceLine, GI } from './price.js';
 
 let C = null;
 // plitka ranglari: 2, 4, 8 ... 2048 (11 ta), keyingilari — "big"
@@ -276,15 +277,15 @@ export function shopBody() {
         const owned = (!it.price && !it.vip && !it.stars) || (it.vip && me.vip) || (p.skins || []).includes(it.id);
         const btn = p.skin === it.id ? `<span class="btn sm inuse" style="width:auto">${T('using')}</span>`
           : owned ? `<button class="btn sm" style="width:auto" data-tf="use" data-kind="skin" data-id="${it.id}">${T('use')}</button>`
-            : it.vip ? `<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="g2048">👑 VIP</button>`
+            : it.vip ? buyBtns(me, it, `data-tf="buy" data-kind="skin" data-id="${it.id}"`, `data-act="vipAll" data-game="g2048"`)
               : it.stars ? `<button class="btn sm" style="width:auto" data-tf="shopTab" data-tab="stars">⭐ Stars</button>`
-                : `<button class="btn sm gold" style="width:auto" data-tf="buy" data-kind="skin" data-id="${it.id}" ${me.diamonds < it.price ? 'disabled' : ''}>💎 ${it.price}</button>`;
-        return `<div class="sitem"><div class="pv pkpv">${demoBoard(it.id, 2, [2, 8, 64, 2048])}</div><div class="grow"><b>${T('skinN.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price ? '💎 ' + it.price : it.vip ? 'VIP' : '⭐'}</div></div>${btn}</div>`;
+                : buyBtns(me, it, `data-tf="buy" data-kind="skin" data-id="${it.id}"`);
+        return `<div class="sitem"><div class="pv pkpv">${demoBoard(it.id, 2, [2, 8, 64, 2048])}</div><div class="grow"><b>${T('skinN.' + it.id)}</b>${it.vip ? ' <span class="badge-vip">VIP</span>' : ''}<div class="muted" style="font-size:12px">${owned ? T('owned') : it.price || it.vip ? priceLine(it) : '⭐'}</div></div>${btn}</div>`;
       }).join('');
     }).join('');
   } else if (s.shopTab === 'boosts') {
     body = `<div class="pnote">↩🔨 ${T('boostAbout')}<br><b>${T('invN', { u: p.inv?.undo || 0, h: p.inv?.hammer || 0 })}</b></div>`
-      + cat.boosts.map((b) => `<div class="sitem"><div class="pv pkpv"><span class="bigemo">${b.key === 'undo' ? '↩️' : '🔨'}</span><span class="bxn">×${b.n}</span></div><div class="grow"><b>${b.key === 'undo' ? T('boostUndo') : T('boostHam')}</b><div class="muted" style="font-size:12px">💎 ${b.price}</div></div><button class="btn sm gold" style="width:auto" data-tf="buy" data-kind="boost" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>💎 ${b.price}</button></div>`).join('')
+      + cat.boosts.map((b) => `<div class="sitem"><div class="pv pkpv"><span class="bigemo">${b.key === 'undo' ? '↩️' : '🔨'}</span><span class="bxn">×${b.n}</span></div><div class="grow"><b>${b.key === 'undo' ? T('boostUndo') : T('boostHam')}</b><div class="muted" style="font-size:12px">${GI} ${b.price}</div></div><button class="btn sm gold" style="width:auto" data-tf="buy" data-kind="boost" data-id="${b.id}" ${me.diamonds < b.price ? 'disabled' : ''}>${GI} ${b.price}</button></div>`).join('')
       + `<div class="sitem vipperk"><div class="pv pkpv"><span class="bigemo">👑</span></div><div class="grow"><b>${T('vipPerk')}</b><div class="muted" style="font-size:12px">${T('vipPerkD')}</div></div>${me.vip ? '<span class="btn sm inuse" style="width:auto">✓</span>' : '<button class="btn sm gold" style="width:auto" data-act="vipAll" data-game="g2048">👑 VIP</button>'}</div>`;
   } else {
     const pk = (C.S.packs || []).find((x) => x.id === 'tf_royal');
@@ -331,7 +332,7 @@ export function click(d) {
     case 'shop': s.view = 'shop'; return C.render();
     case 'rules': s.view = 'rules'; return C.render();
     case 'shopTab': s.shopTab = d.tab; return C.render();
-    case 'buy': return C.send({ t: 'tfBuy', kind: d.kind, id: d.id });
+    case 'buy': return C.send({ t: 'tfBuy', kind: d.kind, id: d.id, cur: d.cur });
     case 'use': return C.send({ t: 'tfUse', kind: d.kind, id: d.id });
     default: return undefined;
   }

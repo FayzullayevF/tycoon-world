@@ -106,7 +106,7 @@ try {
   a.send({ t: 'seaBuy', id: 'radar' }); await sleep(250);
   assert(a.last.me.me.sea.inv.radar === 1 && a.last.me.me.diamonds === d0 - 25, 'radar sotib olindi');
   a.send({ t: 'seaBuy', id: 'gold' }); await sleep(150);
-  assert(a.msgs.some((m) => m.t === 'error' && m.code === 'need_vip'), 'VIP skin');
+  assert(a.msgs.some((m) => m.t === 'error' && m.code === 'no_gems'), 'VIP skin faqat haqiqiy olmosga');
   // to'langan radar o'yinda ishlatilsa inventardan ayiriladi (bepul birinchi)
   a.send({ t: 'seaBot', level: 'normal' }); await sleep(300);
   assert(a.last.seaGame.state.powers.radar === 2, 'bepul+sotib olingan radar ' + a.last.seaGame.state.powers.radar);
