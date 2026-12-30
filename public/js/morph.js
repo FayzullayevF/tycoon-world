@@ -37,7 +37,8 @@ function children(a, b) {
   for (let i = 0; i < bn.length; i++) {
     const x = an[i], y = bn[i];
     if (!x) { a.appendChild(y); continue; }
-    if (!same(x, y)) { a.replaceChild(y, x); continue; }
+    // data-keep elementi faqat yangi HTMLda ham data-keep (va o'sha data-fill) bo'lsa saqlanadi — aks holda almashtiriladi
+    if (!same(x, y) || (x.nodeType === 1 && x.hasAttribute('data-keep') && (!y.hasAttribute('data-keep') || x.getAttribute('data-fill') !== y.getAttribute('data-fill') && !x.hasAttribute('data-fill') !== !y.hasAttribute('data-fill')))) { a.replaceChild(y, x); continue; }
     if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
     const keep = x.hasAttribute('data-keep');
     attrs(x, y, keep);

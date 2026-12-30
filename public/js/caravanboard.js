@@ -39,6 +39,10 @@ const shine = '<ellipse cx="9.6" cy="7.6" rx="2.3" ry="1.6" fill="#fff" opacity=
 const basePawn = (body = 'currentColor', head = 'currentColor', extra = '', ring = '#fff') => `${shadow}<path d="${PAWN_BODY}" fill="${body}" stroke="${ring}" stroke-width="1.3" stroke-linejoin="round"/>`
   + `<path d="M4.2 26.2c0-1 .2-1.9.6-2.7 2.2 1.5 5.5 2.2 7.2 2.2s5-.7 7.2-2.2c.4.8.6 1.7.6 2.7z" fill="#000" opacity=".18"/>${extra}`
   + `<circle cx="12" cy="10" r="6.4" fill="${head}" stroke="${ring}" stroke-width="1.3"/><circle cx="12" cy="10" r="6.4" fill="url(#lpShade)"/>${shine}`;
+const starPts = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = (Math.PI / 5) * i - Math.PI / 2, d = i % 2 ? r : R; return `${(cx + Math.cos(a) * d).toFixed(2)},${(cy + Math.sin(a) * d).toFixed(2)}`; }).join(' ');
+// hayvonli (VIP) donalar: pastki qismi — o'yinchi rangida, tepasida hayvon boshi
+const animalBase = () => `${shadow}<path d="M4.4 27.2c0-3.6 2.6-6 5.8-6.8h3.6c3.2.8 5.8 3.2 5.8 6.8z" fill="currentColor" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/><path d="M4.4 27.2c0-1 .2-1.8.5-2.6 2.2 1.5 5.4 2.1 7.1 2.1s4.9-.6 7.1-2.1c.3.8.5 1.6.5 2.6z" fill="#000" opacity=".18"/>`;
+const crown = (cx, y, s = 1) => `<g transform="translate(${cx} ${y}) scale(${s})"><path d="M-5 2.6l-1.2-5.4 3.4 2.6L0-4.4l2.8 4.2 3.4-2.6L5 2.6z" fill="url(#lpGold)" stroke="#fff" stroke-width=".7" stroke-linejoin="round"/><rect x="-5" y="2" width="10" height="1.6" rx=".5" fill="#E2A322" stroke="#fff" stroke-width=".5"/><circle cx="0" cy=".4" r=".9" fill="#E5484D"/><circle cx="-3.2" cy="1.2" r=".6" fill="#2F8FE8"/><circle cx="3.2" cy="1.2" r=".6" fill="#2FB34A"/></g>`;
 export const PAWN_SPRITE = `<svg class="lpsprite" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="lpShade" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
 <linearGradient id="lpGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B0"/><stop offset=".45" stop-color="#F5C542"/><stop offset="1" stop-color="#B9831C"/></linearGradient>
@@ -47,18 +51,36 @@ export const PAWN_SPRITE = `<svg class="lpsprite" width="0" height="0" style="po
 <pattern id="lpIkat" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M2.5 0l2.5 2.5-2.5 2.5L0 2.5z" fill="#fff" opacity=".38"/></pattern>
 </defs>
 ${sym('classic', basePawn())}
-${sym('desert', basePawn('currentColor', 'currentColor', '<rect x="8.6" y="16.6" width="6.8" height="2.2" rx="1" fill="#F1D08F" stroke="#fff" stroke-width=".6"/>'))}
-${sym('silk', basePawn('currentColor', 'currentColor', `<path d="${PAWN_BODY}" fill="url(#lpSilk)"/>`))}
-${sym('ikat', basePawn('currentColor', 'currentColor', `<path d="${PAWN_BODY}" fill="url(#lpIkat)"/>`))}
-${sym('shadow', basePawn('#1E1F2B', '#1E1F2B', '<circle cx="12" cy="22.6" r="1.6" fill="currentColor"/>', 'currentColor'))}
-${sym('gold', basePawn('url(#lpGold)', 'currentColor', '', '#FFE9A3'))}
-${sym('snow', `${shadow}<circle cx="12" cy="21" r="6.6" fill="#FBFDFF" stroke="#C9D8EA" stroke-width=".8"/><circle cx="12" cy="11.6" r="4.9" fill="#FFFFFF" stroke="#C9D8EA" stroke-width=".8"/>`
-  + '<rect x="7.4" y="5.1" width="9.2" height="1.9" rx=".9" fill="currentColor"/><path d="M8.9 5.4l.6-4.2h5l.6 4.2z" fill="currentColor"/><path d="M8.2 15.1q3.8 2.2 7.6 0v1.7q-3.8 2.2-7.6 0z" fill="currentColor"/><path d="M14.6 16.3l1.2 3.4-1.8.2z" fill="currentColor"/>'
-  + '<circle cx="10.4" cy="10.8" r=".8" fill="#222"/><circle cx="13.6" cy="10.8" r=".8" fill="#222"/><path d="M12 12.2l2.6 .9-2.6.5z" fill="#F07A12"/><circle cx="12" cy="20" r=".8" fill="#222"/><circle cx="12" cy="22.8" r=".8" fill="#222"/>')}
+${sym('desert', `${shadow}<path d="M12 27.6C9.2 23.4 4.4 18.6 4.4 12.4a7.6 7.6 0 0 1 15.2 0c0 6.2-4.8 11-7.6 15.2z" fill="currentColor" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 7.4a6 6 0 0 1 4-1.6" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="12" cy="12.4" r="3.6" fill="#fff"/><circle cx="12" cy="12.4" r="1.6" fill="currentColor"/>`)}
+${sym('silk', `${shadow}<circle cx="12" cy="21.4" r="6.4" fill="#FFFFFF" stroke="#fff" stroke-width="1.2"/><circle cx="12" cy="21.4" r="6.4" fill="none" stroke="#B9CBE0" stroke-width=".6"/><circle cx="12" cy="12" r="4.8" fill="#FFFFFF" stroke="#B9CBE0" stroke-width=".6"/>`
+  + '<rect x="7" y="6" width="10" height="1.9" rx=".9" fill="currentColor" stroke="#fff" stroke-width=".5"/><path d="M8.6 6.3l.7-4.6h5.4l.7 4.6z" fill="currentColor" stroke="#fff" stroke-width=".5"/><rect x="9.2" y="4.2" width="5.6" height="1.1" fill="#fff" opacity=".85"/>'
+  + '<path d="M7.6 15.6q4.4 2.4 8.8 0v2q-4.4 2.4-8.8 0z" fill="currentColor"/><path d="M14.6 16.8l1.6 4-2.2.3z" fill="currentColor"/>'
+  + '<circle cx="10.3" cy="11.4" r=".85" fill="#1C1C1C"/><circle cx="13.7" cy="11.4" r=".85" fill="#1C1C1C"/><path d="M12 12.6l2.8 1-2.8.5z" fill="#F07A12"/><circle cx="12" cy="20.6" r=".9" fill="#1C1C1C"/><circle cx="12" cy="23.4" r=".9" fill="#1C1C1C"/>')}
+${sym('ikat', `${shadow}<rect x="10.4" y="23" width="3.2" height="3.6" rx=".6" fill="#7A4A22" stroke="#fff" stroke-width=".8"/>`
+  + '<path d="M12 2.6L5.6 11h3L4.6 17h3.4L3.8 23.6h16.4L16 17h3.4l-4-6h3z" fill="currentColor" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>'
+  + '<path d="M12 2.6L5.6 11h3L4.6 17h3.4L3.8 23.6H12z" fill="#000" opacity=".14"/>'
+  + '<circle cx="9.6" cy="14.6" r="1" fill="#FFD54A"/><circle cx="14.6" cy="19.6" r="1" fill="#fff"/><circle cx="9" cy="20.4" r="1" fill="#FFD54A"/><circle cx="14" cy="10.6" r="1" fill="#fff"/>'
+  + `<polygon points="${starPts(12, 2.8, 2.6, 1.1)}" fill="#FFD54A" stroke="#fff" stroke-width=".5"/>`)}
+${sym('shadow', animalBase() + '<circle cx="6.4" cy="6.8" r="2.7" fill="#1E1E22" stroke="#fff" stroke-width="1"/><circle cx="17.6" cy="6.8" r="2.7" fill="#1E1E22" stroke="#fff" stroke-width="1"/>'
+  + '<circle cx="12" cy="12.4" r="7" fill="#FFFFFF" stroke="#fff" stroke-width="1.3"/><circle cx="12" cy="12.4" r="7" fill="none" stroke="#2A2A30" stroke-width=".6"/>'
+  + '<ellipse cx="9.1" cy="12" rx="2" ry="2.7" transform="rotate(-25 9.1 12)" fill="#1E1E22"/><ellipse cx="14.9" cy="12" rx="2" ry="2.7" transform="rotate(25 14.9 12)" fill="#1E1E22"/>'
+  + '<circle cx="9.4" cy="11.6" r=".9" fill="#fff"/><circle cx="14.6" cy="11.6" r=".9" fill="#fff"/><ellipse cx="12" cy="15.2" rx="1.4" ry="1" fill="#1E1E22"/><path d="M10.8 16.6q1.2 1 2.4 0" stroke="#1E1E22" stroke-width=".6" fill="none" stroke-linecap="round"/>')}
+${sym('gold', animalBase() + `<polygon points="${starPts(12, 12.6, 8.4, 6.6).replace(/ /g, ' ')}" fill="#C8701E" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>`
+  + `<polygon points="${starPts(12, 12.6, 7.6, 6.2)}" transform="rotate(18 12 12.6)" fill="#A9561A"/>`
+  + '<circle cx="12" cy="12.8" r="5.4" fill="#F6C04A"/><ellipse cx="12" cy="15" rx="2.8" ry="2.1" fill="#FFE7AE"/><circle cx="10" cy="11.8" r=".8" fill="#2A1A08"/><circle cx="14" cy="11.8" r=".8" fill="#2A1A08"/><path d="M11 13.9h2l-1 1.2z" fill="#5A2E10"/>'
+  + crown(12, 4.2, 1))}
+${sym('snow', animalBase() + '<circle cx="12" cy="12.4" r="7" fill="#1F2330" stroke="#fff" stroke-width="1.3"/><path d="M12 8.4c-1.6-1.4-4.6-.6-4.6 2.6 0 3.2 2.4 5.6 4.6 5.6s4.6-2.4 4.6-5.6c0-3.2-3-4-4.6-2.6z" fill="#FFFFFF"/>'
+  + '<circle cx="10.2" cy="11.4" r=".9" fill="#1F2330"/><circle cx="13.8" cy="11.4" r=".9" fill="#1F2330"/><path d="M10.6 13.4h2.8L12 15.4z" fill="#FF9A1F" stroke="#E0700A" stroke-width=".3"/>'
+  + '<path d="M5.6 18.6q6.4 2.6 12.8 0v2.2q-6.4 2.6-12.8 0z" fill="currentColor" stroke="#fff" stroke-width=".6"/><path d="M15.2 20l1.8 4.2-2.4.4z" fill="currentColor" stroke="#fff" stroke-width=".5"/>'
+  + '<path d="M6.8 7.2q5.2-4.8 10.4 0" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="3.6" r="1.6" fill="#fff"/>')}
 ${sym('fire', `${shadow}<ellipse cx="12" cy="25.4" rx="7.8" ry="2.4" fill="currentColor" stroke="#fff" stroke-width="1"/>`
   + '<path d="M12 1.2c1.2 3.3 4.6 4.8 5.8 8.8 1.1 3.6-.2 6.4-1.3 7.6 1.6-.4 2.8-1.8 3.2-3.2 1.6 3.6.8 8.6-3.4 10.6-2.4 1.1-6.2 1.1-8.6 0-4.2-2-5-7-3.4-10.6.4 1.4 1.6 2.8 3.2 3.2-1.1-1.2-2.4-4-1.3-7.6C7.4 6 10.8 4.5 12 1.2z" fill="url(#lpFire)" stroke="#FFE08A" stroke-width=".7"/>'
   + '<path d="M12 9.6c.8 2 2.8 3 3 5.6.2 2.4-1.2 4.4-3 4.4s-3.2-2-3-4.4c.2-2.6 2.2-3.6 3-5.6z" fill="url(#lpFireCore)"/><circle cx="12" cy="16.6" r="2.4" fill="currentColor" stroke="#fff" stroke-width=".8"/>')}
-${sym('sultan', basePawn('currentColor', 'currentColor', '', '#FFE9A3') + '<path d="M7.4 5.2l1.4-3.4 1.8 2.4 1.4-3 1.4 3 1.8-2.4 1.4 3.4z" fill="url(#lpGold)" stroke="#9A6A12" stroke-width=".4"/>')}
+${sym('sultan', animalBase() + '<circle cx="6.6" cy="7" r="2.6" fill="#F28C28" stroke="#fff" stroke-width="1"/><circle cx="17.4" cy="7" r="2.6" fill="#F28C28" stroke="#fff" stroke-width="1"/><circle cx="6.6" cy="7" r="1.2" fill="#FFB6A8"/><circle cx="17.4" cy="7" r="1.2" fill="#FFB6A8"/>'
+  + '<circle cx="12" cy="12.6" r="7" fill="#F28C28" stroke="#fff" stroke-width="1.3"/>'
+  + '<path d="M12 6.2v2.6M9.6 6.8l.6 2.2M14.4 6.8l-.6 2.2M5.4 11.6l2.4.6M5.6 14.2l2.2-.2M18.6 11.6l-2.4.6M18.4 14.2l-2.2-.2" stroke="#1E1308" stroke-width="1" stroke-linecap="round"/>'
+  + '<ellipse cx="12" cy="15.2" rx="3.4" ry="2.6" fill="#FFF4E6"/><circle cx="9.6" cy="11.8" r=".9" fill="#1E1308"/><circle cx="14.4" cy="11.8" r=".9" fill="#1E1308"/><path d="M11 13.8h2l-1 1.1z" fill="#E0566A"/>'
+  + crown(12, 4, 1.05))}
 </svg>`;
 export function ensureSprite() {
   if (typeof document === 'undefined' || document.querySelector('.lpsprite')) return;
@@ -72,7 +94,6 @@ const THEMES = {
   neon: { bg: '#0C1030', cell: '#141A45', line: '#3A4590', inner: '#0C1030', frame: '#5A66FF', star: '#7C88FF' },
   garden: { bg: '#E9F6DF', cell: '#FBFFF6', line: '#B5D6A2', inner: '#F4FBEC', frame: '#2F6B2A', star: '#8DBB76' },
 };
-const starPts = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = (Math.PI / 5) * i - Math.PI / 2, d = i % 2 ? r : R; return `${(cx + Math.cos(a) * d).toFixed(2)},${(cy + Math.sin(a) * d).toFixed(2)}`; }).join(' ');
 const tree = (cx, cy, s = 1) => `<g transform="translate(${cx} ${cy}) scale(${s})"><rect x="-1.4" y="7" width="2.8" height="3.4" rx=".6" fill="#7A4A22"/>`
   + '<path d="M0-11L-6.2-2.4h3L-8 4.2h4.2L-9.6 8.6h19.2L4 4.2h4.2L3.2-2.4h3z" fill="#1F9A4A"/><path d="M0-11L-6.2-2.4h3L-8 4.2h4.2L-9.6 8.6H0z" fill="#16803C"/>'
   + '<path d="M-6 3.4q6 2.6 12-.8M-7.6 7.4q7.6 2.4 15.2-.6" stroke="#FFD54A" stroke-width=".7" fill="none"/>'

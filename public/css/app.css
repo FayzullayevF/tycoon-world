@@ -1919,3 +1919,76 @@ button,[data-sea],[data-act],[data-g]{touch-action:manipulation}
 .qrow .qtile{padding:9px 6px 8px;align-items:center;text-align:center;border-radius:14px}
 .qrow .qtile small{display:none}.qrow .qtile b{font-size:12px}.qrow .qtile .qe{font-size:24px}.qrow .qtile em{font-size:10px;padding:2px 7px;margin-top:4px}
 @media (prefers-reduced-motion:reduce){.wlc-rays,.wlc-gift,.fban-g{animation:none}}
+/* ===== v31 premium: tiniq — xira nur (glow) yo'q, aniq chiziq va to'q ranglar ===== */
+.cvpuff.svgp{background:none;border-radius:0;width:5.6%}
+.cvpuff.svgp svg{width:100%;height:100%;display:block}
+.cvpuff.svgp.tr-fire{animation:cvfire 1.1s ease-out forwards;width:5.6%}
+.cvcor.prem .cvpl{box-shadow:0 0 0 2px #E9B84A,inset 0 0 0 1px rgba(255,255,255,.12);background:linear-gradient(135deg,#3A2A0E,#1C1608)}
+.cvcor.prem-fire .cvpl{box-shadow:0 0 0 2px #FF7A1F,inset 0 0 0 1px rgba(255,255,255,.12);background:linear-gradient(135deg,#5A1A08,#241008)}
+.cvcor.prem-snow .cvpl{box-shadow:0 0 0 2px #8EC5FF;background:linear-gradient(135deg,#17324F,#0D1A2B)}
+.cvcor.prem-shadow .cvpl{box-shadow:0 0 0 2px #B9BED0;background:linear-gradient(135deg,#2A2D38,#121318)}
+.cvdie.dd-fire{box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 0 0 1.5px #FFD36A,0 3px 6px rgba(0,0,0,.35)}
+.cvdie.dd-fire i.on{box-shadow:none}
+.ldboard.ld-neon{box-shadow:0 0 0 3px #5A66FF,0 12px 28px rgba(0,0,0,.5)}
+.bk-neon.back{box-shadow:inset 0 0 0 3px #0FD3C3}
+/* ===== v31 Durak: tiniq stol (yog'och/oltin hoshiya, chiziq aniq) va premium karta orqasi ===== */
+.tb-green{--felt1:#2C8F5F;--felt2:#145236;--rim:linear-gradient(160deg,#8A5A2E,#4E2F15 50%,#7A4E26);--line:rgba(233,184,74,.55)}
+.tb-blue{--felt1:#2A6CB0;--felt2:#123A66;--rim:linear-gradient(160deg,#6E4524,#3C2310 50%,#5E3A1C);--line:rgba(200,220,255,.45)}
+.tb-wine{--felt1:#9A2B44;--felt2:#4A0F1E;--rim:linear-gradient(160deg,#5A3418,#2E190A 50%,#4E2C14);--line:rgba(233,184,74,.5)}
+.tb-night{--felt1:#24222C;--felt2:#0D0C12;--rim:linear-gradient(160deg,#FFE9A8,#D9A63A 30%,#8A5E14 60%,#F0C766 85%,#A87420);--line:#E9B84A;
+  --pat:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><path d='M13 1L25 13L13 25L1 13Z' fill='none' stroke='%23E9B84A' stroke-opacity='.16' stroke-width='1'/><circle cx='13' cy='13' r='1.4' fill='%23E9B84A' fill-opacity='.22'/></svg>")}
+.tb-royal{--felt1:#5E279C;--felt2:#2A0C4A;--rim:linear-gradient(160deg,#FFE9A8,#D9A63A 30%,#8A5E14 60%,#F0C766 85%,#A87420);--line:#FFD66B;
+  --pat:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30'><path d='M15 6c2 3 5 4 9 4-4 0-7 1-9 4-2-3-5-4-9-4 4 0 7-1 9-4z' fill='%23FFD66B' fill-opacity='.18'/><circle cx='0' cy='25' r='1.5' fill='%23FFD66B' fill-opacity='.2'/><circle cx='30' cy='25' r='1.5' fill='%23FFD66B' fill-opacity='.2'/></svg>")}
+.dkscreen .dktable,.dkscreen.scene-snow .dktable,.dkscreen.scene-newyear .dktable{border:8px solid transparent;
+  background:var(--pat,none) padding-box,radial-gradient(ellipse at 50% 38%,var(--felt1),var(--felt2) 78%) padding-box,var(--rim) border-box;
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 9px rgba(0,0,0,.12),0 12px 28px rgba(0,0,0,.55)}
+.dkscreen.scene-snow .dktable::before,.dkscreen.scene-newyear .dktable::before{content:"";position:absolute;left:6%;right:6%;top:-15px;height:16px;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='16' viewBox='0 0 60 16'><path d='M0 9q5-9 12-4t11-2 12 4 12-3 13 3V16H0z' fill='white'/></svg>") repeat-x bottom/60px 16px}
+.tbpv{border:4px solid transparent;background:var(--pat,none) padding-box,radial-gradient(circle,var(--felt1),var(--felt2)) padding-box,var(--rim) border-box;box-shadow:inset 0 0 0 1px var(--line)}
+.dkhero{border:5px solid transparent;background:var(--pat,none) padding-box,radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2)) padding-box,var(--rim,linear-gradient(#6E4524,#3C2310)) border-box}
+.bk-gold{--b1:#14110A;--b2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='12' fill='%2314110A' stroke='%23E9B84A' stroke-width='2'/><path d='M13.4 24l-1.4-8 4.4 3.2L20 13l3.6 6.2 4.4-3.2-1.4 8z' fill='%23E9B84A'/><rect x='13.4' y='25' width='13.2' height='2.4' rx='1' fill='%23E9B84A'/></svg>") center/70% no-repeat,url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><path d='M5 0L10 5L5 10L0 5Z' fill='none' stroke='%23D9A63A' stroke-width='.9'/></svg>") 0 0/10px 10px,#1C170C}
+.bk-gold.back{box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 0 0 3px #E9B84A}
+.bk-gold.back::after{opacity:1;box-shadow:inset 0 0 0 1px #E9B84A}
+.bk-neon{--b1:#0B1A2A;--b2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><path d='M20 8l3 9h9l-7.4 5.4 2.8 9L20 26l-7.4 5.4 2.8-9L8 17h9z' fill='none' stroke='%2314E0CE' stroke-width='1.8' stroke-linejoin='round'/></svg>") center/62% no-repeat,url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12'><path d='M0 12L12 0' stroke='%2314E0CE' stroke-opacity='.45' stroke-width='1'/></svg>") 0 0/12px 12px,#0E2236}
+.bk-neon.back{box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 0 0 3px #14E0CE}
+.bk-neon.back::after{opacity:1;box-shadow:inset 0 0 0 1px #14E0CE}
+.bk-royal{--b1:#3B1366;--b2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><path d='M11 25l-2-11 6 4.4L20 10l5 8.4 6-4.4-2 11z' fill='%23FFD66B' stroke='%23fff' stroke-width='.8' stroke-linejoin='round'/><rect x='11' y='26' width='18' height='3' rx='1.2' fill='%23FFD66B'/><circle cx='20' cy='19' r='1.6' fill='%23E5484D'/></svg>") center/66% no-repeat,url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><circle cx='5' cy='5' r='1.3' fill='%23FFD66B' fill-opacity='.45'/></svg>") 0 0/10px 10px,#4A1A80}
+.bk-royal.back{box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 0 0 3px #FFD66B}
+.bk-royal.back::after{opacity:1}
+/* ===== v31: barcha premium narsalar tiniq — atrofidagi xira nur (glow) olib tashlandi, o'rniga aniq chiziq ===== */
+/* Tycoon */
+.token.prem{box-shadow:none;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.55))}
+.token.prem.cur{animation:none;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.55))}
+.board-wrap.prem .board{box-shadow:0 0 0 1px #6E4A10,0 10px 24px rgba(0,0,0,.5)}
+.board-wrap.prem .cell.corner .ccorner{text-shadow:none}
+.prop-card.prem{box-shadow:0 0 0 2px #F5B942,0 10px 24px rgba(0,0,0,.45)}
+.avatar.vipring{box-shadow:0 0 0 2px var(--gold),0 0 0 3.5px rgba(0,0,0,.35)}
+.die.d-gold{box-shadow:0 4px 0 #6E4A10,inset 0 0 0 1.5px #FFF3C4}
+.die.d-neon{box-shadow:0 4px 0 #062033,inset 0 0 0 1px #3BE3FF}.die.d-neon i{box-shadow:none}
+.board-wrap.prem.th-neon .board{box-shadow:0 0 0 2px #3BE3FF,0 0 0 4px #FF4FD8,0 10px 24px rgba(0,0,0,.5)}
+.th-neon .cell.corner .ccorner{text-shadow:none!important}
+.thpv.th-neon .mini{box-shadow:0 0 0 2px #3BE3FF}
+html[data-vip-user="1"] .badge-vip{box-shadow:none}
+.dav.vipav .avatar{box-shadow:0 0 0 2.5px #F5C542,0 0 0 4px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.45)}
+/* Dengiz jangi, Portla */
+.sk-neon.sc.ship{box-shadow:inset 0 0 0 1.5px #0FD3C3,inset 0 -3px 0 var(--sk2)}
+.sk-gold.sc.ship{box-shadow:inset 0 0 0 1.5px #FFE08A,inset 0 -3px 0 var(--sk2)}
+.bmb-gold{box-shadow:inset 0 0 0 2px #FFF3C4,0 0 0 1px #8A5A00!important}
+.bmb-neon{box-shadow:inset 0 0 0 2px #3BE3FF,0 0 0 1px #05060F!important}
+/* Ludo zarlari */
+.cvdie.dd-gold{box-shadow:inset 0 -4px 0 rgba(0,0,0,.15),0 0 0 1.5px #8A5A00,0 3px 6px rgba(0,0,0,.35)}
+.cvdie.dd-crystal{background:linear-gradient(145deg,#EAF6FF,#9CC8FF);box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1.5px #3A78D0,0 3px 6px rgba(0,0,0,.3)}
+/* Nardi */
+.ndboard.nb-royal{--fr:#3A2416;--fd:#FFF6E6;--t1:#1F6B4A;--t2:#C99A3A;--bar:#2A1A10;box-shadow:0 0 0 2px #E9B84A,0 10px 24px rgba(0,0,0,.45)}
+.ndmini.nb-royal{--fr:#3A2416;--fd:#FFF6E6;--t1:#1F6B4A}
+.ndboard{box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.ndc.ns-gold{background:radial-gradient(circle at 38% 30%,#FFF4C2 0,#F2C14E 50%,#B8862A 100%)}
+.ndc.ns-gold.s1{background:radial-gradient(circle at 38% 30%,#4A4A4E,#1A1A1C 55%,#000);box-shadow:inset 0 0 0 2px #E9B84A,0 1.5px 2.5px rgba(0,0,0,.45)}
+.ndc.ns-ruby.s1{box-shadow:inset 0 0 0 2px #E0284F,0 1.5px 2.5px rgba(0,0,0,.45)}
+/* Shaxmat */
+.chp.cs-gold.b{--pf:#3A2E14}
+.chp.cs-gold.b svg{filter:drop-shadow(0 1.5px 1.2px rgba(0,0,0,.45))}
+/* Rangli, Mafia */
+.unc.back.ub-neon::after{box-shadow:none}
+.mfcard.mc-neon{box-shadow:inset 0 0 0 1.5px #39F0FF}
+.mfcard.mc-gold{box-shadow:inset 0 0 0 1.5px #FFD66B}
