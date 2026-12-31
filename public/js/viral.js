@@ -1,3 +1,4 @@
+import { GI } from './price.js';
 // Tekin reklama uchun ilova ichidagi "virus" funksiyalar:
 //  1) G'alaba / rekorddan keyin "Story'ga joylash" (Telegram shareToStory)
 //  2) O'yinlar ro'yxatida "Do'stingni chaqir — ikkalangizga +100 💎" banneri
@@ -7,6 +8,7 @@ const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { retur
 
 const D = {
   uz: {
+    nyT: 'Yangi yil muborak! 🎄', nyS: "2027-yil omad, quvonch va katta g'alabalar olib kelsin! Sovg'angiz hisobingizga tushdi:", nyBtn: "🎮 O'ynashni boshlash", nyW: "2027-da har kuni shu yerda kutamiz 🥂",
     wT: 'Xush kelibsiz, {name}! 👋', wS: "Birinchi o'yiningiz uchun sizni sovg'a kutyapti", wGift: "+{n} 💎 sovg'a", wPick: "Bittasini bosing — raqib darhol topiladi:", wAll: "Hamma o'yinlar", wLater: 'Keyinroq',
     fbT: "Birinchi o'yin — +{n} 💎", fbS: "Bittasini tanlang, bir necha daqiqada tugaydi", fgT: 'Tabriklaymiz! 🎉', fgS: "Birinchi o'yiningiz uchun sovg'a hisobingizga tushdi", fgBtn: "Yana o'ynash", fgOk: 'Rahmat!',
     qQuiz: 'Viktorina', qQuizS: '≈2 daq · bilim', qDurak: 'Durak', qDurakS: '≈4 daq · klassika', qLudo: 'Ludo', qLudoS: "≈8 daq · omad", qCk: 'Shashka', qCkS: '≈5 daq · aql', qNow: '⚡ Darhol',
@@ -18,6 +20,7 @@ const D = {
     home: "📲 Bosh ekranga qo'shish", homeSub: "Tycoon World bir bosishda ochiladi", homeBtn: "Qo'shish", homeOk: "✅ Bosh ekranga qo'shildi!",
   },
   ru: {
+    nyT: 'С Новым годом! 🎄', nyS: 'Пусть 2027-й принесёт удачу, радость и большие победы! Подарок уже на вашем счёте:', nyBtn: '🎮 Начать играть', nyW: 'Ждём вас здесь каждый день в 2027-м 🥂',
     wT: 'Добро пожаловать, {name}! 👋', wS: 'За первую игру вас ждёт подарок', wGift: '+{n} 💎 в подарок', wPick: 'Нажмите на любую — соперник найдётся сразу:', wAll: 'Все игры', wLater: 'Позже',
     fbT: 'Первая игра — +{n} 💎', fbS: 'Выберите любую, займёт пару минут', fgT: 'Поздравляем! 🎉', fgS: 'Подарок за первую игру уже на вашем счёте', fgBtn: 'Сыграть ещё', fgOk: 'Спасибо!',
     qQuiz: 'Викторина', qQuizS: '≈2 мин · знания', qDurak: 'Дурак', qDurakS: '≈4 мин · классика', qLudo: 'Лудо', qLudoS: '≈8 мин · удача', qCk: 'Шашки', qCkS: '≈5 мин · ум', qNow: '⚡ Сразу',
@@ -29,6 +32,7 @@ const D = {
     home: '📲 Добавить на главный экран', homeSub: 'Tycoon World будет открываться в одно касание', homeBtn: 'Добавить', homeOk: '✅ Добавлено на главный экран!',
   },
   en: {
+    nyT: 'Happy New Year! 🎄', nyS: 'May 2027 bring luck, joy and big wins! Your gift is already in your balance:', nyBtn: '🎮 Start playing', nyW: "We'll be waiting for you here every day in 2027 🥂",
     wT: 'Welcome, {name}! 👋', wS: 'A gift is waiting for your first game', wGift: '+{n} 💎 gift', wPick: 'Tap any one — an opponent is found instantly:', wAll: 'All games', wLater: 'Later',
     fbT: 'First game — +{n} 💎', fbS: 'Pick one, it only takes a few minutes', fgT: 'Congratulations! 🎉', fgS: 'Your first-game gift is already in your balance', fgBtn: 'Play again', fgOk: 'Thanks!',
     qQuiz: 'Quiz', qQuizS: '≈2 min · knowledge', qDurak: 'Durak', qDurakS: '≈4 min · classic', qLudo: 'Ludo', qLudoS: '≈8 min · luck', qCk: 'Checkers', qCkS: '≈5 min · brains', qNow: '⚡ Instantly',
@@ -144,7 +148,7 @@ export const firstTodo = () => C.S.me?.firstGame === 'todo';
 export function welcomeModal() {
   const me = C.S.me, n = me.firstGiftN || 100;
   return `<div class="wlc">
-    <div class="wlc-top"><i class="wlc-rays"></i><span class="wlc-gift">🎁</span><span class="wlc-chip">${T('wGift', { n })}</span></div>
+    <div class="wlc-top"><i class="wlc-rays"></i><span class="wlc-gift">🎁</span><span class="wlc-chip">${T('wGift', { n }).replace('💎', GI)}</span></div>
     <b class="wlc-t">${T('wT', { name: C.esc((me.name || '').split(' ')[0]) })}</b>
     <div class="wlc-s">${T('wS')}</div>
     <div class="wlc-p">${T('wPick')}</div>
@@ -152,16 +156,24 @@ export function welcomeModal() {
     <div class="row" style="gap:8px;margin-top:4px"><button class="btn ghost sm grow" data-act="welcomeAll">🎮 ${T('wAll')}</button><button class="btn ghost sm" style="width:auto;padding:0 16px" data-act="closeModal">${T('wLater')}</button></div>
   </div>`;
 }
+export function nyGiftModal(n) {
+  return `<div class="wlc ny">
+    <div class="wlc-top ny"><i class="wlc-rays"></i><span class="ny-y">2027</span><span class="wlc-gift open">🎄</span><span class="wlc-chip big">+${n} ${GI}</span>${'<s></s>'.repeat(14)}</div>
+    <b class="wlc-t">${T('nyT')}</b><div class="wlc-s">${T('nyS')} <b style="color:#FFD66B">+${n}</b></div>
+    <div class="muted" style="font-size:12.5px">${T('nyW')}</div>
+    <button class="btn gold" data-act="welcomeAll">${T('nyBtn')}</button>
+  </div>`;
+}
 export function firstGiftModal(n) {
   return `<div class="wlc fg">
-    <div class="wlc-top"><i class="wlc-rays"></i><span class="wlc-gift open">💎</span><span class="wlc-chip big">+${n}</span>${'<s></s>'.repeat(14)}</div>
+    <div class="wlc-top"><i class="wlc-rays"></i><span class="wlc-gift open">💎</span><span class="wlc-chip big">+${n} ${GI}</span>${'<s></s>'.repeat(14)}</div>
     <b class="wlc-t">${T('fgT')}</b><div class="wlc-s">${T('fgS')}</div>
     <button class="btn gold" data-act="welcomeAll">🎮 ${T('fgBtn')}</button><button class="btn ghost sm" data-act="closeModal">${T('fgOk')}</button>
   </div>`;
 }
 export function launcherBanners() {
   const me = C.S.me;
-  if (firstTodo()) return `<div class="pad" style="margin-top:10px"><div class="fban"><div class="row" style="gap:10px"><span class="fban-g">🎁</span><div class="grow" style="min-width:0"><b>${T('fbT', { n: me.firstGiftN || 100 })}</b><span>${T('fbS')}</span></div></div><div class="qrow">${QUICK.map(qtile).join('')}</div></div></div>`;
+  if (firstTodo()) return `<div class="pad" style="margin-top:10px"><div class="fban"><div class="row" style="gap:10px"><span class="fban-g">🎁</span><div class="grow" style="min-width:0"><b>${T('fbT', { n: me.firstGiftN || 100 }).replace('💎', GI)}</b><span>${T('fbS')}</span></div></div><div class="qrow">${QUICK.map(qtile).join('')}</div></div></div>`;
   const inv = `<button class="invban" data-act="invite"><span class="ibg">🎁</span><div class="grow" style="text-align:left;min-width:0"><b>${T('inv').replace(/^🎁\s*/, '')}</b><span>${T('invSub', { n: C.S.refBonus || 100, r: me.refs || 0 })}</span></div><span class="ibtn">${T('invBtn')}</span></button>`;
   const home = C.S.homeMissed && ls.get('tw_home_hide') !== '1'
     ? `<div class="homeban"><button class="grow row" data-act="homeAdd" style="gap:10px;text-align:left;color:inherit;min-width:0"><span style="font-size:26px">📲</span><div class="grow" style="min-width:0"><b>${T('home').replace(/^📲\s*/, '')}</b><span>${T('homeSub')}</span></div><span class="ibtn">${T('homeBtn')}</span></button><button class="hx" data-act="homeHide" aria-label="close">✕</button></div>`

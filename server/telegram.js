@@ -324,6 +324,12 @@ export class TelegramBot {
       });
     }
     if (typeof m.text === 'string' && /^\/salom(@\w+)?$/.test(m.text.trim()) && m.chat.type === 'private') return this.setGreet(m.from, true);
+    // /yangiyil — admin uchun Yangi yil tabrigini oldindan ko'rish (faqat o'ziga keladi)
+    if (typeof m.text === 'string' && /^\/yangiyil(@\w+)?$/.test(m.text.trim()) && m.chat.type === 'private') {
+      if (!admin || !this.hub?.newYear) return;
+      for (const lang of ['uz', 'ru', 'en']) await this.hub.newYear.send({ id: m.from.id, name: m.from.first_name, lang, bot_state: 'ok' });
+      return this.api('sendMessage', { chat_id: m.chat.id, text: "👆 Yangi yil tabrigi shunday ko'rinadi (uz / ru / en). Hammaga 1-yanvar 00:00 da (Toshkent) avtomatik yuboriladi. Sovg'a (+500 olmos) 1–10 yanvar orasida botga kirganda o'zi tushadi." });
+    }
     if (typeof m.text === 'string' && /^\/posts?(@\w+)?$/.test(m.text.trim()) && m.chat.type === 'private') {
       if (!admin) return;
       return this.sendPosts(m.chat.id);

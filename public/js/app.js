@@ -223,6 +223,7 @@ function onMsg(m) {
     case 'live': S.live = m; break;
     case 'groupState': S.groupAsk = m.member === true ? false : m.member === false || ls.get('tw_group') !== '1'; break;
     case 'firstGift': S.modal = { type: 'firstGift', n: m.n }; notify('success'); sfx('win'); break;
+    case 'nyGift': S.modal = { type: 'nyGift', n: m.n }; S.dailyShown = true; notify('success'); sfx('win'); break;
     case 'prices': S.prices = m.prices; S.packs = m.packs || S.packs; break;
     case 'me': {
       const first = !S.me;
@@ -237,7 +238,7 @@ function onMsg(m) {
       if (S.screen === 'admin' && !S.me.admin) S.screen = 'home';
       // yangi odam: qo'llanma o'rniga — bir bosishda boshlanadigan o'yinlar va birinchi o'yin sovg'asi
       const pend = S.pendingCode || S.pendingSea || S.pendingDk || S.pendingBm || S.pendingCv || S.screen !== 'games';
-      if (first && !S.room && S.me.firstGame === 'todo' && !pend && ls.get('tw_welcome') !== '1') { ls.set('tw_welcome', '1'); S.modal = { type: 'welcome' }; S.dailyShown = true; S.screen = 'games'; }
+      if (first && !S.room && S.me.firstGame === 'todo' && !pend && ls.get('tw_welcome') !== '1' && S.modal?.type !== 'nyGift') { ls.set('tw_welcome', '1'); S.modal = { type: 'welcome' }; S.dailyShown = true; S.screen = 'games'; }
       else if (first && !S.room && S.me.games === 0 && S.me.firstGame !== 'todo' && !ls.get('tw_guide') && !S.pendingCode && !S.pendingSea && !S.pendingDk && !S.pendingBm && !S.pendingCv && S.screen === 'home') { S.screen = 'guide'; if (S.modal?.type === 'daily') S.modal = null; S.dailyShown = false; }
       if (first && S.me.admin && new URLSearchParams(location.search).get('screen') === 'admin') {
         S.screen = 'admin'; S.modal = null; send({ t: 'admin', op: 'stats' });
@@ -1652,6 +1653,7 @@ function modalHtml() {
   let body = '';
   if (m.type === 'welcome') body = Vi.welcomeModal();
   else if (m.type === 'firstGift') body = Vi.firstGiftModal(m.n);
+  else if (m.type === 'nyGift') body = Vi.nyGiftModal(m.n);
   else if (m.type === 'daily') {
     body = `<div style="font-size:40px;text-align:center">🎁</div><b style="font-size:18px;text-align:center">${t('dailyTitle')}</b>${dailyCalendar()}
       <div class="muted" style="font-size:12px;text-align:center">${t('dailyHint')}</div>

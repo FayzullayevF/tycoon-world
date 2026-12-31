@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { DailyGreeter } from './greet.js';
+import { NewYear } from './newyear.js';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +50,8 @@ if (BOT_TOKEN) {
 } else {
   console.log('[bot] BOT_TOKEN yo\'q — bot o\'chiq, DEV rejim (brauzerda ?dev=Ism bilan kirish mumkin)');
 }
+// Yangi yil: tabrik (bot bo'lsa) va 1–10 yanvar sovg'asi
+hub.newYear = new NewYear({ store, bot, hub });
 
 const images = new ImageService(store);
 hub.images = images;

@@ -188,6 +188,7 @@ export class Hub {
     } else this.userRoom.delete(user.id);
     for (const h of this.subs) h.onConnect(user.id);
     this.group.resume(user.id);
+    this.newYear?.claim(user.id); // Yangi yil sovg'asi (1–10 yanvar)
     this.send(user.id, this.liveMsg());
     return true;
   }
@@ -1024,6 +1025,7 @@ export class Hub {
   // Haftalik reyting: yangi hafta boshlanganda top-3 ga olmos beriladi va hisob nolga tushadi
   async slowLoop() {
     this.greeter?.tick().catch(() => {});
+    this.newYear?.tick().catch(() => {});
     try {
       const wk = weekKey();
       // bazani har daqiqa uyg'otmaslik uchun: hafta o'zgarmaguncha DB'ga murojaat qilmaymiz (Neon bepul limiti)

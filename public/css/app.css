@@ -2017,3 +2017,6 @@ html[data-vip-user="1"] .badge-vip{box-shadow:none}
 .unc.back.ub-candy::before{background:repeating-linear-gradient(45deg,#FF7EB6 0 8px,#FFFFFF 8px 16px)}.unc.back.ub-candy::after{background:#E0337A;opacity:1}.unc.back.ub-candy b{color:#fff}
 .bmb-ocean{--c1:#4FC3F7!important;--c2:#0B4F8A!important}
 .sk-desert{--sk1:#F6DEAA;--sk2:#D4A458;--sk3:#9E6A28}
+/* Yangi yil sovg'asi oynasi */
+.wlc-top.ny{background:radial-gradient(circle at 50% 70%,#FFD66B33 0,transparent 55%),linear-gradient(160deg,#0E3B2E,#123A6B 55%,#2A1460)}
+.ny-y{position:absolute;top:8px;left:14px;font-family:Unbounded,Manrope,sans-serif;font-weight:900;font-size:22px;color:#FFD66B;letter-spacing:1px}
